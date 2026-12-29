@@ -1,18 +1,20 @@
-/* Weiss wie Email, Tinte wie der blaue Rand. Die Farbe kommt von den Töpfen und vom Essen. */
+/* Weiss wie Email innen, Kirschrot wie der Topf aussen. Die übrige Farbe kommt vom Essen. */
 :root {
   color-scheme: light dark;
   --bg: #ffffff;
-  --field: #f1f4f9;
-  --ink: #16213d;
-  --muted: #55617d;
-  --line: #d9dfea;
-  --accent: #2345b0;
+  --field: #f6f2f1;
+  --ink: #2a1916;
+  --muted: #6d5c59;
+  --line: #e5dcda;
+  --accent: #b3141d;
+  --accent-fill: #b3141d;
+  --accent-hover: #8c0d15;
   --on-accent: #ffffff;
   --butter: #f0b008;
-  --star-off: #dfe4ed;
-  --danger: #b0271e;
+  --star-off: #e8e0de;
+  --danger: #8f1a12;
   --lid-light: rgb(255 255 255 / 0.22);
-  --pot-inside: #e9edf4;
+  --pot-inside: #f0eae8;
   --display: "Gabarito Variable", system-ui, sans-serif;
   --text: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
   --gutter: clamp(1rem, 4vw, 2.5rem);
@@ -20,16 +22,18 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #101830;
-    --field: #1c2747;
-    --ink: #eef2fb;
-    --muted: #a9b4d0;
-    --line: #2d3a61;
-    --accent: #9db3ff;
-    --on-accent: #101830;
-    --star-off: #34426c;
-    --danger: #ff9a90;
-    --pot-inside: #1c2747;
+    --bg: #1d1311;
+    --field: #30211e;
+    --ink: #faf1ef;
+    --muted: #c9b5b1;
+    --line: #4a3531;
+    --accent: #ff9a91;
+    --accent-fill: #c41d27;
+    --accent-hover: #dc3a42;
+    --on-accent: #ffffff;
+    --star-off: #523d39;
+    --danger: #ffb3aa;
+    --pot-inside: #30211e;
   }
 }
 
@@ -65,10 +69,10 @@ img, svg { display: block; }
   border: 1.5px solid var(--line); border-radius: 99rem; background: transparent; font-weight: 600; line-height: 1.2; text-decoration: none;
 }
 .btn:hover:not(:disabled) { border-color: var(--ink); }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.btn.primary:hover:not(:disabled) { background: color-mix(in oklab, var(--accent), var(--ink) 22%); border-color: transparent; }
-.btn.danger { border-color: var(--danger); color: var(--danger); }
-.btn.danger:hover:not(:disabled) { background: var(--danger); color: var(--bg); }
+.btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
+.btn.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: transparent; }
+.btn.danger { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.btn.danger:hover:not(:disabled) { background: color-mix(in oklab, var(--ink), var(--bg) 18%); }
 .btn.wide { width: 100%; }
 .small-btn { min-height: 2.375rem; padding: 0.35rem 0.95rem; font-size: 0.9375rem; }
 .btn[aria-pressed="true"] { border-color: var(--butter); background: color-mix(in srgb, var(--butter) 20%, transparent); }
@@ -84,7 +88,7 @@ img, svg { display: block; }
 .field::placeholder { color: var(--muted); opacity: 0.85; }
 .field:focus { outline: none; border-color: var(--accent); background: var(--bg); }
 textarea.field { resize: none; line-height: 1.6; }
-.error-note { color: var(--danger); font-weight: 600; }
+.error-note { padding: 0.75rem 1rem; border-radius: 0.75rem; background: color-mix(in srgb, var(--danger) 10%, transparent); color: var(--danger); font-weight: 600; }
 .note { padding: 1rem 1.1rem; border-radius: 0.75rem; background: var(--field); }
 .check { display: flex; align-items: center; gap: 0.8rem; min-height: 2.75rem; cursor: pointer; }
 .check input { width: 1.35rem; height: 1.35rem; margin: 0; accent-color: var(--accent); flex: none; }
@@ -100,7 +104,7 @@ textarea.field { resize: none; line-height: 1.6; }
 .chip[aria-pressed="true"] { border-color: var(--c); box-shadow: inset 0 0 0 1.5px var(--c); font-weight: 650; }
 
 /* ---------------------------------------------------------------- Der Topf */
-.pot { --pot: #46568a; position: relative; display: block; width: 100%; aspect-ratio: 120 / 100; }
+.pot { --pot: #b3141d; position: relative; display: block; width: 100%; aspect-ratio: 120 / 100; }
 .pot svg { width: 100%; height: 100%; }
 .pot-handle { fill: none; stroke: var(--pot); stroke-width: 6; stroke-linecap: round; }
 .pot-body, .pot-lid { fill: var(--pot); }
@@ -122,7 +126,7 @@ textarea.field { resize: none; line-height: 1.6; }
 }
 .nav a { display: grid; justify-items: center; gap: 0.15rem; padding: 0.35rem 0.1rem; border-radius: 0.75rem; font-size: 0.8125rem; line-height: 1.2; text-decoration: none; color: var(--muted); }
 .nav a[aria-current="page"] { color: var(--accent); font-weight: 650; }
-.nav .nav-add svg { width: 2.75rem; height: 2.75rem; margin-top: -1.35rem; padding: 0.6rem; border-radius: 50%; background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 5px var(--bg); }
+.nav .nav-add svg { width: 2.75rem; height: 2.75rem; margin-top: -1.35rem; padding: 0.6rem; border-radius: 50%; background: var(--accent-fill); color: var(--on-accent); box-shadow: 0 0 0 5px var(--bg); }
 .offline { margin: 0.75rem var(--gutter) 0; padding: 0.55rem 0.9rem; border-radius: 0.75rem; background: color-mix(in srgb, var(--butter) 22%, transparent); }
 
 .page { max-width: 78rem; margin-inline: auto; padding: 1.1rem var(--gutter) 2rem; }
@@ -139,8 +143,8 @@ textarea.field { resize: none; line-height: 1.6; }
   .nav a { padding: 0.55rem 0.95rem; font-size: 1rem; color: var(--ink); border-radius: 99rem; }
   .nav a svg { display: none; }
   .nav a:hover { background: var(--field); }
-  .nav .nav-add { order: 9; margin-left: 0.5rem; background: var(--accent); color: var(--on-accent); font-weight: 600; }
-  .nav .nav-add:hover { background: color-mix(in oklab, var(--accent), var(--ink) 22%); }
+  .nav .nav-add { order: 9; margin-left: 0.5rem; background: var(--accent-fill); color: var(--on-accent); font-weight: 600; }
+  .nav .nav-add:hover { background: var(--accent-hover); }
   .nav a.nav-add[aria-current="page"] { color: var(--on-accent); }
   .page { padding-top: 2rem; }
 }
@@ -268,7 +272,7 @@ textarea.field { resize: none; line-height: 1.6; }
 
 /* ---------------------------------------------------------------- Dialog und Meldung */
 .sheet { width: 100%; max-width: none; max-height: 88dvh; margin: auto 0 0; padding: 0; border: 0; border-radius: 1.5rem 1.5rem 0 0; background: var(--bg); color: var(--ink); overflow: auto; }
-.sheet::backdrop { background: rgb(12 19 41 / 0.55); }
+.sheet::backdrop { background: rgb(29 14 11 / 0.55); }
 .sheet[open] { animation: sheet-in 0.22s ease-out; }
 @keyframes sheet-in { from { transform: translateY(2.5rem); opacity: 0; } }
 .sheet-inner { display: grid; gap: 1rem; padding: 1.1rem 1.35rem calc(env(safe-area-inset-bottom) + 1.6rem); }
