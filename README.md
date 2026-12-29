@@ -24,6 +24,10 @@ Ein Rezept gehört genau einer Person. Andere sehen es über ein gemeinsames Koc
 - **Instagram:** Screenshots oder der kopierte Text des Beitrags, ausgewertet durch Gemini. Automatisch abgefragt werden Beiträge nicht, das untersagt Meta.
 - **Limit** pro Person und Tag: 40 Foto- und Text-Importe und 150 Link-Importe.
 
+### Saison
+
+Casserole leitet die Jahreszeiten aus den Zutaten ab (`src/lib/seasons.ts`), nach dem Schweizer Saisonkalender. Verarbeitetes wie Tomatenpüree, Dosen oder Tiefgekühltes zählt nicht. Ein Rezept ohne Saisonzutaten passt das ganze Jahr.
+
 ## Einrichten
 
 1. **Gemini-Schlüssel:** Supabase, Edge Functions, Secrets: `GEMINI_API_KEY`. Optional `GEMINI_MODEL`, Vorgabe ist `gemini-3.8-flash`.

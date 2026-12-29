@@ -5,6 +5,7 @@ import { RecipeGrid } from "../components/RecipeGrid.tsx";
 import { Empty } from "../components/ui.tsx";
 import { CATEGORIES } from "../lib/categories.ts";
 import { matches } from "../lib/format.ts";
+import { currentSeason, seasonInfo, SEASONS, seasonLabel, type Season } from "../lib/seasons.ts";
 import { useRatings, useStore } from "../lib/store.tsx";
 import type { Recipe } from "../lib/types.ts";
 
@@ -18,6 +19,7 @@ export function RecipeBrowser({ recipes, empty }: { recipes: Recipe[]; empty: Re
   const q = params.get("q") ?? "";
   const cat = params.get("k") ?? "";
   const sort = params.get("s") ?? "neu";
+  const season = (SEASONS.find((s) => s.id === params.get("z"))?.id ?? "") as Season | "";
   const query = useDeferredValue(q);
   const set = (key: string, value: string) =>
     setParams((p) => {
@@ -41,6 +43,10 @@ export function RecipeBrowser({ recipes, empty }: { recipes: Recipe[]; empty: Re
         : (a, b) => b.created_at.localeCompare(a.created_at),
     );
   }, [recipes, cat, query, sort, ratings]);
+
+  // Mit gewählter Jahreszeit: zuerst, was genau dann Saison hat, danach, was immer passt
+  const inSeason = season ? shown.filter((r) => seasonInfo(r).seasons.includes(season)) : shown;
+  const always = season ? shown.filter((r) => !seasonInfo(r).seasons.length) : [];
 
   if (!recipes.length) return <>{empty}</>;
   return (
@@ -68,7 +74,22 @@ export function RecipeBrowser({ recipes, empty }: { recipes: Recipe[]; empty: Re
           ))}
         </div>
       )}
-      {shown.length ? <RecipeGrid recipes={shown} /> : (
+      <div className="chips seasons" role="group" aria-label="Jahreszeit">
+        {SEASONS.map((s) => (
+          <button key={s.id} className="chip" aria-pressed={season === s.id} style={{ "--c": s.color } as React.CSSProperties}
+            onClick={() => set("z", season === s.id ? "" : s.id)}>
+            {s.label}{s.id === currentSeason() && <span className="chip-now"> jetzt</span>}
+          </button>
+        ))}
+      </div>
+      {inSeason.length > 0 && <RecipeGrid recipes={inSeason} />}
+      {always.length > 0 && (
+        <section className="always">
+          <h2>{inSeason.length ? "Passt das ganze Jahr" : `Nichts Typisches für ${seasonLabel(season as Season)}, aber das passt das ganze Jahr`}</h2>
+          <RecipeGrid recipes={always} />
+        </section>
+      )}
+      {!inSeason.length && !always.length && (
         <Empty title="Nichts gefunden">
           <button className="btn" onClick={() => setParams({}, { replace: true })}>Suche zurücksetzen</button>
         </Empty>

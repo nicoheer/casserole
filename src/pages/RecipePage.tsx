@@ -9,6 +9,7 @@ import { Empty, ErrorNote, Sheet, toast, useAction } from "../components/ui.tsx"
 import { categoryColor, categoryLabel } from "../lib/categories.ts";
 import { agoText, minutesText, starsText } from "../lib/format.ts";
 import { amountText } from "../lib/ingredients.ts";
+import { seasonInfo, seasonLabel } from "../lib/seasons.ts";
 import { useRatings, useStore } from "../lib/store.tsx";
 import type { Recipe } from "../lib/types.ts";
 
@@ -78,6 +79,7 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
   const wake = useWakeLock();
   const moving = useViewTransitionState(`/rezept/${r.id}`);
   const mine = r.owner_id === me;
+  const season = seasonInfo(r);
   const factor = r.servings && servings ? servings / r.servings : 1;
 
   useEffect(() => void markOpened(r.id), [r.id, markOpened]);
@@ -129,6 +131,11 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
           {r.categories.length > 0 && <strong>{r.categories.map(categoryLabel).join(", ")}</strong>}
           {r.total_minutes !== null && <span>{minutesText(r.total_minutes)}</span>}
           {r.prep_minutes !== null && r.prep_minutes !== r.total_minutes && <span>davon {minutesText(r.prep_minutes)} Arbeit</span>}
+        </p>
+        <p className="season">
+          {season.seasons.length
+            ? <>Saison: <b>{season.seasons.map(seasonLabel).join(", ")}</b>{season.because.length > 0 && <span className="muted"> wegen {season.because.slice(0, 4).join(", ")}</span>}</>
+            : <>Passt das ganze Jahr</>}
         </p>
         <div className="rating">
           <StarInput value={rating?.mine ?? null} onChange={doRate} />
