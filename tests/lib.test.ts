@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { draftFromHtml, isInstagram, isoMinutes, isPrivateIp, isPublicUrl, mapCategories, parseYield } from "../supabase/functions/import-recipe/parse.ts";
 import { agoText, matches, minutesText, parseMinutes, starsText } from "../src/lib/format.ts";
@@ -107,4 +108,10 @@ test("Import fragt keine internen Adressen ab", () => {
   assert.ok(isPublicUrl("https://fooby.ch/de/rezepte"));
   for (const ip of ["10.0.0.1", "192.168.1.1", "172.20.0.1", "169.254.169.254", "::1", "fd00::1", "::ffff:10.0.0.1"]) assert.ok(isPrivateIp(ip), ip);
   assert.ok(!isPrivateIp("185.170.88.121"));
+});
+
+test("Stylesheet: jede Klammer ist geschlossen", () => {
+  // Eine offene @media-Klammer bricht den Build nicht, schaltet aber den Rest des Designs ab
+  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.equal(css.split("{").length, css.split("}").length);
 });
