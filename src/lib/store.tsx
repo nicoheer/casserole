@@ -1,14 +1,15 @@
 import type { Session } from "@supabase/supabase-js";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { forgetImages, removeImage, uploadImage } from "./images.ts";
+import { forgetImages, removeImages, uploadImage } from "./images.ts";
 import { supabase } from "./supabase.ts";
 import type {
-  CollectionShare, Cookbook, CookbookMember, CookbookRecipe, Rating, Recipe, RecipeFields, RecipeShare,
+  CollectionShare, Cookbook, CookbookMember, CookbookRecipe, Entry, Rating, Recipe, RecipeFields, RecipeShare,
 } from "./types.ts";
 
 type Data = {
   recipes: Recipe[];
   ratings: Rating[];
+  entries: Entry[];
   opens: Record<string, string>;
   cookbooks: Cookbook[];
   members: CookbookMember[];
@@ -19,7 +20,7 @@ type Data = {
 };
 
 const EMPTY: Data = {
-  recipes: [], ratings: [], opens: {}, cookbooks: [], members: [], cookbookRecipes: [],
+  recipes: [], ratings: [], entries: [], opens: {}, cookbooks: [], members: [], cookbookRecipes: [],
   collectionShares: [], recipeShares: [], people: {},
 };
 
@@ -37,7 +38,7 @@ async function all<T>(table: string, columns: string, order: string[]): Promise<
 }
 
 async function load(): Promise<Data> {
-  const [recipes, ratings, opens, cookbooks, members, cookbookRecipes, collectionShares, recipeShares, people] = await Promise.all([
+  const [recipes, ratings, opens, cookbooks, members, cookbookRecipes, collectionShares, recipeShares, people, entries] = await Promise.all([
     all<Recipe>("recipes", "*", ["id"]),
     all<Rating>("ratings", "recipe_id,user_id,value", ["recipe_id", "user_id"]),
     all<{ recipe_id: string; last_opened_at: string }>("recipe_opens", "recipe_id,last_opened_at", ["recipe_id"]),
@@ -47,9 +48,10 @@ async function load(): Promise<Data> {
     all<CollectionShare>("collection_shares", "owner_id,member_id", ["owner_id", "member_id"]),
     all<RecipeShare>("recipe_shares", "recipe_id,user_id", ["recipe_id", "user_id"]),
     all<{ id: string; display_name: string }>("profiles", "id,display_name", ["id"]),
+    all<Entry>("recipe_entries", "id,recipe_id,user_id,body,photos,created_at", ["id"]),
   ]);
   return {
-    recipes, ratings, cookbooks, members, cookbookRecipes, collectionShares, recipeShares,
+    recipes, ratings, entries, cookbooks, members, cookbookRecipes, collectionShares, recipeShares,
     opens: Object.fromEntries(opens.map((o) => [o.recipe_id, o.last_opened_at])),
     people: Object.fromEntries(people.map((p) => [p.id, p.display_name])),
   };
@@ -60,14 +62,14 @@ const SNAPSHOT = "casserole.snapshot";
 function readSnapshot(userId: string): Data | null {
   try {
     const s = JSON.parse(localStorage.getItem(SNAPSHOT) ?? "null");
-    return s?.userId === userId && s.v === 1 ? s.data : null;
+    return s?.userId === userId && s.v === 2 ? s.data : null;
   } catch {
     return null;
   }
 }
 function writeSnapshot(userId: string, data: Data) {
   try {
-    localStorage.setItem(SNAPSHOT, JSON.stringify({ v: 1, userId, data }));
+    localStorage.setItem(SNAPSHOT, JSON.stringify({ v: 2, userId, data }));
   } catch { /* voll oder gesperrt: dann eben ohne */ }
 }
 export function clearDevice() {
@@ -90,6 +92,8 @@ type Store = Data & {
   }) => Promise<string>;
   deleteRecipe: (r: Recipe) => Promise<void>;
   rate: (recipeId: string, value: number | null) => Promise<void>;
+  saveEntry: (args: { recipeId: string; entry?: Entry; body: string | null; kept: string[]; added: Blob[] }) => Promise<void>;
+  deleteEntry: (e: Entry) => Promise<void>;
   markOpened: (recipeId: string) => Promise<void>;
   setInCookbook: (cookbookId: string, recipeId: string, on: boolean) => Promise<void>;
   removeMember: (cookbookId: string, userId: string) => Promise<void>;
@@ -98,7 +102,8 @@ type Store = Data & {
 const Ctx = createContext<Store | null>(null);
 export const useStore = () => useContext(Ctx)!;
 
-const TABLES = ["recipes", "ratings", "cookbooks", "cookbook_members", "cookbook_recipes", "collection_shares", "recipe_shares"];
+const TABLES = ["recipes", "ratings", "cookbooks", "cookbook_members", "cookbook_recipes", "collection_shares", "recipe_shares",
+  "recipe_entries"];
 
 export function StoreProvider({ session, children }: { session: Session; children: ReactNode }) {
   const me = session.user.id;
@@ -194,7 +199,7 @@ export function StoreProvider({ session, children }: { session: Session; childre
             const path = await uploadImage(rid, image);
             check(await supabase.from("recipes").update({ image_path: path }).eq("id", rid));
           }
-          if (oldImage && (image || drop)) await removeImage(oldImage);
+          if (oldImage && (image || drop)) await removeImages([oldImage]);
           if (isNew && cookbookIds?.length) {
             check(await supabase.from("cookbook_recipes").insert(cookbookIds.map((cookbook_id) => ({ cookbook_id, recipe_id: rid }))));
           }
@@ -207,7 +212,9 @@ export function StoreProvider({ session, children }: { session: Session; childre
         return rid;
       },
       deleteRecipe: async (r: Recipe) => {
-        if (r.image_path) await removeImage(r.image_path);
+        const photos = await supabase.from("recipe_entries").select("photos").eq("recipe_id", r.id);
+        check(photos);
+        await removeImages([...(r.image_path ? [r.image_path] : []), ...(photos.data ?? []).flatMap((e) => e.photos as string[])]);
         check(await supabase.from("recipes").delete().eq("id", r.id));
         await refresh();
       },
@@ -226,6 +233,28 @@ export function StoreProvider({ session, children }: { session: Session; childre
           await refresh();
           throw res.error;
         }
+      },
+      saveEntry: async ({ recipeId, entry, body, kept, added }: Parameters<Store["saveEntry"]>[0]) => {
+        const fresh: string[] = [];
+        try {
+          for (const photo of added) fresh.push(await uploadImage(recipeId, photo));
+          const photos = [...kept, ...fresh];
+          if (entry) {
+            const res = await supabase.from("recipe_entries").update({ body, photos, updated_at: new Date().toISOString() }).eq("id", entry.id).select("id");
+            check(res);
+            if (!res.data?.length) throw new Error("gone");
+          } else check(await supabase.from("recipe_entries").insert({ recipe_id: recipeId, body, photos }));
+        } catch (e) {
+          await removeImages(fresh); // nichts liegen lassen, was zu keinem Eintrag gehört
+          throw e;
+        }
+        if (entry) await removeImages(entry.photos.filter((p) => !kept.includes(p)));
+        await refresh();
+      },
+      deleteEntry: async (e: Entry) => {
+        await removeImages(e.photos);
+        check(await supabase.from("recipe_entries").delete().eq("id", e.id));
+        await refresh();
       },
       markOpened: async (recipe_id: string) => {
         const last_opened_at = new Date().toISOString();

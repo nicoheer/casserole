@@ -1,12 +1,12 @@
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { IconEdit, IconPlus, IconShare, IconTrash } from "../components/Icons.tsx";
-import { Pot } from "../components/Pot.tsx";
+import { RecipeImage } from "../components/RecipeImage.tsx";
 import { ShareSheet } from "../components/ShareSheet.tsx";
 import { Empty, ErrorNote, Sheet, toast, useAction } from "../components/ui.tsx";
 import { useStore } from "../lib/store.tsx";
 import { supabase } from "../lib/supabase.ts";
-import type { Cookbook, Recipe } from "../lib/types.ts";
+import type { Cookbook } from "../lib/types.ts";
 import { RecipeBrowser } from "./Library.tsx";
 import { BackButton } from "./RecipePage.tsx";
 
@@ -39,13 +39,11 @@ function useBook(book: Cookbook) {
 
 function BookCard({ book }: { book: Cookbook }) {
   const { list, others } = useBook(book);
-  const cover: (Recipe | null)[] = [...list].sort((a, b) => Number(!!b.image_path) - Number(!!a.image_path)).slice(0, 3);
+  const cover = list.find((r) => r.image_path) ?? list[0];
   return (
     <li>
       <Link to={`/kochbuch/${book.id}`} className="book">
-        <span className="book-pots">
-          {(cover.length ? cover : [null]).map((r, i) => <Pot key={r?.id ?? i} categories={r?.categories} imagePath={r?.image_path} />)}
-        </span>
+        <span className="book-cover"><RecipeImage categories={cover?.categories} path={cover?.image_path} /></span>
         <span className="book-text">
           <span className="grid-title">{book.name}</span>
           <span className="grid-meta">

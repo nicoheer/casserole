@@ -1,6 +1,6 @@
 # Casserole
 
-Rezepte aus allen Quellen an einem Ort: von Webseiten, vom Foto oder von Hand. Mit Kategorien, Bewertung und gemeinsamen Kochbüchern.
+Rezepte aus allen Quellen an einem Ort: von Webseiten, vom Foto oder von Hand. Mit Kategorien, Bewertung, eigenen Fotos und Bemerkungen und gemeinsamen Kochbüchern.
 
 Casserole ist eine Web-App. Auf dem Handy im Browser öffnen und «Zum Home-Bildschirm» wählen, dann verhält sie sich wie eine normale App.
 

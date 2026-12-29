@@ -1,6 +1,8 @@
-import { type Dispatch, type SetStateAction, useRef } from "react";
+import { type Dispatch, type SetStateAction, useRef, useState } from "react";
 import { useObjectUrl } from "../lib/images.ts";
+import { Camera, hasCamera } from "./Camera.tsx";
 import { IconCamera, IconClose, IconImages } from "./Icons.tsx";
+import { toast } from "./ui.tsx";
 
 const MAX_PHOTOS = 5;
 
@@ -14,46 +16,62 @@ function Thumb({ file, onRemove }: { file: Blob; onRemove: () => void }) {
   );
 }
 
-/** Bilder sammeln: direkt mit der Kamera (nur auf Handy und Tablet) oder aus der Galerie */
-export function PhotoPicker({ photos, onChange, camera, pick, action, onSubmit }: {
-  photos: File[]; onChange: Dispatch<SetStateAction<File[]>>; camera?: boolean; pick: string; action: string; onSubmit: () => void;
+/** Knopf, der die Kamera öffnet. Ohne Kamerazugriff hilft die Kamera-App des Geräts aus. */
+export function CameraButton({ label, max, className, onPhotos }: { label: string; max: number; className: string; onPhotos: (f: File[]) => void }) {
+  const native = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <input ref={native} type="file" accept="image/*" capture="environment" hidden data-way="camera" onChange={(e) => {
+        const files = [...(e.target.files ?? [])]; // sofort kopieren: Das Zurücksetzen des Felds leert die Liste
+        e.target.value = "";
+        onPhotos(files);
+      }} />
+      <button type="button" className={className} onClick={() => (hasCamera() ? setOpen(true) : native.current?.click())}>
+        <IconCamera size={20} /> {label}
+      </button>
+      {open && (
+        <Camera max={max} onDone={(files) => {
+          setOpen(false);
+          if (files.length) onPhotos(files);
+        }} onFail={() => {
+          setOpen(false);
+          toast("Kein Zugriff auf die Kamera. Erlaube ihn in den Einstellungen des Browsers.");
+          native.current?.click();
+        }} />
+      )}
+    </>
+  );
+}
+
+/** Bilder sammeln: mit der Kamera oder aus der Galerie */
+export function PhotoPicker({ photos, onChange, camera, pick, more = "Weitere Seite", max = MAX_PHOTOS, action, onSubmit }: {
+  photos: File[]; onChange: Dispatch<SetStateAction<File[]>>; camera?: boolean; pick: string; more?: string; max?: number;
+  action?: string; onSubmit?: () => void;
 }) {
-  const shoot = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
-  const add = (list: FileList | null) => {
-    const files = [...(list ?? [])]; // sofort kopieren: Das Zurücksetzen des Felds leert die Liste
-    onChange((p) => [...p, ...files].slice(0, MAX_PHOTOS));
-  };
+  const add = (files: File[]) => onChange((p) => [...p, ...files].slice(0, max));
   const some = photos.length > 0;
   const quiet = some ? "btn small-btn" : "btn";
   return (
     <>
-      {camera && (
-        <input ref={shoot} type="file" accept="image/*" capture="environment" hidden data-way="camera" onChange={(e) => {
-          add(e.target.files);
-          e.target.value = "";
-        }} />
-      )}
       <input ref={gallery} type="file" accept="image/*" multiple hidden data-way={camera ? "gallery" : "screenshots"} onChange={(e) => {
-        add(e.target.files);
+        const files = [...(e.target.files ?? [])];
         e.target.value = "";
+        add(files);
       }} />
       {some && (
         <ul className="thumbs">
           {photos.map((f, i) => <Thumb key={`${f.name}-${f.lastModified}-${i}`} file={f} onRemove={() => onChange((p) => p.filter((_, n) => n !== i))} />)}
         </ul>
       )}
-      {photos.length < MAX_PHOTOS && (
+      {photos.length < max && (
         <div className="photo-actions">
-          {camera && (
-            <button type="button" className={`${quiet} touch-only${some ? "" : " primary"}`} onClick={() => shoot.current?.click()}>
-              <IconCamera size={20} /> {some ? "Weitere Seite" : "Foto aufnehmen"}
-            </button>
-          )}
+          {camera && <CameraButton label={some ? more : "Foto aufnehmen"} max={max - photos.length} className={`${quiet}${some || !action ? "" : " primary"}`} onPhotos={add} />}
           <button type="button" className={quiet} onClick={() => gallery.current?.click()}><IconImages size={20} /> {pick}</button>
         </div>
       )}
-      {some && <button type="button" className="btn primary" onClick={onSubmit}>{action}</button>}
+      {some && action && <button type="button" className="btn primary" onClick={onSubmit}>{action}</button>}
     </>
   );
 }

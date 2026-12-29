@@ -16,6 +16,22 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
   void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`);
 }
 
+// Eine App auf dem Homescreen bleibt oft tagelang offen. Kommt sie wieder nach vorn und es gibt eine
+// neue Fassung, lädt sie sich neu. Nie, während jemand etwas erfasst oder ein Fenster offen ist.
+if (import.meta.env.PROD) {
+  const current = document.querySelector<HTMLScriptElement>("script[type=module][src]")?.getAttribute("src");
+  let last = Date.now();
+  document.addEventListener("visibilitychange", async () => {
+    if (document.visibilityState !== "visible" || Date.now() - last < 60000) return;
+    last = Date.now();
+    try {
+      const html = await (await fetch(import.meta.env.BASE_URL, { cache: "no-cache" })).text();
+      const busy = /^#\/(neu|rezept\/[^/]+\/bearbeiten)/.test(location.hash) || document.querySelector("dialog[open]");
+      if (current && html.includes('<script type="module"') && !html.includes(current) && !busy) location.reload();
+    } catch { /* offline: beim nächsten Mal */ }
+  });
+}
+
 // Erst jetzt laden, damit der Router die bereinigte Adresse sieht
 const { App } = await import("./App.tsx");
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);

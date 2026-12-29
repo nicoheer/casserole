@@ -32,7 +32,10 @@ export function agoText(iso: string, now = Date.now()): string {
 }
 
 export const dateText = (iso: string) =>
-  new Date(iso).toLocaleDateString("de-CH", { day: "numeric", month: "long" });
+  new Date(iso).toLocaleDateString("de-CH", {
+    day: "numeric", month: "long",
+    ...(new Date(iso).getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }),
+  });
 
 /** 9 -> "4.5" */
 export const starsText = (value: number) => (Math.round(value) / 2).toFixed(1).replace(".0", "");

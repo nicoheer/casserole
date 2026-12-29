@@ -65,8 +65,9 @@ export async function uploadImage(recipeId: string, src: Blob): Promise<string> 
   return path;
 }
 
-export async function removeImage(path: string) {
-  const { error } = await supabase.storage.from(BUCKET).remove([path, thumbPath(path)]);
+export async function removeImages(paths: string[]) {
+  if (!paths.length) return;
+  const { error } = await supabase.storage.from(BUCKET).remove(paths.flatMap((p) => [p, thumbPath(p)]));
   if (error) console.warn("Bild nicht gelöscht", error);
 }
 

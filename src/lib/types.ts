@@ -26,6 +26,11 @@ export type Recipe = {
 
 export type RecipeFields = Omit<Recipe, "id" | "owner_id" | "created_at" | "updated_at" | "updated_by" | "image_path">;
 
+/** Eigenes Foto oder Bemerkung zu einem Rezept */
+export type Entry = {
+  id: string; recipe_id: string; user_id: string; body: string | null; photos: string[]; created_at: string;
+};
+
 export type Rating = { recipe_id: string; user_id: string; value: number };
 export type Cookbook = { id: string; owner_id: string; name: string; created_at: string };
 export type CookbookMember = { cookbook_id: string; user_id: string; role: "owner" | "editor" };

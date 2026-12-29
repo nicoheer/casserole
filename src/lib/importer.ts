@@ -107,7 +107,8 @@ export async function importFromUrl(text: string): Promise<Imported> {
       console.warn("Bild nicht übernommen", e); // Das Rezept ist wichtiger als das Bild
     }
   }
-  return { fields: toFields(draft, "link"), image };
+  // Beschreibungen von Webseiten sind meist Werbetext. Das Feld bleibt leer für eigene Worte.
+  return { fields: { ...toFields(draft, "link"), description: null }, image };
 }
 
 export async function importFromPhotos(files: Blob[]): Promise<Imported> {

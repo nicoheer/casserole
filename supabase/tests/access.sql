@@ -116,6 +116,20 @@ insert into public.recipe_opens (recipe_id) values (pg_temp.id('r1'));
 select pg_temp.act_as('anna');
 select pg_temp.check('Verlauf ist privat', (select count(*) = 0 from public.recipe_opens));
 
+-- Eigene Fotos und Bemerkungen
+select pg_temp.act_as('beat');
+insert into public.recipe_entries (recipe_id, body) values (pg_temp.id('r1'), 'Mit mehr Zwiebeln');
+select pg_temp.denied('Bemerkung unter fremdem Namen', format('insert into public.recipe_entries (recipe_id, body, user_id) values (%L, ''x'', %L)', pg_temp.id('r1'), pg_temp.id('anna')));
+select pg_temp.denied('Bemerkung zu fremdem Rezept', format('insert into public.recipe_entries (recipe_id, body) values (%L, ''x'')', pg_temp.id('r2')));
+select pg_temp.denied('Leerer Eintrag', format('insert into public.recipe_entries (recipe_id) values (%L)', pg_temp.id('r1')));
+select pg_temp.act_as('anna');
+select pg_temp.check('Anna sieht Beats Bemerkung', (select body = 'Mit mehr Zwiebeln' from public.recipe_entries));
+select pg_temp.denied('Fremde Bemerkung ändern', 'update public.recipe_entries set body = null');
+select pg_temp.denied('Fremde Bemerkung löschen', 'delete from public.recipe_entries');
+select pg_temp.act_as('dino');
+select pg_temp.check('Dino sieht Beats Bemerkung nicht', (select count(*) = 0 from public.recipe_entries));
+select pg_temp.act_as('anna');
+
 -- Freigabe beenden
 delete from public.cookbook_members where cookbook_id = pg_temp.id('c1') and user_id = pg_temp.id('beat');
 delete from public.collection_shares where member_id = pg_temp.id('cora');

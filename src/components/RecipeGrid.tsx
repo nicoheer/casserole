@@ -1,7 +1,7 @@
 import { Link, useViewTransitionState } from "react-router";
 import { useRatings } from "../lib/store.tsx";
 import type { Recipe } from "../lib/types.ts";
-import { Pot } from "./Pot.tsx";
+import { RecipeImage } from "./RecipeImage.tsx";
 import { StarBadge } from "./Stars.tsx";
 import { minutesText } from "../lib/format.ts";
 
@@ -11,7 +11,7 @@ function Item({ recipe: r, rating, note }: { recipe: Recipe; rating: number | nu
   return (
     <li>
       <Link to={to} viewTransition className="grid-item">
-        <Pot categories={r.categories} imagePath={r.image_path} style={moving ? { viewTransitionName: "pot" } : undefined} />
+        <RecipeImage categories={r.categories} path={r.image_path} style={moving ? { viewTransitionName: "photo" } : undefined} />
         <span className="grid-title">{r.title}</span>
         <span className="grid-meta">
           {note ?? (

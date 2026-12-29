@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useViewTransitionState } from "react-router";
 import { IconBack, IconBook, IconEdit, IconMinus, IconPlus, IconShare, IconSun, IconTrash } from "../components/Icons.tsx";
-import { Pot } from "../components/Pot.tsx";
+import { Entries } from "../components/Entries.tsx";
+import { RecipeImage } from "../components/RecipeImage.tsx";
 import { ShareSheet } from "../components/ShareSheet.tsx";
 import { StarInput } from "../components/Stars.tsx";
 import { Empty, ErrorNote, Sheet, toast, useAction } from "../components/ui.tsx";
@@ -118,8 +119,8 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
         {mine && <button className="icon-btn" onClick={() => setSheet("delete")} aria-label="Löschen"><IconTrash /></button>}
       </div>
 
-      <div className="recipe-pot">
-        <Pot large categories={r.categories} imagePath={r.image_path} style={moving ? { viewTransitionName: "pot" } : undefined} />
+      <div className="recipe-photo">
+        <RecipeImage large categories={r.categories} path={r.image_path} style={moving ? { viewTransitionName: "photo" } : undefined} />
       </div>
 
       <header className="recipe-head">
@@ -199,7 +200,8 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
             ))}
           </ol>
         ) : <p className="muted">Keine Schritte erfasst.</p>}
-        {r.notes && <div className="notes"><h2>Notizen</h2><p>{r.notes}</p></div>}
+        {r.notes && <div className="notes"><h2>Tipps</h2><p>{r.notes}</p></div>}
+        <Entries recipeId={r.id} />
       </section>
 
       {sheet === "share" && <ShareSheet target={{ kind: "recipe", id: r.id, name: r.title }} onClose={() => setSheet(null)} />}
