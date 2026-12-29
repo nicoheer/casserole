@@ -48,11 +48,11 @@ export function clean(v: unknown): string {
   return text.replace(/[^\S\n]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{2,}/g, "\n").trim();
 }
 
-/** "PT1H30M" oder "P0DT45M" -> Minuten */
+/** "PT1H30M", "P0DT45M" oder "P0Y0M0DT0H45M" -> Minuten */
 export function isoMinutes(v: unknown): number | null {
   if (typeof v === "number") return v > 0 ? Math.round(v) : null;
   if (typeof v !== "string") return null;
-  const m = v.trim().match(/^P(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)?$/i);
+  const m = v.trim().match(/^P(?:0+Y)?(?:0+M)?(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)?$/i);
   if (!m) return null;
   const min = Math.round((+(m[1] ?? 0)) * 1440 + (+(m[2] ?? 0)) * 60 + (+(m[3] ?? 0)) + (+(m[4] ?? 0)) / 60);
   return min > 0 ? min : null;
@@ -253,6 +253,9 @@ export function pageText(html: string): string {
 }
 
 export const pageImage = (html: string, url: string) => imageUrlOf(meta(html, "og:image"), url);
+
+/** Meta untersagt das automatische Auslesen von Beiträgen. Diese Links fragen wir nie ab. */
+export const isInstagram = (raw: string) => /^https?:\/\/([\w-]+\.)*(instagram\.com|instagr\.am)(\/|$|\?)/i.test(raw.trim());
 
 /** Verhindert, dass über den Import interne Adressen abgefragt werden */
 export function isPublicUrl(raw: string): URL | null {

@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "react-router";
-import { IconClose } from "../components/Icons.tsx";
+import { IconCamera, IconClose, IconImages } from "../components/Icons.tsx";
 import { Pot } from "../components/Pot.tsx";
 import { Empty, ErrorNote, Sheet } from "../components/ui.tsx";
 import { CATEGORIES } from "../lib/categories.ts";
@@ -82,6 +82,7 @@ function Form({ initial, initialImage = null, existing, onReload }: {
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
   const preview = useObjectUrl(image);
   const imported = !existing && initial.source_type !== "manual";
 
@@ -154,7 +155,8 @@ function Form({ initial, initialImage = null, existing, onReload }: {
             <Pot large categories={categories} imageUrl={preview} imagePath={showExisting ? existing.image_path : null} />
           </button>
           <div className="form-image-actions">
-            <button type="button" className="btn small-btn" onClick={() => picker.current?.click()}>{preview || showExisting ? "Bild ersetzen" : "Bild hinzufügen"}</button>
+            <button type="button" className="btn small-btn touch-only" onClick={() => camera.current?.click()}><IconCamera size={18} /> Foto aufnehmen</button>
+            <button type="button" className="btn small-btn" onClick={() => picker.current?.click()}><IconImages size={18} /> Bild wählen</button>
             {(preview || showExisting) && (
               <button type="button" className="text-btn" onClick={() => {
                 setImage(null);
@@ -162,11 +164,13 @@ function Form({ initial, initialImage = null, existing, onReload }: {
               }}>Bild entfernen</button>
             )}
           </div>
-          <input ref={picker} type="file" accept="image/*" hidden onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) setImage(f);
-            e.target.value = "";
-          }} />
+          {[picker, camera].map((ref, i) => (
+            <input key={i} ref={ref} type="file" accept="image/*" capture={i ? "environment" : undefined} hidden onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) setImage(f);
+              e.target.value = "";
+            }} />
+          ))}
         </div>
 
         <Field id="title" label="Name">

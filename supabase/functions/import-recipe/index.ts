@@ -5,7 +5,7 @@
 //
 // Secrets: GEMINI_API_KEY (für Fotos und Seiten ohne Rezeptdaten), optional GEMINI_MODEL.
 
-import { type Draft, draftFromHtml, isPrivateIp, isPublicUrl, largerImage, pageImage, pageText, siteName } from "./parse.ts";
+import { type Draft, draftFromHtml, isInstagram, isPrivateIp, isPublicUrl, largerImage, pageImage, pageText, siteName } from "./parse.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -275,6 +275,11 @@ Falls ein Foto des fertigen Gerichts zu sehen ist, gib in dish_photo die Bildnum
   return toDraft(g);
 }
 
+async function fromText(text: string): Promise<Draft> {
+  const g = await askGemini([{ text: `Text eines Beitrags aus einem sozialen Netzwerk. Hashtags, Werbung und Aufrufe zum Folgen weglassen:\n\n${text}` }]);
+  return { ...toDraft(g), dishPhoto: null };
+}
+
 async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "bad_request" }, 405);
@@ -285,12 +290,19 @@ async function handle(req: Request): Promise<Response> {
     return json({ error: "bad_request" }, 400);
   }
   if (body.type === "url" && typeof body.url === "string") {
+    if (isInstagram(body.url)) throw new ImportError("instagram");
     await requireQuota(req, "link");
     return json(await fromUrl(body.url));
   }
   if (body.type === "photo") {
     await requireQuota(req, "photo");
     return json(await fromPhotos(body.images));
+  }
+  if (body.type === "text" && typeof body.text === "string") {
+    const text = body.text.trim();
+    if (text.length < 20 || text.length > 20000) throw new ImportError("bad_text", 400);
+    await requireQuota(req, "photo"); // braucht wie ein Foto Gemini, zählt darum gleich
+    return json(await fromText(text));
   }
   if (body.type === "image" && typeof body.url === "string") {
     await requireQuota(req, "image");

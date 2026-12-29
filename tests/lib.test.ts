@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { draftFromHtml, isoMinutes, isPrivateIp, isPublicUrl, mapCategories, parseYield } from "../supabase/functions/import-recipe/parse.ts";
+import { draftFromHtml, isInstagram, isoMinutes, isPrivateIp, isPublicUrl, mapCategories, parseYield } from "../supabase/functions/import-recipe/parse.ts";
 import { agoText, matches, minutesText, parseMinutes, starsText } from "../src/lib/format.ts";
 import { amountText, ingredientsToText, parseIngredient, parseIngredients } from "../src/lib/ingredients.ts";
 
@@ -57,6 +57,7 @@ test("Zeiten", () => {
   assert.equal(parseMinutes("1.5 h"), 90);
   assert.equal(parseMinutes("bald"), null);
   assert.equal(isoMinutes("PT1H30M"), 90);
+  assert.equal(isoMinutes("P0Y0M0DT0H45M"), 45);
   assert.equal(agoText("2026-09-01T00:00:00Z", Date.parse("2026-12-29T00:00:00Z")), "vor 4 Monaten");
   assert.equal(starsText(9), "4.5");
   assert.equal(starsText(8), "4");
@@ -91,6 +92,11 @@ test("Portionen und Kategorien", () => {
   assert.deepEqual(parseYield(12), { servings: 12, unit: null });
   assert.deepEqual(parseYield("ca. 24 Stück"), { servings: 24, unit: "Stück" });
   assert.deepEqual(mapCategories("Hauptgericht, Znacht"), ["hauptgang"]);
+});
+
+test("Instagram-Links werden erkannt und nie abgefragt", () => {
+  for (const u of ["https://www.instagram.com/reel/Abc_1-2/?igsh=x", "https://instagram.com/p/Abc/", "http://instagr.am/p/x"]) assert.ok(isInstagram(u), u);
+  for (const u of ["https://fooby.ch/?x=instagram.com/", "https://notinstagram.com/p/x", "https://instagram.com.boese.ch/"]) assert.ok(!isInstagram(u), u);
 });
 
 test("Import fragt keine internen Adressen ab", () => {

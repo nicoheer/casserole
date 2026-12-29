@@ -21,7 +21,8 @@ Ein Rezept gehört genau einer Person. Andere sehen es über ein gemeinsames Koc
 
 - **Link:** Die Function liest die strukturierten Rezeptdaten (schema.org), die Rezeptseiten für Suchmaschinen mitliefern. Fehlen sie, wertet Gemini den Seitentext aus.
 - **Foto:** Gemini überträgt den Text. Ist auf der Seite das Gericht abgebildet, wird es als Rezeptbild ausgeschnitten.
-- **Limit** pro Person und Tag: 40 Foto-Importe und 150 Link-Importe.
+- **Instagram:** Screenshots oder der kopierte Text des Beitrags, ausgewertet durch Gemini. Automatisch abgefragt werden Beiträge nicht, das untersagt Meta.
+- **Limit** pro Person und Tag: 40 Foto- und Text-Importe und 150 Link-Importe.
 
 ## Einrichten
 

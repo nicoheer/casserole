@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Steht Pages noch auf "Deploy from a branch", veröffentlicht GitHub nach jedem Push den rohen
+  # Quellcode. Danach stellt dieser Lauf die richtige Fassung wieder her.
+  workflow_run:
+    workflows: ["pages build and deployment"]
+    types: [completed]
 
 permissions:
   contents: read

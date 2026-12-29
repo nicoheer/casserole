@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { createHashRouter, Link, NavLink, Outlet, ScrollRestoration, useLocation, useRouteError } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { IconAgain, IconBook, IconPlus, IconPot, IconUser } from "./components/Icons.tsx";
+import { Logo } from "./components/Logo.tsx";
 import { Empty, Toaster } from "./components/ui.tsx";
 import { clearDevice, StoreProvider, useStore } from "./lib/store.tsx";
 import { supabase } from "./lib/supabase.ts";
@@ -23,7 +24,7 @@ function Layout() {
   return (
     <div className={`app${cooking ? " cooking" : ""}`}>
       <header className="top">
-        <Link to="/" className="brand"><IconPot size={28} /><span>Casserole</span></Link>
+        <Link to="/" className="brand"><Logo size={34} /><span>Casserole</span></Link>
         <nav className="nav" aria-label="Hauptmenü">
           <NavLink to="/" end><IconPot /><span>Rezepte</span></NavLink>
           <NavLink to="/kochbuecher"><IconBook /><span>Kochbücher</span></NavLink>

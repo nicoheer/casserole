@@ -21,6 +21,8 @@ const MESSAGES: Record<string, string> = {
   gemini_busy: "Gemini ist gerade ausgelastet oder das Kontingent ist aufgebraucht. Versuch es später nochmals.",
   gemini_failed: "Das Rezept liess sich nicht lesen. Versuch es nochmals, bei Fotos mit mehr Licht und ohne Schatten.",
   image_unreadable: "Dieses Bild lässt sich nicht öffnen. Nimm ein JPG oder PNG.",
+  instagram: "Instagram gibt den Text nicht an andere Apps weiter. Nimm Screenshots oder füg den Text des Beitrags ein.",
+  bad_text: "Füg den ganzen Text des Beitrags ein, mit Zutaten und Zubereitung.",
   offline: "Keine Verbindung. Prüf dein Internet und versuch es nochmals.",
 };
 
@@ -68,6 +70,29 @@ export function findUrl(text: string): string | null {
   if (m) return m;
   const bare = text.trim();
   return /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(bare) ? `https://${bare}` : null;
+}
+
+export const isInstagram = (url: string) => /^https?:\/\/([\w-]+\.)*(instagram\.com|instagr\.am)(\/|$|\?)/i.test(url);
+
+/** Link zum Beitrag ohne die angehängten Kennungen, mit denen Instagram das Teilen verfolgt */
+export function instagramUrl(text: string): string | null {
+  const url = findUrl(text);
+  return url && isInstagram(url) ? url.replace(/[?#].*$/, "") : null;
+}
+
+const fromInstagram = (i: Imported, link: string): Imported => ({
+  ...i,
+  fields: {
+    ...i.fields,
+    source_url: instagramUrl(link),
+    source_name: i.fields.source_name ? `${i.fields.source_name}, Instagram`.slice(0, 200) : "Instagram",
+  },
+});
+
+export async function importFromInstagram(input: { photos: Blob[]; text: string; link: string }): Promise<Imported> {
+  if (input.photos.length) return fromInstagram(await importFromPhotos(input.photos), input.link);
+  const draft: ImportDraft = await (await call({ type: "text", text: input.text })).json();
+  return fromInstagram({ fields: toFields(draft, "link"), image: null }, input.link);
 }
 
 export async function importFromUrl(text: string): Promise<Imported> {

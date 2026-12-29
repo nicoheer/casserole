@@ -1,26 +1,18 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { IconCamera, IconClose, IconLink, IconPen, IconPlus } from "../components/Icons.tsx";
+import { IconCamera, IconLink, IconPen, IconPost } from "../components/Icons.tsx";
+import { PhotoPicker } from "../components/PhotoPicker.tsx";
 import { Pot } from "../components/Pot.tsx";
 import { ErrorNote } from "../components/ui.tsx";
-import { useObjectUrl } from "../lib/images.ts";
-import { type Imported, importError, importFromPhotos, importFromUrl, setHandover } from "../lib/importer.ts";
+import {
+  type Imported, importError, importFromInstagram, importFromPhotos, importFromUrl, instagramUrl, setHandover,
+} from "../lib/importer.ts";
 
-const MAX_PHOTOS = 5;
+type From = "link" | "photo" | "insta";
 
-function Thumb({ file, onRemove }: { file: Blob; onRemove: () => void }) {
-  const url = useObjectUrl(file);
+function Way({ id, icon, title, text, children }: { id?: string; icon: ReactNode; title: string; text: string; children: ReactNode }) {
   return (
-    <li className="thumb">
-      {url && <img src={url} alt="" />}
-      <button className="icon-btn" onClick={onRemove} aria-label="Bild entfernen"><IconClose size={18} /></button>
-    </li>
-  );
-}
-
-function Way({ icon, title, text, children }: { icon: ReactNode; title: string; text: string; children: ReactNode }) {
-  return (
-    <section className="way">
+    <section className="way" id={id}>
       <span className="way-icon">{icon}</span>
       <div className="way-body">
         <h2>{title}</h2>
@@ -36,10 +28,13 @@ export function Add() {
   const [params, setParams] = useSearchParams();
   const [url, setUrl] = useState(params.get("url") ?? "");
   const [photos, setPhotos] = useState<File[]>([]);
-  const [busy, setBusy] = useState<"link" | "photo" | null>(null);
-  const [error, setError] = useState<{ way: "link" | "photo"; text: string } | null>(null);
+  const [post, setPost] = useState("");
+  const [shots, setShots] = useState<File[]>([]);
+  const [caption, setCaption] = useState("");
+  const [hint, setHint] = useState(false);
+  const [busy, setBusy] = useState<From | null>(null);
+  const [error, setError] = useState<{ way: From; text: string } | null>(null);
   const alive = useRef(true);
-  const picker = useRef<HTMLInputElement>(null);
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -47,7 +42,7 @@ export function Add() {
     };
   }, []);
 
-  const start = async (way: "link" | "photo", job: () => Promise<Imported>) => {
+  const start = async (way: From, job: () => Promise<Imported>) => {
     setBusy(way);
     setError(null);
     try {
@@ -63,13 +58,24 @@ export function Add() {
     }
   };
 
+  const fetchLink = (text: string) => {
+    const insta = instagramUrl(text);
+    if (!insta) return void start("link", () => importFromUrl(text));
+    // Instagram-Links gehören in den Abschnitt darunter
+    setPost(insta);
+    setUrl("");
+    setError(null);
+    setHint(true);
+    setTimeout(() => document.getElementById("instagram")?.scrollIntoView({ block: "start" }));
+  };
+
   // Aus einer anderen App geteilt: gleich loslegen
   const autostart = useRef(params.has("url"));
   useEffect(() => {
     if (!autostart.current) return;
     autostart.current = false;
     setParams({}, { replace: true });
-    void start("link", () => importFromUrl(url));
+    fetchLink(url);
   });
 
   if (busy) {
@@ -77,19 +83,26 @@ export function Add() {
       <main className="page working" aria-live="polite">
         <Pot categories={["hauptgang"]} className="pot-simmer" />
         <h1>{busy === "link" ? "Rezept wird geholt" : "Rezept wird gelesen"}</h1>
-        <p className="muted">{busy === "link" ? "Das dauert ein paar Sekunden." : "Bei Fotos dauert es bis zu einer Minute."}</p>
+        <p className="muted">{busy === "link" ? "Das dauert ein paar Sekunden." : "Das dauert bis zu einer Minute."}</p>
       </main>
     );
   }
 
+  const readPost = () => start("insta", () => importFromInstagram({ photos: shots, text: caption, link: post }));
   return (
     <main className="page narrow">
       <div className="page-head"><h1>Rezept erfassen</h1></div>
 
+      <Way icon={<IconCamera />} title="Vom Foto" text="Kochbuch, Zeitschrift oder handgeschriebener Zettel. Mehrere Seiten gehören zum selben Rezept.">
+        <PhotoPicker camera photos={photos} onChange={setPhotos} pick="Aus Galerie wählen" action="Rezept lesen"
+          onSubmit={() => start("photo", () => importFromPhotos(photos))} />
+        <ErrorNote>{error?.way === "photo" && error.text}</ErrorNote>
+      </Way>
+
       <Way icon={<IconLink />} title="Von einer Webseite" text="Fooby, Migusto, Betty Bossi, Chefkoch und die meisten anderen Rezeptseiten.">
         <form className="inline-form" onSubmit={(e) => {
           e.preventDefault();
-          void start("link", () => importFromUrl(url));
+          fetchLink(url);
         }}>
           <input className="field" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Link einfügen" aria-label="Link zum Rezept"
             inputMode="url" autoCapitalize="off" autoCorrect="off" required />
@@ -98,25 +111,22 @@ export function Add() {
         <ErrorNote>{error?.way === "link" && error.text}</ErrorNote>
       </Way>
 
-      <Way icon={<IconCamera />} title="Vom Foto" text="Kochbuch, Zeitschrift oder handgeschriebener Zettel. Mehrere Seiten gehören zum selben Rezept.">
-        <input ref={picker} type="file" accept="image/*" multiple hidden onChange={(e) => {
-          const files = [...(e.target.files ?? [])];
-          setPhotos((p) => [...p, ...files].slice(0, MAX_PHOTOS));
-          setError(null);
-          e.target.value = "";
-        }} />
-        {photos.length > 0 && (
-          <ul className="thumbs">
-            {photos.map((f, i) => <Thumb key={`${f.name}-${f.lastModified}-${i}`} file={f} onRemove={() => setPhotos((p) => p.filter((_, n) => n !== i))} />)}
-            {photos.length < MAX_PHOTOS && (
-              <li><button className="thumb-add" onClick={() => picker.current?.click()}><IconPlus /><span>Weitere Seite</span></button></li>
-            )}
-          </ul>
+      <Way id="instagram" icon={<IconPost />} title="Von Instagram" text="Mach Screenshots vom Beitrag mit dem Rezepttext oder kopier den Text hierher.">
+        {hint && <p className="note" role="status">{importError(new Error("instagram"))}</p>}
+        <input className="field" value={post} onChange={(e) => setPost(e.target.value)} placeholder="Link zum Beitrag (freiwillig)" aria-label="Link zum Beitrag"
+          inputMode="url" autoCapitalize="off" autoCorrect="off" />
+        <PhotoPicker photos={shots} onChange={setShots} pick="Screenshots wählen" action="Rezept lesen" onSubmit={readPost} />
+        {!shots.length && (
+          <form className="caption-form" onSubmit={(e) => {
+            e.preventDefault();
+            void readPost();
+          }}>
+            <textarea className="field" rows={3} value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={20000}
+              placeholder="Oder Text des Beitrags einfügen" aria-label="Text des Beitrags" />
+            {caption.trim() && <button className="btn primary">Rezept lesen</button>}
+          </form>
         )}
-        {photos.length
-          ? <button className="btn primary" onClick={() => start("photo", () => importFromPhotos(photos))}>Rezept lesen</button>
-          : <button className="btn primary" onClick={() => picker.current?.click()}>Foto aufnehmen oder wählen</button>}
-        <ErrorNote>{error?.way === "photo" && error.text}</ErrorNote>
+        <ErrorNote>{error?.way === "insta" && error.text}</ErrorNote>
       </Way>
 
       <Way icon={<IconPen />} title="Von Hand" text="Für alles, was du im Kopf hast.">
