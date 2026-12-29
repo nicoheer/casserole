@@ -1,0 +1,255 @@
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Link, useBlocker, useNavigate, useParams } from "react-router";
+import { IconClose } from "../components/Icons.tsx";
+import { Pot } from "../components/Pot.tsx";
+import { Empty, ErrorNote, Sheet } from "../components/ui.tsx";
+import { CATEGORIES } from "../lib/categories.ts";
+import { minutesText, parseMinutes } from "../lib/format.ts";
+import { useObjectUrl } from "../lib/images.ts";
+import { getHandover, importError, setHandover } from "../lib/importer.ts";
+import { ingredientsToText, parseIngredients, parseNumber } from "../lib/ingredients.ts";
+import { ConflictError, useStore } from "../lib/store.tsx";
+import { errorText } from "../lib/supabase.ts";
+import type { Recipe, RecipeFields } from "../lib/types.ts";
+
+/** Textfeld, das mit dem Inhalt wächst */
+function Area({ value, onChange, rows, ...rest }: { value: string; onChange: (v: string) => void; rows: number; id: string; placeholder?: string; maxLength?: number }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const t = ref.current!;
+    const y = window.scrollY;
+    t.style.height = "auto";
+    t.style.height = `${t.scrollHeight + 2}px`;
+    window.scrollTo(0, y);
+  }, [value]);
+  return <textarea ref={ref} className="field" rows={rows} value={value} onChange={(e) => onChange(e.target.value)} {...rest} />;
+}
+
+const Field = ({ id, label, hint, children }: { id: string; label: string; hint?: string; children: ReactNode }) => (
+  <div className="form-field">
+    <label htmlFor={id}>{label}</label>
+    {children}
+    {hint && <p className="small muted">{hint}</p>}
+  </div>
+);
+
+const BLANK: RecipeFields = {
+  title: "", description: null, categories: [], servings: 4, servings_unit: "Personen", prep_minutes: null, total_minutes: null,
+  ingredients: [], steps: [], notes: null, source_type: "manual", source_url: null, source_name: null,
+};
+
+export function NewRecipe() {
+  const [draft] = useState(getHandover);
+  return <Form initial={draft?.fields ?? BLANK} initialImage={draft?.image ?? null} />;
+}
+
+export function EditRecipe() {
+  const { id } = useParams();
+  const { recipes, ready } = useStore();
+  // Der Stand beim Öffnen. Änderungen von anderen sollen das Formular nicht überschreiben.
+  const [recipe, setRecipe] = useState<Recipe | undefined>(() => recipes.find((r) => r.id === id));
+  const latest = recipes.find((r) => r.id === id);
+  useEffect(() => {
+    if (!recipe && latest) setRecipe(latest);
+  }, [recipe, latest]);
+  if (recipe) return <Form key={recipe.updated_at} initial={recipe} existing={recipe} onReload={() => setRecipe(latest)} />;
+  return ready ? (
+    <main className="page"><Empty title="Dieses Rezept ist nicht mehr da"><Link className="btn" to="/">Zu allen Rezepten</Link></Empty></main>
+  ) : <main className="page" aria-busy="true" />;
+}
+
+function Form({ initial, initialImage = null, existing, onReload }: {
+  initial: RecipeFields; initialImage?: Blob | null; existing?: Recipe; onReload?: () => void;
+}) {
+  const { saveRecipe, cookbooks, people, recipes } = useStore();
+  const navigate = useNavigate();
+  const [title, setTitle] = useState(initial.title);
+  const [description, setDescription] = useState(initial.description ?? "");
+  const [categories, setCategories] = useState(initial.categories);
+  const [servings, setServings] = useState(initial.servings ? String(initial.servings) : "");
+  const [unit, setUnit] = useState(initial.servings_unit ?? "Personen");
+  const [prep, setPrep] = useState(initial.prep_minutes ? minutesText(initial.prep_minutes) : "");
+  const [total, setTotal] = useState(initial.total_minutes ? minutesText(initial.total_minutes) : "");
+  const [ingredients, setIngredients] = useState(() => ingredientsToText(initial.ingredients));
+  const [steps, setSteps] = useState(initial.steps.join("\n"));
+  const [notes, setNotes] = useState(initial.notes ?? "");
+  const [sourceName, setSourceName] = useState(initial.source_name ?? "");
+  const [sourceUrl, setSourceUrl] = useState(initial.source_url ?? "");
+  const [image, setImage] = useState<Blob | null>(initialImage);
+  const [dropImage, setDropImage] = useState(false);
+  const [books, setBooks] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [conflict, setConflict] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
+  const preview = useObjectUrl(image);
+  const imported = !existing && initial.source_type !== "manual";
+
+  // Ungespeichertes nicht versehentlich verlieren
+  const snapshot = JSON.stringify([title, description, categories, servings, unit, prep, total, ingredients, steps, notes, sourceName, sourceUrl, dropImage, books]);
+  const first = useRef(snapshot);
+  const saved = useRef(false);
+  const dirty = imported || snapshot !== first.current || image !== initialImage;
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    dirty && !saved.current && currentLocation.pathname !== nextLocation.pathname);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => !saved.current && e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  const save = async (force = false) => {
+    setError(null);
+    const prepMin = parseMinutes(prep);
+    const totalMin = parseMinutes(total);
+    const count = servings.trim() ? parseNumber(servings) : null;
+    if (!title.trim()) return setError("Gib dem Rezept einen Namen.");
+    if (servings.trim() && !count) return setError("Schreib die Menge als Zahl, zum Beispiel 4.");
+    if ((prep.trim() && prepMin === null) || (total.trim() && totalMin === null)) return setError("Schreib die Zeit zum Beispiel als 45 Min. oder 1 Std. 30 Min.");
+    if (sourceUrl.trim() && !/^https?:\/\/\S+$/i.test(sourceUrl.trim())) return setError("Der Link zur Quelle muss mit https:// beginnen.");
+    const t = (s: string) => s.trim() || null;
+    const fields: RecipeFields = {
+      title: title.trim(), description: t(description), categories,
+      servings: count, servings_unit: count ? t(unit) : null, prep_minutes: prepMin, total_minutes: totalMin,
+      ingredients: parseIngredients(ingredients),
+      steps: steps.split("\n").map((s) => s.trim().replace(/^\d{1,2}[.)]\s+/, "")).filter(Boolean),
+      notes: t(notes), source_type: initial.source_type, source_url: t(sourceUrl), source_name: t(sourceName),
+    };
+    setBusy(true);
+    try {
+      const id = await saveRecipe({
+        id: existing?.id, fields, image: image !== initialImage || !existing ? image : null,
+        removeImage: dropImage, basedOn: force ? undefined : existing?.updated_at, cookbookIds: books,
+      });
+      saved.current = true;
+      setHandover(null);
+      navigate(`/rezept/${id}`, { replace: true });
+    } catch (e) {
+      if (e instanceof ConflictError) {
+        if (e.message === "gone") setError("Dieses Rezept wurde inzwischen gelöscht oder nicht mehr mit dir geteilt.");
+        else setConflict(true);
+      } else setError((e as Error)?.message === "image_unreadable" ? importError(e) : errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const latest = existing && recipes.find((r) => r.id === existing.id);
+  const showExisting = existing?.image_path && !dropImage && !image;
+
+  return (
+    <main className="page narrow">
+      <form className="form" noValidate onSubmit={(e) => {
+        e.preventDefault();
+        void save();
+      }}>
+        <div className="page-head">
+          <h1>{existing ? "Rezept bearbeiten" : imported ? "Stimmt alles?" : "Neues Rezept"}</h1>
+          {imported && <p className="lead">Prüf vor allem die Mengen, dann speichern.</p>}
+        </div>
+
+        <div className="form-image">
+          <button type="button" className="form-pot" onClick={() => picker.current?.click()} aria-label={preview || showExisting ? "Bild ersetzen" : "Bild hinzufügen"}>
+            <Pot large categories={categories} imageUrl={preview} imagePath={showExisting ? existing.image_path : null} />
+          </button>
+          <div className="form-image-actions">
+            <button type="button" className="btn small-btn" onClick={() => picker.current?.click()}>{preview || showExisting ? "Bild ersetzen" : "Bild hinzufügen"}</button>
+            {(preview || showExisting) && (
+              <button type="button" className="text-btn" onClick={() => {
+                setImage(null);
+                if (existing?.image_path) setDropImage(true);
+              }}>Bild entfernen</button>
+            )}
+          </div>
+          <input ref={picker} type="file" accept="image/*" hidden onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) setImage(f);
+            e.target.value = "";
+          }} />
+        </div>
+
+        <Field id="title" label="Name">
+          <input id="title" className="field field-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} autoFocus={!title} />
+        </Field>
+
+        <fieldset className="form-field">
+          <legend>Kategorie</legend>
+          <div className="chips wrap">
+            {CATEGORIES.map((c) => (
+              <button type="button" key={c.id} className="chip" aria-pressed={categories.includes(c.id)} style={{ "--c": c.color } as React.CSSProperties}
+                onClick={() => setCategories((l) => (l.includes(c.id) ? l.filter((x) => x !== c.id) : [...l, c.id]))}>{c.label}</button>
+            ))}
+          </div>
+        </fieldset>
+
+        <div className="form-row">
+          <Field id="servings" label="Menge">
+            <span className="pair">
+              <input id="servings" className="field" inputMode="decimal" value={servings} onChange={(e) => setServings(e.target.value)} />
+              <input className="field" value={unit} onChange={(e) => setUnit(e.target.value)} aria-label="Einheit der Menge" maxLength={40} list="units" />
+              <datalist id="units"><option value="Personen" /><option value="Portionen" /><option value="Stück" /></datalist>
+            </span>
+          </Field>
+          <Field id="prep" label="Arbeitszeit"><input id="prep" className="field" value={prep} onChange={(e) => setPrep(e.target.value)} placeholder="30 Min." /></Field>
+          <Field id="total" label="Gesamtzeit"><input id="total" className="field" value={total} onChange={(e) => setTotal(e.target.value)} placeholder="1 Std. 15 Min." /></Field>
+        </div>
+
+        <Field id="ingredients" label="Zutaten" hint="Eine Zutat pro Zeile. Zwischentitel enden mit einem Doppelpunkt.">
+          <Area id="ingredients" rows={6} value={ingredients} onChange={setIngredients} placeholder={"Teig:\n200 g Mehl\n½ TL Salz\n1 Ei"} />
+        </Field>
+        <Field id="steps" label="Zubereitung" hint="Ein Schritt pro Zeile. Die Nummern kommen von selbst.">
+          <Area id="steps" rows={6} value={steps} onChange={setSteps} placeholder={"Mehl und Salz mischen.\nEi verquirlen und dazugeben."} />
+        </Field>
+        <Field id="notes" label="Notizen"><Area id="notes" rows={2} value={notes} onChange={setNotes} maxLength={8000} /></Field>
+        <Field id="description" label="Beschreibung"><Area id="description" rows={2} value={description} onChange={setDescription} maxLength={4000} /></Field>
+
+        <div className="form-row">
+          <Field id="source" label="Quelle"><input id="source" className="field" value={sourceName} onChange={(e) => setSourceName(e.target.value)} placeholder="Omas Kochbuch, Seite 12" maxLength={200} /></Field>
+          <Field id="source-url" label="Link zur Quelle"><input id="source-url" className="field" inputMode="url" value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} maxLength={2000} /></Field>
+        </div>
+
+        {!existing && cookbooks.length > 0 && (
+          <fieldset className="form-field">
+            <legend>In Kochbuch legen</legend>
+            <div className="chips wrap">
+              {cookbooks.map((c) => (
+                <button type="button" key={c.id} className="chip" aria-pressed={books.includes(c.id)}
+                  onClick={() => setBooks((l) => (l.includes(c.id) ? l.filter((x) => x !== c.id) : [...l, c.id]))}>{c.name}</button>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
+        <ErrorNote>{error}</ErrorNote>
+        <div className="form-actions">
+          <button className="btn primary" disabled={busy}>{busy ? "Wird gespeichert" : "Rezept speichern"}</button>
+          <button type="button" className="btn" onClick={() => navigate(-1)} disabled={busy}>Abbrechen</button>
+        </div>
+      </form>
+
+      {conflict && (
+        <Sheet title="Inzwischen geändert" onClose={() => setConflict(false)}>
+          <p>
+            {(latest?.updated_by && people[latest.updated_by]) || "Jemand"} hat dieses Rezept geändert, während du daran gearbeitet hast.
+          </p>
+          <button className="btn primary wide" onClick={() => {
+            setConflict(false);
+            void save(true);
+          }}>Meine Fassung speichern</button>
+          <button className="btn wide" onClick={() => {
+            setConflict(false);
+            onReload?.();
+          }}>Meine verwerfen und neue laden</button>
+        </Sheet>
+      )}
+      {blocker.state === "blocked" && (
+        <Sheet title="Nicht gespeichert" onClose={() => blocker.reset()}>
+          <p>Wenn du jetzt gehst, gehen deine Eingaben verloren.</p>
+          <button className="btn primary wide" onClick={() => blocker.reset()}>Weiter bearbeiten</button>
+          <button className="btn wide" onClick={() => blocker.proceed()}><IconClose size={18} /> Verwerfen</button>
+        </Sheet>
+      )}
+    </main>
+  );
+}

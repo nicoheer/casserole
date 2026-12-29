@@ -1,0 +1,112 @@
+import { type FormEvent, useState } from "react";
+import { ErrorNote, useAction } from "../components/ui.tsx";
+import { Pot } from "../components/Pot.tsx";
+import { appUrl, supabase } from "../lib/supabase.ts";
+
+type Mode = "in" | "up" | "reset";
+
+export function Auth() {
+  const invited = location.hash.startsWith("#/einladung/");
+  const [mode, setMode] = useState<Mode>(invited ? "up" : "in");
+  const [sent, setSent] = useState<string | null>(null);
+  const { busy, error, run, setError } = useAction();
+
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const email = String(f.get("email")).trim();
+    const password = String(f.get("password") ?? "");
+    void run(async () => {
+      if (mode === "in") {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+      } else if (mode === "up") {
+        const { data, error } = await supabase.auth.signUp({
+          email, password,
+          options: { data: { display_name: String(f.get("name")).trim() }, emailRedirectTo: appUrl() },
+        });
+        if (error) throw error;
+        if (!data.session) setSent(`Wir haben dir an ${email} einen Link geschickt. Öffne ihn auf diesem Gerät, um dein Konto zu bestätigen.`);
+      } else {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: appUrl() });
+        if (error) throw error;
+        setSent(`Falls es zu ${email} ein Konto gibt, ist eine E-Mail mit einem Link unterwegs. Öffne ihn auf diesem Gerät.`);
+      }
+    });
+  };
+  const go = (m: Mode) => () => {
+    setMode(m);
+    setSent(null);
+    setError(null);
+  };
+
+  return (
+    <main className="auth">
+      <div className="auth-pots" aria-hidden="true">
+        <Pot categories={["hauptgang"]} />
+        <Pot categories={["dessert"]} />
+        <Pot categories={["salat"]} />
+        <Pot categories={["apero"]} />
+        <Pot categories={["suppe"]} />
+        <Pot categories={["getraenk"]} />
+      </div>
+      <div className="auth-box">
+        <h1>Casserole</h1>
+        <p className="lead">
+          {invited
+            ? "Jemand möchte Rezepte mit dir teilen. Melde dich an oder erstell ein Konto, dann geht es weiter."
+            : "Deine Rezepte aus Kochbuch, Web und Kopf an einem Ort."}
+        </p>
+        {sent ? <p className="note" role="status">{sent}</p> : (
+          <form onSubmit={submit} className="stack" key={mode}>
+            {mode === "up" && (
+              <label>Name<input className="field" name="name" required maxLength={60} autoComplete="given-name" /></label>
+            )}
+            <label>E-Mail<input className="field" name="email" type="email" required autoComplete="email" inputMode="email" /></label>
+            {mode !== "reset" && (
+              <label>
+                Passwort
+                <input className="field" name="password" type="password" required minLength={mode === "up" ? 8 : undefined}
+                  autoComplete={mode === "up" ? "new-password" : "current-password"} />
+                {mode === "up" && <span className="small muted">Mindestens 8 Zeichen</span>}
+              </label>
+            )}
+            <ErrorNote>{error}</ErrorNote>
+            <button className="btn primary wide" disabled={busy}>
+              {{ in: "Anmelden", up: "Konto erstellen", reset: "Link schicken" }[mode]}
+            </button>
+          </form>
+        )}
+        <p className="auth-switch">
+          {mode !== "in" && <button className="text-btn" onClick={go("in")}>Zur Anmeldung</button>}
+          {mode === "in" && <button className="text-btn" onClick={go("up")}>Neues Konto erstellen</button>}
+          {mode === "in" && <button className="text-btn" onClick={go("reset")}>Passwort vergessen</button>}
+        </p>
+      </div>
+    </main>
+  );
+}
+
+export function NewPassword({ onDone }: { onDone: () => void }) {
+  const { busy, error, run } = useAction();
+  return (
+    <main className="auth">
+      <div className="auth-box">
+        <h1>Neues Passwort</h1>
+        <form className="stack" onSubmit={(e) => {
+          e.preventDefault();
+          const password = String(new FormData(e.currentTarget).get("password"));
+          void run(async () => {
+            const { error } = await supabase.auth.updateUser({ password });
+            if (error) throw error;
+            onDone();
+          });
+        }}>
+          <label>Passwort<input className="field" name="password" type="password" required minLength={8} autoComplete="new-password" /></label>
+          <ErrorNote>{error}</ErrorNote>
+          <button className="btn primary wide" disabled={busy}>Passwort speichern</button>
+        </form>
+      </div>
+    </main>
+  );
+}

@@ -1,0 +1,52 @@
+# Casserole
+
+Rezepte aus allen Quellen an einem Ort: von Webseiten, vom Foto oder von Hand. Mit Kategorien, Bewertung und gemeinsamen Kochbüchern.
+
+Casserole ist eine Web-App. Auf dem Handy im Browser öffnen und «Zum Home-Bildschirm» wählen, dann verhält sie sich wie eine normale App.
+
+## Aufbau
+
+| Teil | Ort |
+| --- | --- |
+| Oberfläche | React, TypeScript, Vite in `src/` |
+| Datenbank, Login, Bilder, Live-Abgleich | Supabase, Schema in `supabase/migrations/` |
+| Import von Links und Fotos | Edge Function in `supabase/functions/import-recipe/` |
+| Veröffentlichung | GitHub Pages über `.github/workflows/deploy.yml` |
+
+### Wer sieht was
+
+Ein Rezept gehört genau einer Person. Andere sehen es über ein gemeinsames Kochbuch, eine geteilte Sammlung oder eine Einzelfreigabe. Es gibt keine Kopien, alle arbeiten am selben Eintrag. Wer ein Rezept sieht, darf es bearbeiten. Löschen darf nur, wem es gehört. Durchgesetzt wird das in der Datenbank (Row Level Security), nicht in der Oberfläche.
+
+### Import
+
+- **Link:** Die Function liest die strukturierten Rezeptdaten (schema.org), die Rezeptseiten für Suchmaschinen mitliefern. Fehlen sie, wertet Gemini den Seitentext aus.
+- **Foto:** Gemini überträgt den Text. Ist auf der Seite das Gericht abgebildet, wird es als Rezeptbild ausgeschnitten.
+- **Limit** pro Person und Tag: 40 Foto-Importe und 150 Link-Importe.
+
+## Einrichten
+
+1. **Gemini-Schlüssel:** Supabase, Edge Functions, Secrets: `GEMINI_API_KEY`. Optional `GEMINI_MODEL`, Vorgabe ist `gemini-3.8-flash`.
+2. **Adresse der App:** Supabase, Authentication, URL Configuration: Site URL und Redirect URL auf die Adresse der App setzen.
+3. **E-Mail-Bestätigung:** Supabase verschickt ohne eigenen Mailserver nur an Mitglieder des eigenen Supabase-Teams. Entweder unter Authentication, Sign In / Providers, Email die Option «Confirm email» ausschalten oder einen eigenen SMTP-Server hinterlegen. Ohne SMTP funktioniert auch «Passwort vergessen» nur für Team-Mitglieder.
+4. **GitHub Pages:** Settings, Pages, Source: GitHub Actions.
+
+Wenn alle ein Konto haben, unter Authentication neue Registrierungen ausschalten. Sonst kann jede Person mit dem Link zur App ein Konto eröffnen und Foto-Importe auf deine Rechnung machen.
+
+Die Werte in `.env` sind öffentlich und dürfen im Repo stehen. Der Gemini-Schlüssel gehört nie hierhin.
+
+## Entwickeln
+
+```sh
+npm install
+npm run dev      # http://localhost:5173/casserole/
+npm test         # Zutaten, Zeiten, Suche, Rezeptdaten aus Webseiten
+npm run build
+```
+
+Zugriffsregeln prüfen (läuft in einer Transaktion und hinterlässt nichts):
+
+```sh
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/access.sql
+```
+
+Function veröffentlichen: `npx supabase functions deploy import-recipe`

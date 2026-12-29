@@ -1,0 +1,24 @@
+import type { ReactNode } from "react";
+
+const make = (children: ReactNode) => ({ size = 24 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
+);
+
+export const IconPot = make(<><circle cx="12" cy="12" r="6.5" /><path d="M5.6 9.5C2 9 2 15 5.6 14.5M18.4 9.5C22 9 22 15 18.4 14.5" /></>);
+export const IconBook = make(<path d="M5 4.5h11.5A2.5 2.5 0 0 1 19 7v13H7a2 2 0 0 1-2-2V4.5ZM5 18a2 2 0 0 1 2-2h12" />);
+export const IconPlus = make(<path d="M12 5v14M5 12h14" />);
+export const IconAgain = make(<><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5" /><path d="M4 4v4.5h4.5M12 8v4.5l3 1.8" /></>);
+export const IconUser = make(<><circle cx="12" cy="8" r="3.8" /><path d="M4.5 20c.8-3.8 3.8-5.5 7.500-5.500s6.700 1.700 7.500 5.500" /></>);
+export const IconSearch = make(<><circle cx="11" cy="11" r="6.500" /><path d="m16 16 4.500 4.500" /></>);
+export const IconBack = make(<path d="M19 12H5M11 6l-6 6 6 6" />);
+export const IconShare = make(<><path d="M12 15V4M8 7.500 12 3.500l4 4" /><path d="M6 11.500H5v9h14v-9h-1" /></>);
+export const IconEdit = make(<path d="M4 20h4L19 9l-4-4L4 16v4ZM13 7l4 4" />);
+export const IconTrash = make(<path d="M5 7h14M10 7V4.500h4V7M7 7l.8 13h8.400L17 7" />);
+export const IconClose = make(<path d="m6 6 12 12M18 6 6 18" />);
+export const IconCamera = make(<><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4V8Z" /><circle cx="12" cy="13" r="3.300" /></>);
+export const IconLink = make(<path d="M10 14a4 4 0 0 0 5.700.300l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700-.300l-3 3a4 4 0 0 0 5.700 5.700l1-1" />);
+export const IconPen = make(<path d="M5 7h14M5 12h14M5 17h8" />);
+export const IconCheck = make(<path d="m5 12.500 4.500 4.500L19 7" />);
+export const IconMinus = make(<path d="M5 12h14" />);
+export const IconSun = make(<><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400" /></>);

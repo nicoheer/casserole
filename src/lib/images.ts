@@ -1,0 +1,141 @@
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { supabase } from "./supabase.ts";
+
+const BUCKET = "recipe-images";
+export const thumbPath = (path: string) => path.replace(/\.jpg$/, "_s.jpg");
+
+// ---------------------------------------------------------------- Verkleinern
+
+async function bitmapOf(src: Blob): Promise<ImageBitmap> {
+  try {
+    return await createImageBitmap(src, { imageOrientation: "from-image" });
+  } catch {
+    throw new Error("image_unreadable");
+  }
+}
+
+type Box = [number, number, number, number];
+
+async function toJpeg(src: Blob, maxEdge: number, quality: number, box?: Box): Promise<Blob> {
+  const bmp = await bitmapOf(src);
+  const [y0, x0, y1, x1] = box ?? [0, 0, 1000, 1000];
+  const sx = (x0 / 1000) * bmp.width;
+  const sy = (y0 / 1000) * bmp.height;
+  const sw = ((x1 - x0) / 1000) * bmp.width;
+  const sh = ((y1 - y0) / 1000) * bmp.height;
+  const scale = Math.min(1, maxEdge / Math.max(sw, sh));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(sw * scale));
+  canvas.height = Math.max(1, Math.round(sh * scale));
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+  bmp.close();
+  return new Promise((ok, fail) =>
+    canvas.toBlob((b) => (b ? ok(b) : fail(new Error("image_unreadable"))), "image/jpeg", quality));
+}
+
+/** Gross genug, um Kleingedrucktes zu lesen */
+export const forReading = (f: Blob) => toJpeg(f, 2200, 0.85);
+export const cropDish = (f: Blob, box: Box) => toJpeg(f, 1600, 0.88, box);
+
+export async function toBase64(b: Blob): Promise<string> {
+  const url = await new Promise<string>((ok, fail) => {
+    const r = new FileReader();
+    r.onload = () => ok(r.result as string);
+    r.onerror = () => fail(r.error);
+    r.readAsDataURL(b);
+  });
+  return url.slice(url.indexOf(",") + 1);
+}
+
+// ---------------------------------------------------------------- Speichern
+
+/** Lädt Bild und Vorschau hoch und gibt den Pfad zurück */
+export async function uploadImage(recipeId: string, src: Blob): Promise<string> {
+  const path = `${recipeId}/${crypto.randomUUID()}.jpg`;
+  const [full, thumb] = await Promise.all([toJpeg(src, 1600, 0.82), toJpeg(src, 560, 0.8)]);
+  for (const [p, blob] of [[thumbPath(path), thumb], [path, full]] as const) {
+    const { error } = await supabase.storage.from(BUCKET)
+      .upload(p, blob, { contentType: "image/jpeg", cacheControl: "31536000" });
+    if (error) throw error;
+  }
+  return path;
+}
+
+export async function removeImage(path: string) {
+  const { error } = await supabase.storage.from(BUCKET).remove([path, thumbPath(path)]);
+  if (error) console.warn("Bild nicht gelöscht", error);
+}
+
+// ---------------------------------------------------------------- Anzeigen
+// Die Bilder sind privat. Zum Anzeigen braucht es zeitlich begrenzte Adressen. Wir merken sie uns,
+// damit der Browser dasselbe Bild nicht jedes Mal neu lädt.
+
+const STORE = "casserole.images";
+const DAYS = 7;
+type Signed = Record<string, { u: string; x: number }>;
+
+let signed: Signed = {};
+try {
+  signed = JSON.parse(localStorage.getItem(STORE) ?? "{}");
+} catch { /* Speicher nicht verfügbar */ }
+
+const listeners = new Set<() => void>();
+const pending = new Set<string>();
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+async function flush() {
+  timer = undefined;
+  const paths = [...pending].slice(0, 200);
+  if (!paths.length) return;
+  const { data } = await supabase.storage.from(BUCKET).createSignedUrls(paths, DAYS * 86400);
+  paths.forEach((p) => pending.delete(p));
+  const now = Date.now();
+  for (const [p, s] of Object.entries(signed)) if (s.x < now) delete signed[p];
+  for (const d of data ?? []) {
+    if (d.path && d.signedUrl) signed[d.path] = { u: d.signedUrl, x: now + (DAYS - 1) * 86400000 };
+  }
+  try {
+    localStorage.setItem(STORE, JSON.stringify(signed));
+  } catch { /* voll oder gesperrt */ }
+  listeners.forEach((l) => l());
+  if (pending.size) timer ??= setTimeout(flush, 0);
+}
+
+export function forgetImages() {
+  signed = {};
+  try {
+    localStorage.removeItem(STORE);
+  } catch { /* egal */ }
+}
+
+export function useImage(path: string | null): string | null {
+  const url = useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => (path && signed[path] && signed[path].x > Date.now() ? signed[path].u : null),
+  );
+  useEffect(() => {
+    if (path && !url) {
+      pending.add(path);
+      timer ??= setTimeout(flush, 20);
+    }
+  }, [path, url]);
+  return url;
+}
+
+export function useObjectUrl(blob: Blob | null): string | null {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!blob) return setUrl(null);
+    const u = URL.createObjectURL(blob);
+    setUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [blob]);
+  return url;
+}

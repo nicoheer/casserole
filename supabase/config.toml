@@ -1,0 +1,4 @@
+project_id = "casserole"
+
+[functions.import-recipe]
+verify_jwt = true
