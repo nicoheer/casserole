@@ -81,7 +81,7 @@ function Layout() {
       {offline && <p className="offline" role="status">Keine Verbindung. Du siehst den letzten Stand.</p>}
       {ready ? <Outlet /> : <main className="page" aria-busy="true"><p className="visually-hidden">Wird geladen</p></main>}
       <Random />
-      <ScrollRestoration getKey={(l) => (l.pathname === "/" ? "rezepte" : l.key)} />
+      <ScrollRestoration getKey={(l) => (l.pathname !== "/" ? l.key : l.search.includes("wahl=") ? "auswahl" : "rezepte")} />
     </div>
   );
 }

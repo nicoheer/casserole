@@ -12,6 +12,8 @@ export type Recipe = {
   categories: string[];
   /** null: aus den Zutaten abgeleitet, leere Liste: immer */
   seasons: Season[] | null;
+  /** Von Hand gewählt. null: aus den Zutaten abgeleitet */
+  vegetarian: boolean | null;
   servings: number | null;
   servings_unit: string | null;
   prep_minutes: number | null;

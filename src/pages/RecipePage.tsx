@@ -11,6 +11,7 @@ import { categoryColor, categoryLabel } from "../lib/categories.ts";
 import { agoText, minutesText, starsText } from "../lib/format.ts";
 import { amountText } from "../lib/ingredients.ts";
 import { seasonInfo, seasonsText } from "../lib/seasons.ts";
+import { isVegetarian } from "../lib/vegetarian.ts";
 import { useShopping } from "../lib/shoppingList.ts";
 import { useRatings, useStore } from "../lib/store.tsx";
 import type { Recipe } from "../lib/types.ts";
@@ -133,6 +134,7 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
         <p className="facts">
           {r.categories.length > 0 && <strong>{r.categories.map(categoryLabel).join(", ")}</strong>}
           {r.total_minutes !== null && <span>{minutesText(r.total_minutes)}</span>}
+          {isVegetarian(r) && <span>Vegetarisch</span>}
           {r.prep_minutes !== null && r.prep_minutes !== r.total_minutes && <span>davon {minutesText(r.prep_minutes)} Arbeit</span>}
         </p>
         <p className="season">

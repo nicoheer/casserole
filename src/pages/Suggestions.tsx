@@ -4,8 +4,8 @@ import { IconBack, IconDice, IconDown, IconUndo, IconUp } from "../components/Ic
 import { Facts, NOT_SHARED, usePlan } from "../components/Planning.tsx";
 import { RecipeImage } from "../components/RecipeImage.tsx";
 import { StarBadge } from "../components/Stars.tsx";
-import { Empty, toast } from "../components/ui.tsx";
-import { CATEGORIES } from "../lib/categories.ts";
+import { Empty } from "../components/ui.tsx";
+import { COURSES } from "../lib/categories.ts";
 import { agoText } from "../lib/format.ts";
 import { openRandom } from "../lib/random.ts";
 import { seasonInfo, seasonsText } from "../lib/seasons.ts";
@@ -105,15 +105,17 @@ export function Suggestions() {
     return p;
   }, { replace: true });
 
-  // Ziel ist der gewählte Tag, sonst der nächste freie. Ist die Woche voll, die Woche danach.
+  // Ziel ist der gewählte Tag, sonst der nächste freie. Ist die Woche voll, gibt es keines: Weiter geht es nur von Hand.
   const asked = params.get("w");
-  let monday = mondayOf(isDay(asked) && asked >= mondayOf(today) ? asked : today);
+  const monday = mondayOf(isDay(asked) && asked >= mondayOf(today) ? asked : today);
   const chosen = picked && picked >= today && mondayOf(picked) === monday ? picked : null;
-  const wanted = monday;
-  while (!chosen && !freeDay(monday, taken, today)) monday = addDays(monday, 7);
-  const target = chosen ?? freeDay(monday, taken, today)!;
+  const target = chosen ?? freeDay(monday, taken, today);
+  const goTo = (week: string) => {
+    setPicked(null);
+    set("w", week);
+  };
 
-  const courses = useMemo(() => CATEGORIES.filter((c) => recipes.some((r) => r.categories.includes(c.id))), [recipes]);
+  const courses = useMemo(() => COURSES.filter((c) => recipes.some((r) => r.categories.includes(c.id))), [recipes]);
   const planned = new Set(Object.entries(plan).filter(([d]) => d >= today).map(([, id]) => id));
   const gone = new Set(steps.map((s) => s.id));
   const deck = recipes.filter((r) => !gone.has(r.id) && !planned.has(r.id) && (!course || r.categories.includes(course)))
@@ -121,20 +123,18 @@ export function Suggestions() {
   const card = deck[0];
 
   const decide = useCallback((way: "up" | "down") => {
-    if (!card || leaving) return;
+    if (!card || !target || leaving) return;
     setLeaving(way);
     timer.current = setTimeout(() => {
       if (way === "up") {
         steps.push({ id: card.id, day: target, before: plan[target] });
         setDay(target, card.id);
         setPicked(null);
-        const full = !freeDay(monday, (d) => d === target || taken(d), today);
-        if (full && !picked) toast(`${weekName(monday, today)} ist voll geplant. Weiter mit der nächsten.`);
       } else steps.push({ id: card.id });
       setLeaving(null);
       redraw((n) => n + 1);
     }, OUT);
-  }, [card, leaving, steps, target, plan, setDay, monday, taken, picked, today]);
+  }, [card, leaving, steps, target, plan, setDay]);
 
   const undo = () => {
     const last = steps.pop();
@@ -182,30 +182,25 @@ export function Suggestions() {
 
       <div className="strip" role="group" aria-label={`Tag zum Einplanen, ${weekName(monday, today)}`}>
         <p className="strip-month">{monthText(monday)}</p>
-        <button className="icon-btn" aria-label="Woche davor" disabled={monday <= mondayOf(today)} onClick={() => {
-          setPicked(null);
-          set("w", addDays(monday, -7));
-          // Eine volle Woche hat keinen freien Tag: Dann gilt ihr letzter, sonst käme man nicht zurück
-          const back = addDays(monday, -7);
-          if (!freeDay(back, taken, today)) setPicked(addDays(back, 6));
-        }}><IconBack size={20} /></button>
+        <button className="icon-btn" aria-label="Woche davor" disabled={monday <= mondayOf(today)} onClick={() => goTo(addDays(monday, -7))}><IconBack size={20} /></button>
         {daysFrom(monday).map((d) => (
           <button key={d} className="strip-day" disabled={d < today} aria-pressed={d === target}
-            aria-label={`${weekday(d)}, ${on(d)?.title ?? (taken(d) ? NOT_SHARED : "frei")}`} onClick={() => {
-              if (monday !== wanted) set("w", monday);
-              setPicked(d);
-            }}>
+            aria-label={`${weekday(d)}, ${on(d)?.title ?? (taken(d) ? NOT_SHARED : "frei")}`} onClick={() => setPicked(d)}>
             <span>{weekday(d).slice(0, 2)}</span>
             {on(d) ? <RecipeImage categories={on(d)!.categories} path={on(d)!.image_path} /> : <b className={taken(d) ? "strip-taken" : undefined}>{dayNumber(d)}</b>}
           </button>
         ))}
-        <button className="icon-btn flip" aria-label="Woche danach" onClick={() => {
-          setPicked(null);
-          set("w", addDays(monday, 7));
-        }}><IconBack size={20} /></button>
+        <button className="icon-btn flip" aria-label="Woche danach" onClick={() => goTo(addDays(monday, 7))}><IconBack size={20} /></button>
       </div>
 
-      {card ? (
+      {!target ? (
+        <Empty title={`${weekName(monday, today)} ist voll geplant`}>
+          <p>Tippe oben auf einen Tag, um sein Rezept zu ersetzen.</p>
+          <Link className="btn primary" to={`/woche?w=${monday}`}>Zum Wochenplan</Link>
+          <button className="btn" onClick={() => goTo(addDays(monday, 7))}>Nächste Woche planen</button>
+          {steps.length > 0 && <button className="btn" onClick={undo}><IconUndo size={20} /> Rückgängig</button>}
+        </Empty>
+      ) : card ? (
         <>
           <div className="swipe-stack">
             {deck[1] && (

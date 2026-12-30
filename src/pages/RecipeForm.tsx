@@ -4,7 +4,7 @@ import { IconCamera, IconClose, IconImages } from "../components/Icons.tsx";
 import { CameraButton } from "../components/PhotoPicker.tsx";
 import { RecipeImage } from "../components/RecipeImage.tsx";
 import { Empty, ErrorNote, Sheet } from "../components/ui.tsx";
-import { CATEGORIES } from "../lib/categories.ts";
+import { CATEGORIES, COURSES } from "../lib/categories.ts";
 import { minutesText, parseMinutes } from "../lib/format.ts";
 import { useObjectUrl } from "../lib/images.ts";
 import { getHandover, importError, setHandover } from "../lib/importer.ts";
@@ -13,6 +13,7 @@ import { recipeSeasons, SEASONS, seasonsText } from "../lib/seasons.ts";
 import { ConflictError, useBookColor, useStore } from "../lib/store.tsx";
 import { errorText } from "../lib/supabase.ts";
 import type { Recipe, RecipeFields } from "../lib/types.ts";
+import { detectVegetarian } from "../lib/vegetarian.ts";
 
 /** Auf dem Handy ist das Formular in Reiter geteilt, damit alles ohne Scrollen Platz hat. Auf breiten Bildschirmen steht alles untereinander. */
 const TABS = [["facts", "Angaben"], ["ingredients", "Zutaten"], ["steps", "Zubereitung"], ["more", "Mehr"]] as const;
@@ -41,7 +42,7 @@ const Field = ({ id, label, hint, children }: { id: string; label: string; hint?
 );
 
 const BLANK: RecipeFields = {
-  title: "", description: null, categories: [], seasons: null, servings: 4, servings_unit: "Personen", prep_minutes: null, total_minutes: null,
+  title: "", description: null, categories: [], seasons: null, vegetarian: null, servings: 4, servings_unit: "Personen", prep_minutes: null, total_minutes: null,
   ingredients: [], steps: [], notes: null, source_type: "manual", source_url: null, source_name: null,
 };
 
@@ -76,6 +77,7 @@ function Form({ initial, initialImage = null, existing, onReload }: {
   const [description, setDescription] = useState(initial.description ?? "");
   const [categories, setCategories] = useState(initial.categories);
   const [seasons, setSeasons] = useState(initial.seasons ?? null);
+  const [vegetarian, setVegetarian] = useState(initial.vegetarian ?? null);
   const [servings, setServings] = useState(initial.servings ? String(initial.servings) : "");
   const [unit, setUnit] = useState(initial.servings_unit ?? "Personen");
   const [prep, setPrep] = useState(initial.prep_minutes ? minutesText(initial.prep_minutes) : "");
@@ -98,8 +100,12 @@ function Form({ initial, initialImage = null, existing, onReload }: {
 
   const auto = useMemo(() => recipeSeasons({ title, ingredients: parseIngredients(ingredients) }), [title, ingredients]);
 
+  const veg = useMemo(() => detectVegetarian({ title, ingredients: parseIngredients(ingredients) }), [title, ingredients]);
+  // Früher gab es mehr Kategorien. Was schon gewählt ist, bleibt sichtbar und abwählbar.
+  const choices = CATEGORIES.filter((c) => COURSES.includes(c) || initial.categories.includes(c.id));
+
   // Ungespeichertes nicht versehentlich verlieren
-  const snapshot = JSON.stringify([title, description, categories, seasons, servings, unit, prep, total, ingredients, steps, notes, sourceName, sourceUrl, dropImage, books]);
+  const snapshot = JSON.stringify([title, description, categories, seasons, vegetarian, servings, unit, prep, total, ingredients, steps, notes, sourceName, sourceUrl, dropImage, books]);
   const first = useRef(snapshot);
   const saved = useRef(false);
   const dirty = imported || snapshot !== first.current || image !== initialImage;
@@ -123,11 +129,11 @@ function Form({ initial, initialImage = null, existing, onReload }: {
     };
     if (!title.trim()) return wrong("Gib dem Rezept einen Namen.");
     if (servings.trim() && !count) return wrong("Schreib die Menge als Zahl, zum Beispiel 4.", "ingredients");
-    if ((prep.trim() && prepMin === null) || (total.trim() && totalMin === null)) return wrong("Schreib die Zeit zum Beispiel als 45 Min. oder 1 Std. 30 Min.", "facts");
+    if ((prep.trim() && prepMin === null) || (total.trim() && totalMin === null)) return wrong("Schreib die Zeit zum Beispiel als 45 Min. oder 1 Std. 30 Min.", "steps");
     if (sourceUrl.trim() && !/^https?:\/\/\S+$/i.test(sourceUrl.trim())) return wrong("Der Link zur Quelle muss mit https:// beginnen.", "more");
     const t = (s: string) => s.trim() || null;
     const fields: RecipeFields = {
-      title: title.trim(), description: t(description), categories, seasons,
+      title: title.trim(), description: t(description), categories, seasons, vegetarian,
       servings: count, servings_unit: count ? t(unit) : null, prep_minutes: prepMin, total_minutes: totalMin,
       ingredients: parseIngredients(ingredients),
       steps: steps.split("\n").map((s) => s.trim().replace(/^\d{1,2}[.)]\s+/, "")).filter(Boolean),
@@ -197,36 +203,40 @@ function Form({ initial, initialImage = null, existing, onReload }: {
         </div>
 
         <div {...panel("facts")}>
-        <fieldset className="form-field">
-          <legend>Kategorie</legend>
-          <div className="chips">
-            {CATEGORIES.map((c) => (
-              <button type="button" key={c.id} className="chip" aria-pressed={categories.includes(c.id)} style={{ "--c": c.color } as React.CSSProperties}
-                onClick={() => setCategories((l) => (l.includes(c.id) ? l.filter((x) => x !== c.id) : [...l, c.id]))}>{c.label}</button>
-            ))}
+          <fieldset className="form-field">
+            <legend>Kategorie</legend>
+            <div className="chips">
+              {choices.map((c) => (
+                <button type="button" key={c.id} className="chip" aria-pressed={categories.includes(c.id)} style={{ "--c": c.color } as React.CSSProperties}
+                  onClick={() => setCategories((l) => (l.includes(c.id) ? l.filter((x) => x !== c.id) : [...l, c.id]))}>{c.label}</button>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="form-field">
+            <legend>Saison{seasons === null && <span className="small muted">Aus den Zutaten: {seasonsText(auto.seasons)}</span>}</legend>
+            <div className="chips">
+              <button type="button" className="chip" aria-pressed={seasons === null} onClick={() => setSeasons(null)}>Automatisch</button>
+              {SEASONS.map((s) => (
+                <button type="button" key={s.id} className="chip" aria-pressed={!!seasons?.includes(s.id)} style={{ "--c": s.color } as React.CSSProperties}
+                  onClick={() => setSeasons((l) => {
+                    const next = l?.includes(s.id) ? l.filter((x) => x !== s.id) : [...(l ?? []), s.id];
+                    return next.length ? next : null; // nichts mehr gewählt: wieder automatisch
+                  })}>{s.label}</button>
+              ))}
+              <button type="button" className="chip" aria-pressed={seasons?.length === 0} onClick={() => setSeasons([])}>Immer</button>
+            </div>
+          </fieldset>
+
+          <div className="form-field form-veg" role="group" aria-labelledby="veg">
+            <span id="veg">Vegetarisch</span>
+            <div className="chips">
+              <button type="button" className="chip" aria-pressed={vegetarian === null} onClick={() => setVegetarian(null)}
+                title={veg.because && `Wegen ${veg.because}`}>Automatisch{veg.value !== null && `: ${veg.value ? "Ja" : "Nein"}`}</button>
+              <button type="button" className="chip" aria-pressed={vegetarian === true} onClick={() => setVegetarian(true)}>Ja</button>
+              <button type="button" className="chip" aria-pressed={vegetarian === false} onClick={() => setVegetarian(false)}>Nein</button>
+            </div>
           </div>
-        </fieldset>
-
-        <fieldset className="form-field">
-          <legend>Saison{seasons === null && <span className="small muted">Aus den Zutaten: {seasonsText(auto.seasons)}</span>}</legend>
-          <div className="chips">
-            <button type="button" className="chip" aria-pressed={seasons === null} onClick={() => setSeasons(null)}>Automatisch</button>
-            {SEASONS.map((s) => (
-              <button type="button" key={s.id} className="chip" aria-pressed={!!seasons?.includes(s.id)} style={{ "--c": s.color } as React.CSSProperties}
-                onClick={() => setSeasons((l) => {
-                  const next = l?.includes(s.id) ? l.filter((x) => x !== s.id) : [...(l ?? []), s.id];
-                  return next.length ? next : null; // nichts mehr gewählt: wieder automatisch
-                })}>{s.label}</button>
-            ))}
-            <button type="button" className="chip" aria-pressed={seasons?.length === 0} onClick={() => setSeasons([])}>Immer</button>
-          </div>
-        </fieldset>
-
-        <div className="form-row">
-          <Field id="prep" label="Arbeitszeit"><input id="prep" className="field" value={prep} onChange={(e) => setPrep(e.target.value)} placeholder="30 Min." /></Field>
-          <Field id="total" label="Gesamtzeit"><input id="total" className="field" value={total} onChange={(e) => setTotal(e.target.value)} placeholder="1 Std. 15 Min." /></Field>
-        </div>
-
         </div>
         <div {...panel("ingredients")}>
           <Field id="servings" label="Menge">
@@ -236,36 +246,39 @@ function Form({ initial, initialImage = null, existing, onReload }: {
               <datalist id="units"><option value="Personen" /><option value="Portionen" /><option value="Stück" /></datalist>
             </span>
           </Field>
-        <Field id="ingredients" label="Zutaten" hint="Eine Zutat pro Zeile. Zwischentitel enden mit einem Doppelpunkt.">
-          <Area id="ingredients" rows={6} value={ingredients} onChange={setIngredients} placeholder={"Teig:\n200 g Mehl\n½ TL Salz\n1 Ei"} />
-        </Field>
+          <Field id="ingredients" label="Zutaten" hint="Eine Zutat pro Zeile. Zwischentitel enden mit einem Doppelpunkt.">
+            <Area id="ingredients" rows={6} value={ingredients} onChange={setIngredients} placeholder={"Teig:\n200 g Mehl\n½ TL Salz\n1 Ei"} />
+          </Field>
         </div>
         <div {...panel("steps")}>
-        <Field id="steps" label="Zubereitung" hint="Ein Schritt pro Zeile. Die Nummern kommen von selbst.">
-          <Area id="steps" rows={6} value={steps} onChange={setSteps} placeholder={"Mehl und Salz mischen.\nEi verquirlen und dazugeben."} />
-        </Field>
+          <div className="form-row">
+            <Field id="prep" label="Arbeitszeit"><input id="prep" className="field" value={prep} onChange={(e) => setPrep(e.target.value)} placeholder="30 Min." /></Field>
+            <Field id="total" label="Gesamtzeit"><input id="total" className="field" value={total} onChange={(e) => setTotal(e.target.value)} placeholder="1 Std. 15 Min." /></Field>
+          </div>
+          <Field id="steps" label="Zubereitung" hint="Ein Schritt pro Zeile. Die Nummern kommen von selbst.">
+            <Area id="steps" rows={6} value={steps} onChange={setSteps} placeholder={"Mehl und Salz mischen.\nEi verquirlen und dazugeben."} />
+          </Field>
         </div>
         <div {...panel("more")}>
-        <Field id="notes" label="Tipps zum Rezept"><Area id="notes" rows={2} value={notes} onChange={setNotes} maxLength={8000} /></Field>
-        <Field id="description" label="Beschreibung"><Area id="description" rows={2} value={description} onChange={setDescription} maxLength={4000} /></Field>
+          <Field id="notes" label="Tipps zum Rezept"><Area id="notes" rows={2} value={notes} onChange={setNotes} maxLength={8000} /></Field>
+          <Field id="description" label="Beschreibung"><Area id="description" rows={2} value={description} onChange={setDescription} maxLength={4000} /></Field>
 
-        <div className="form-row">
-          <Field id="source" label="Quelle"><input id="source" className="field" value={sourceName} onChange={(e) => setSourceName(e.target.value)} placeholder="Omas Kochbuch, Seite 12" maxLength={200} /></Field>
-          <Field id="source-url" label="Link zur Quelle"><input id="source-url" className="field" inputMode="url" value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} maxLength={2000} /></Field>
-        </div>
+          <div className="form-row">
+            <Field id="source" label="Quelle"><input id="source" className="field" value={sourceName} onChange={(e) => setSourceName(e.target.value)} placeholder="Omas Kochbuch, Seite 12" maxLength={200} /></Field>
+            <Field id="source-url" label="Link zur Quelle"><input id="source-url" className="field" inputMode="url" value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} maxLength={2000} /></Field>
+          </div>
 
-        {!existing && cookbooks.length > 0 && (
-          <fieldset className="form-field">
-            <legend>In Kochbuch legen</legend>
-            <div className="chips">
-              {cookbooks.map((c) => (
-                <button type="button" key={c.id} className="chip" style={{ "--c": bookColor(c.id) } as React.CSSProperties} aria-pressed={books.includes(c.id)}
-                  onClick={() => setBooks((l) => (l.includes(c.id) ? l.filter((x) => x !== c.id) : [...l, c.id]))}>{c.name}</button>
-              ))}
-            </div>
-          </fieldset>
-        )}
-
+          {!existing && cookbooks.length > 0 && (
+            <fieldset className="form-field">
+              <legend>In Kochbuch legen</legend>
+              <div className="chips">
+                {cookbooks.map((c) => (
+                  <button type="button" key={c.id} className="chip" style={{ "--c": bookColor(c.id) } as React.CSSProperties} aria-pressed={books.includes(c.id)}
+                    onClick={() => setBooks((l) => (l.includes(c.id) ? l.filter((x) => x !== c.id) : [...l, c.id]))}>{c.name}</button>
+                ))}
+              </div>
+            </fieldset>
+          )}
         </div>
       </form>
 

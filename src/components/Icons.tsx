@@ -20,6 +20,7 @@ export const IconCamera = make(<><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4V
 export const IconLink = make(<path d="M10 14a4 4 0 0 0 5.700.300l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700-.300l-3 3a4 4 0 0 0 5.700 5.700l1-1" />);
 export const IconPost = make(<><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M12 16.500 8.600 13a2.200 2.200 0 0 1 3.400-2.800A2.200 2.200 0 0 1 15.400 13Z" /></>);
 export const IconImages = make(<><rect x="4" y="7" width="13" height="13" rx="2.500" /><path d="M8 4h9.500A2.500 2.500 0 0 1 20 6.500V16M4.500 17l3.500-3.500 3 3 1.500-1.500 4 4" /></>);
+export const IconLeaf = make(<path d="M5 19c0-9 5-14 15-14 0 10-5 15-12 14.500M5 19.500c2-5 5-8 9-10" />);
 export const IconPen = make(<path d="M5 7h14M5 12h14M5 17h8" />);
 export const IconCheck = make(<path d="m5 12.500 4.500 4.500L19 7" />);
 export const IconMinus = make(<path d="M5 12h14" />);

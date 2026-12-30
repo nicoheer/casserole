@@ -14,6 +14,10 @@ export const CATEGORIES = [
   { id: "vorrat", label: "Vorrat", color: "#6c417f" },
 ] as const;
 
+/** Nicht mehr zur Auswahl. Rezepte, die so eingeteilt sind, behalten es. */
+const RETIRED: readonly string[] = ["beilage", "sauce", "vorrat"];
+export const COURSES = CATEGORIES.filter((c) => !RETIRED.includes(c.id));
+
 /** Kirschrot: der Standardtopf, auch für Rezepte ohne Kategorie */
 const NEUTRAL = "#b3141d";
 
