@@ -56,6 +56,7 @@ def choose(name, rx):
     if not tap("Casserole", 3):
         sh("input swipe 540 1900 540 700 300"); time.sleep(1.5); shot(name + "-menue2")
         if not tap("Casserole", 3): return report(name, False, f"nicht im Menü: {focus()} {texts()}")
+    if "ResolverActivity" in focus(): tap("(?i)just once", 2)
     good, u = wait_for(rx); shot(name + "-da"); report(name, good, u if good else f"{u} {why} {focus()} {texts()[:12]}")
 def home(): sh("input keyevent 3"); time.sleep(1)
 def clear(): sh(f"am force-stop {P}"); sh("am force-stop com.android.chrome"); home()
@@ -94,8 +95,8 @@ print(cached())
 
 # Chrome: Menü, Teilen
 clear(); sh(f"am start -a android.intent.action.VIEW -d {REZEPT} -n com.android.chrome/com.google.android.apps.chrome.Main"); time.sleep(12); tap("(?i)no thanks", 2)
-tap("(?i)(customize and control google chrome|more options).*", 3); shot("chrome-menu")
-print("Chrome-Menü", [t for t in texts() if len(t) < 30][:40])
+sh("input keyevent 82"); time.sleep(2); shot("chrome-menu")
+print("Chrome-Menü", focus(), [t for t in texts() if len(t) < 30][-45:])
 if tap("(?i)share(…|\\.\\.\\.)", 3):
     time.sleep(2); shot("chrome-teilen"); print("Chrome-Teilen", [t for t in texts() if len(t) < 30][:40])
     if not any(n.get("text") == "Casserole" for n in nodes()): tap("(?i)more|mehr", 3, last=True)
@@ -105,10 +106,13 @@ else: report("Chrome auf fooby.ch", False, texts())
 def browser(name, pkg, apk):
     if not os.path.exists(apk): return report(name, False, "APK nicht geladen")
     print(adb("install", "-r", apk, t=300)[-80:]); clear(); sh(f"am start -a android.intent.action.VIEW -d {REZEPT} -p {pkg}"); time.sleep(30); shot(name + "-1")
-    for _ in range(6):
-        if not tap("(?i)not now|skip|sign in later|start browsing|no thanks|maybe later|accept & continue|continue|agree and continue|later|dismiss|got it|close", 1): break
+    for _ in range(8):
+        if not tap("(?i)not now|skip|sign in later|start browsing|no thanks|maybe later|agree and continue|continue|later|dismiss|got it|close", 3): break
     sh(f"am start -a android.intent.action.VIEW -d {REZEPT} -p {pkg}"); time.sleep(20); shot(name + "-2")
-    tap("(?i)(menu|more options|customize and control.*|more)", 4); shot(name + "-3")
+    for _ in range(8):
+        if not tap("(?i)not now|skip|sign in later|start browsing|no thanks|maybe later|agree and continue|continue|later|dismiss|got it|close", 3): break
+    print(name, [t for t in texts() if len(t) < 40][:40])
+    tap("(?i)(menu|more options|main menu)", 4); shot(name + "-3"); print(name, "Menü", [t for t in texts() if len(t) < 40][:40])
     if tap("(?i)share.*", 4):
         time.sleep(2); shot(name + "-4")
         if not any(n.get("text") == "Casserole" for n in nodes()): tap("(?i)more|mehr", 2, last=True)
