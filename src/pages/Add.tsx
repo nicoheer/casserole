@@ -24,7 +24,7 @@ function Way({ icon, title, children }: { icon: ReactNode; title: string; childr
 
 export function Add() {
   const navigate = useNavigate();
-  const { search } = useLocation();
+  const { search, key } = useLocation();
   const [, setParams] = useSearchParams();
   const [url, setUrl] = useState("");
   const [photos, setPhotos] = useState<File[]>([]);
@@ -94,11 +94,11 @@ export function Add() {
     fetchLink(link);
   };
 
-  // Aus einer anderen App geteilt: gleich loslegen
-  const waiting = useRef(true);
+  // Aus einer anderen App geteilt: gleich loslegen. Kommt nochmals etwas, während die Seite offen ist, zählt das Neue.
+  const seen = useRef<string>(undefined);
   useEffect(() => {
-    if (!waiting.current) return;
-    waiting.current = false;
+    if (seen.current === key) return;
+    seen.current = key;
     const text = sharedFromSearch(search);
     if (text === null && !/[?&]geteilt/.test(search)) return;
     setParams({}, { replace: true });
