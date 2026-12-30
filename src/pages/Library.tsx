@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { IconCart, IconClose, IconLeaf, IconSearch } from "../components/Icons.tsx";
+import { IconCart, IconClose, IconSearch } from "../components/Icons.tsx";
 import { turnShakeOn } from "../components/Planning.tsx";
 import { type Pick, RecipeGrid } from "../components/RecipeGrid.tsx";
 import { StarInput } from "../components/Stars.tsx";
@@ -155,7 +155,7 @@ export function RecipeBrowser({ recipes, empty }: { recipes: Recipe[]; empty: Re
             </button>
           ))}
         </div>
-        <button className="chip chip-veg" aria-pressed={veg} onClick={() => set("v", veg ? "" : "1")}><IconLeaf size={18} /> Vegetarisch</button>
+        <button className="chip chip-veg" aria-pressed={veg} onClick={() => set("v", veg ? "" : "1")}>Vegetarisch</button>
       </div>
       <div className="chips seasons" role="group" aria-label="Jahreszeit">
         {SEASONS.map((s) => (
