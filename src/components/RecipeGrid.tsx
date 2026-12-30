@@ -38,7 +38,7 @@ function Item({ recipe: r, rating, note, pick }: { recipe: Recipe; rating: numbe
   );
 }
 
-export function RecipeGrid({ recipes, note, pick }: { recipes: Recipe[]; note?: (r: Recipe) => string; pick?: Pick }) {
+export function RecipeGrid({ recipes, note, pick }: { recipes: Recipe[]; note?: (r: Recipe) => string | undefined; pick?: Pick }) {
   const ratings = useRatings();
   return (
     <ul className="grid">

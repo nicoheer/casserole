@@ -45,9 +45,16 @@ export const fold = (s: string) =>
   s.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
+const plain = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+/** Alle Wörter müssen vorkommen. Kurze nur am Anfang oder Ende eines Worts, sonst steckt "Reis" in "Preiselbeeren". */
 export function matches(haystack: string, query: string): boolean {
-  const plain = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const a = fold(haystack);
-  const b = plain(haystack);
-  return query.split(/\s+/).filter(Boolean).every((w) => a.includes(fold(w)) || b.includes(plain(w)));
+  const forms = [fold, plain].map((f) => ({ f, text: f(haystack), words: f(haystack).split(/[^a-z0-9]+/) }));
+  return queryWords(query).every((w) => forms.some(({ f, text, words }) => {
+    const x = f(w);
+    if (x === "ei" || x === "eier") return words.some((y) => /^ei(er|gelb|weiss|klar)?$/.test(y));
+    if (x.length <= 4) return words.some((y) => y.startsWith(x) || y.endsWith(x)) || (/[^a-z0-9]/.test(x) && text.includes(x));
+    // Einzahl und Mehrzahl: "Tomaten" findet auch "Tomate"
+    return text.includes(x) || text.includes(x.replace(/(?<=.{4})(en|e|n|s)$/, ""));
+  }));
 }
+export const queryWords = (query: string) => query.split(/[\s,;+]+/).filter((w) => w && !/^(und|mit)$/i.test(w));

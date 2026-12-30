@@ -8,7 +8,7 @@ export const AddPot = () => (
     <path className="add-pot-handles" d="M18 44C-2 38-2 82 18 76M102 44c20-6 20 38 0 32" />
     <circle className="add-pot-lid" cx="60" cy="60" r="48" />
     <circle className="add-pot-ring" cx="60" cy="60" r="38" />
-    <path className="add-pot-plus" d="M60 41v38M41 60h38" />
+    <path className="add-pot-plus" d="M60 46.5v27M46.500 60h27" />
   </svg>
 );
 

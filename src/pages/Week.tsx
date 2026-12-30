@@ -43,7 +43,7 @@ export function Week() {
         <button className="icon-btn" aria-label="Woche davor" onClick={() => go(addDays(monday, -7))}><IconBack /></button>
         <div>
           <h1>{weekName(monday, today)}</h1>
-          <p className="muted">{weekText(monday)}</p>
+          <p className="week-dates">{weekText(monday)}</p>
         </div>
         <button className="icon-btn flip" aria-label="Woche danach" onClick={() => go(addDays(monday, 7))}><IconBack /></button>
       </div>
@@ -98,7 +98,7 @@ export function Week() {
           {taken(editing) && (
             <section className="week-edit">
               <p>{current ? `Geplant ist «${current.title}».` : "Geplant ist ein Rezept, das nicht mit dir geteilt ist."}</p>
-              <div className="chips wrap" role="group" aria-label="Auf einen anderen Tag legen">
+              <div className="chips" role="group" aria-label="Auf einen anderen Tag legen">
                 {days.filter((d) => d !== editing).map((d) => (
                   <button key={d} type="button" className="chip" aria-label={`Auf ${weekday(d)} legen`} onClick={() => {
                     swap(editing, d);

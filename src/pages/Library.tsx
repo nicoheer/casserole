@@ -1,12 +1,12 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { IconAgain, IconCart, IconSearch } from "../components/Icons.tsx";
+import { IconCart, IconSearch } from "../components/Icons.tsx";
 import { turnShakeOn } from "../components/Planning.tsx";
 import { type Pick, RecipeGrid } from "../components/RecipeGrid.tsx";
 import { Empty } from "../components/ui.tsx";
 import { CATEGORIES } from "../lib/categories.ts";
-import { matches } from "../lib/format.ts";
-import { currentSeason, seasonInfo, SEASONS, seasonLabel, type Season } from "../lib/seasons.ts";
+import { matches, queryWords } from "../lib/format.ts";
+import { seasonInfo, SEASONS, seasonLabel, type Season } from "../lib/seasons.ts";
 import { switchShake, useShakeInvite } from "../lib/shake.ts";
 import { useShopping } from "../lib/shoppingList.ts";
 import { useRatings, useStore } from "../lib/store.tsx";
@@ -14,6 +14,13 @@ import type { Recipe } from "../lib/types.ts";
 
 const text = (r: Recipe) =>
   [r.title, r.description, r.source_name, ...r.ingredients.map((i) => ("group" in i ? i.group : i.name))].join(" ");
+
+/** Steht das Gesuchte nicht im Titel, sagt die Karte, welche Zutat gemeint ist */
+function foundIn(r: Recipe, query: string): string | undefined {
+  const words = queryWords(query).filter((w) => !matches(r.title, w));
+  const names = r.ingredients.flatMap((i) => ("group" in i ? [] : [i.name.replace(/,.*/, "")])).filter((n) => words.some((w) => matches(n, w)));
+  return names.length ? `Mit ${[...new Set(names)].slice(0, 2).join(", ")}` : undefined;
+}
 
 /** Mit ?wahl=1 in der Adresse wählt man Rezepte für die Einkaufsliste an */
 export const usePicking = () => useSearchParams()[0].has("wahl");
@@ -94,13 +101,15 @@ export function RecipeBrowser({ recipes, empty }: { recipes: Recipe[]; empty: Re
   const inSeason = season ? shown.filter((r) => seasonInfo(r).seasons.includes(season)) : shown;
   const always = season ? shown.filter((r) => !seasonInfo(r).seasons.length) : [];
 
+  const note = query ? (r: Recipe) => foundIn(r, query) : undefined;
+
   if (!recipes.length) return <>{empty}</>;
   return (
     <>
       <div className="tools">
         <label className="search">
           <IconSearch size={20} />
-          <input type="search" value={q} onChange={(e) => set("q", e.target.value)} placeholder="Suchen" aria-label="Rezept oder Zutat suchen" />
+          <input type="search" value={q} onChange={(e) => set("q", e.target.value)} placeholder="Rezept oder Zutat" aria-label="Rezept oder Zutat suchen" />
         </label>
         <select className="sort" value={sort} onChange={(e) => set("s", e.target.value === "neu" ? "" : e.target.value)} aria-label="Sortierung">
           <option value="neu">Neueste</option>
@@ -124,16 +133,16 @@ export function RecipeBrowser({ recipes, empty }: { recipes: Recipe[]; empty: Re
         {SEASONS.map((s) => (
           <button key={s.id} className="chip" aria-pressed={season === s.id} style={{ "--c": s.color } as React.CSSProperties}
             onClick={() => set("z", season === s.id ? "" : s.id)}>
-            {s.label}{s.id === currentSeason() && <span className="chip-now"> jetzt</span>}
+            {s.label}
           </button>
         ))}
       </div>
-      {inSeason.length > 0 && <RecipeGrid recipes={inSeason} pick={pick} />}
+      {inSeason.length > 0 && <RecipeGrid recipes={inSeason} pick={pick} note={note} />}
       {always.length > 0 && (
         <section className="always">
           {!inSeason.length && <p className="muted">Nichts Typisches für {seasonLabel(season as Season)}.</p>}
           <h2>Immer</h2>
-          <RecipeGrid recipes={always} pick={pick} />
+          <RecipeGrid recipes={always} pick={pick} note={note} />
         </section>
       )}
       {!inSeason.length && !always.length && (
@@ -153,12 +162,6 @@ export function Library() {
   return (
     <main className="page">
       {picking ? <h1 className="pick-title">Was kochst du?</h1> : <h1 className="visually-hidden">Alle Rezepte</h1>}
-      {recipes.length > 0 && !picking && (
-        <Link to="/vorschlaege" className="again-link">
-          <IconAgain size={22} />
-          <span>Was kochen wir? Rezepte durchwischen und einplanen</span>
-        </Link>
-      )}
       {invite && !picking && recipes.some((r) => r.categories.includes("hauptgang")) && (
         <p className="note shake-hint">
           <span>Keine Idee? Schüttle dein Handy, und Casserole lost einen Hauptgang aus.</span>

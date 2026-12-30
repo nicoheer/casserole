@@ -1,24 +1,20 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { IconCamera, IconLink, IconPen, IconPost } from "../components/Icons.tsx";
+import { IconBack, IconCamera, IconLink, IconPen, IconPost } from "../components/Icons.tsx";
 import { ImportProgress } from "../components/ImportProgress.tsx";
 import { PhotoPicker } from "../components/PhotoPicker.tsx";
-import { ErrorNote } from "../components/ui.tsx";
+import { ErrorNote, Sheet } from "../components/ui.tsx";
 import {
   type Imported, importError, importFromInstagram, importFromPhotos, importFromUrl, instagramUrl, setHandover, type Stage,
 } from "../lib/importer.ts";
 
 type From = "link" | "photo" | "insta";
 
-function Way({ id, icon, title, text, children }: { id?: string; icon: ReactNode; title: string; text: string; children: ReactNode }) {
+function Way({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
-    <section className="way" id={id}>
-      <span className="way-icon">{icon}</span>
-      <div className="way-body">
-        <h2>{title}</h2>
-        <p className="muted">{text}</p>
-        {children}
-      </div>
+    <section className="way">
+      <h2>{icon} {title}</h2>
+      {children}
     </section>
   );
 }
@@ -32,6 +28,7 @@ export function Add() {
   const [shots, setShots] = useState<File[]>([]);
   const [caption, setCaption] = useState("");
   const [hint, setHint] = useState(false);
+  const [insta, setInsta] = useState(false);
   const [busy, setBusy] = useState<From | null>(null);
   const [stage, setStage] = useState<Stage>({ step: "prepare" });
   const [error, setError] = useState<{ way: From; text: string } | null>(null);
@@ -65,14 +62,14 @@ export function Add() {
   };
 
   const fetchLink = (text: string) => {
-    const insta = instagramUrl(text);
-    if (!insta) return void start("link", (on) => importFromUrl(text, on));
-    // Instagram-Links gehören in den Abschnitt darunter
-    setPost(insta);
+    const link = instagramUrl(text);
+    if (!link) return void start("link", (on) => importFromUrl(text, on));
+    // Instagram lässt sich nicht abfragen: Dafür gibt es ein eigenes Blatt
+    setPost(link);
     setUrl("");
     setError(null);
     setHint(true);
-    setTimeout(() => document.getElementById("instagram")?.scrollIntoView({ block: "start" }));
+    setInsta(true);
   };
 
   // Aus einer anderen App geteilt: gleich loslegen
@@ -90,48 +87,64 @@ export function Add() {
 
   const readPost = (photos: File[] = shots) => start("insta", (on) => importFromInstagram({ photos, text: caption, link: post }, on));
   return (
-    <main className="page narrow">
-      <div className="page-head"><h1>Rezept erfassen</h1></div>
+    <main className="page narrow add">
+      <h1>Rezept erfassen</h1>
 
-      <Way icon={<IconCamera />} title="Vom Foto" text="Kochbuch, Zeitschrift oder handgeschriebener Zettel. Mehrere Seiten gehören zum selben Rezept.">
-        <PhotoPicker camera photos={photos} onChange={setPhotos} pick="Aus Galerie wählen" action="Rezept lesen"
+      <Way icon={<IconCamera />} title="Vom Foto">
+        <p className="small muted">Aus dem Kochbuch, der Zeitschrift oder vom Zettel, auch mehrere Seiten.</p>
+        <PhotoPicker camera photos={photos} onChange={setPhotos} pick="Galerie" action="Rezept lesen"
           onSubmit={(all) => start("photo", (on) => importFromPhotos(all, on))} />
         <ErrorNote>{error?.way === "photo" && error.text}</ErrorNote>
       </Way>
 
-      <Way icon={<IconLink />} title="Von einer Webseite" text="Fooby, Migusto, Betty Bossi, Chefkoch und die meisten anderen Rezeptseiten.">
-        <form className="inline-form" onSubmit={(e) => {
-          e.preventDefault();
-          fetchLink(url);
+      {/* Sind Fotos gewählt, geht es nur noch um sie */}
+      {!photos.length && (
+        <>
+          <Way icon={<IconLink />} title="Von einer Webseite">
+            <form className="inline-form" onSubmit={(e) => {
+              e.preventDefault();
+              fetchLink(url);
+            }}>
+              <input className="field" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Link einfügen" aria-label="Link zum Rezept"
+                inputMode="url" autoCapitalize="off" autoCorrect="off" required />
+              <button className="btn primary">Rezept holen</button>
+            </form>
+            <ErrorNote>{error?.way === "link" && error.text}</ErrorNote>
+          </Way>
+          <button type="button" className="way way-row" onClick={() => setInsta(true)}>
+            <IconPost /><span><b>Von Instagram</b><span className="small muted">Mit Screenshots oder dem Text</span></span><IconBack size={20} />
+          </button>
+          <Link className="way way-row" to="/neu/pruefen" onClick={() => setHandover(null)}>
+            <IconPen /><span><b>Rezept schreiben</b><span className="small muted">Für alles, was du im Kopf hast</span></span><IconBack size={20} />
+          </Link>
+        </>
+      )}
+
+      {insta && (
+        <Sheet title="Von Instagram" onClose={() => {
+          setInsta(false);
+          setHint(false);
         }}>
-          <input className="field" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Link einfügen" aria-label="Link zum Rezept"
-            inputMode="url" autoCapitalize="off" autoCorrect="off" required />
-          <button className="btn primary">Rezept holen</button>
-        </form>
-        <ErrorNote>{error?.way === "link" && error.text}</ErrorNote>
-      </Way>
-
-      <Way id="instagram" icon={<IconPost />} title="Von Instagram" text="Mach Screenshots vom Beitrag mit dem Rezepttext oder kopier den Text hierher.">
-        {hint && <p className="note" role="status">{importError(new Error("instagram"))}</p>}
-        <input className="field" value={post} onChange={(e) => setPost(e.target.value)} placeholder="Link zum Beitrag (freiwillig)" aria-label="Link zum Beitrag"
-          inputMode="url" autoCapitalize="off" autoCorrect="off" />
-        <PhotoPicker photos={shots} onChange={setShots} pick="Screenshots wählen" action="Rezept lesen" onSubmit={readPost} />
-        {!shots.length && (
-          <form className="caption-form" onSubmit={(e) => {
-            e.preventDefault();
-            void readPost();
-          }}>
-            <textarea className="field" rows={3} value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={20000}
-              placeholder="Oder Text des Beitrags einfügen" aria-label="Text des Beitrags" />
-            {caption.trim() && <button className="btn primary">Rezept lesen</button>}
-          </form>
-        )}
-        <ErrorNote>{error?.way === "insta" && error.text}</ErrorNote>
-      </Way>
-
-      <Way icon={<IconPen />} title="Von Hand" text="Für alles, was du im Kopf hast.">
-        <Link className="btn" to="/neu/pruefen" onClick={() => setHandover(null)}>Rezept schreiben</Link>
-      </Way>
+          <div className="stack-s" id="instagram">
+            {hint ? <p className="note" role="status">{importError(new Error("instagram"))}</p>
+              : <p className="muted">Mach Screenshots vom Beitrag mit dem Rezepttext oder kopier den Text hierher.</p>}
+            <PhotoPicker photos={shots} onChange={setShots} pick="Screenshots wählen" action="Rezept lesen" onSubmit={readPost} />
+            {!shots.length && (
+              <form className="caption-form" onSubmit={(e) => {
+                e.preventDefault();
+                void readPost();
+              }}>
+                <textarea className="field" rows={3} value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={20000}
+                  placeholder="Oder Text des Beitrags einfügen" aria-label="Text des Beitrags" />
+                {caption.trim() && <button className="btn primary">Rezept lesen</button>}
+              </form>
+            )}
+            <input className="field" value={post} onChange={(e) => setPost(e.target.value)} placeholder="Link zum Beitrag (freiwillig)" aria-label="Link zum Beitrag"
+              inputMode="url" autoCapitalize="off" autoCorrect="off" />
+            <ErrorNote>{error?.way === "insta" && error.text}</ErrorNote>
+          </div>
+        </Sheet>
+      )}
     </main>
   );
 }

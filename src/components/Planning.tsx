@@ -81,7 +81,7 @@ export function RecipeSearch({ onPick }: { onPick: (r: Recipe) => void }) {
     <>
       <label className="search">
         <IconSearch size={20} />
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Suchen" aria-label="Rezept oder Zutat suchen" />
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rezept oder Zutat" aria-label="Rezept oder Zutat suchen" />
       </label>
       {found.map((g) => (
         <section key={g.label}>

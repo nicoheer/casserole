@@ -69,6 +69,10 @@ test("Suche ist tolerant bei Umlauten", () => {
   assert.ok(matches("Älplermagronen mit Käse", "aelpler kaese"));
   assert.ok(matches("Crème brûlée", "creme brulee"));
   assert.ok(!matches("Risotto", "pizza"));
+  const salat = "Caprese Tomate Mozzarella Olivenöl Weissweinessig Preiselbeeren Eigelb";
+  for (const q of ["Tomaten", "tomaten, mozzarella", "Tomaten und Öl", "Ei", "Eier", "weissw", "öl", "oel"]) assert.ok(matches(salat, q), q);
+  for (const q of ["Reis", "Tomaten Reis", "Käse"]) assert.ok(!matches(salat, q), q);
+  assert.ok(!matches("Reis, Eis", "ei"));
 });
 
 test("Rezeptdaten aus einer Webseite", () => {

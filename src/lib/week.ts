@@ -28,6 +28,12 @@ export function weekText(monday: string): string {
   const sameMonth = monday.slice(0, 7) === sunday.slice(0, 7);
   return `${sameMonth ? `${dayNumber(monday)}.` : monthDay(monday)} bis ${monthDay(sunday)}`;
 }
+/** "Januar" oder über den Monatswechsel "Dezember / Januar" */
+export function monthText(monday: string): string {
+  const name = (day: string) => parse(day).toLocaleDateString("de-CH", { month: "long" });
+  const [a, b] = [name(monday), name(addDays(monday, 6))];
+  return a === b ? a : `${a} / ${b}`;
+}
 export function weekName(monday: string, today = isoDay()): string {
   const current = mondayOf(today);
   return monday === current ? "Diese Woche" : monday === addDays(current, 7) ? "Nächste Woche"

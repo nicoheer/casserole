@@ -27,6 +27,74 @@
     <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
   </head>
   <body>
+    <!-- Startbild: steht im HTML, damit es schon da ist, bevor die App geladen hat. Läuft ohne JavaScript ab. -->
+    <style>
+      #start { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; background: #f0b008; animation: start-weg 0.4s 2.5s ease-in forwards; }
+      #start svg { width: min(86vw, 26rem); overflow: visible; }
+      .s-heben { animation: s-heben 0.75s 0.75s cubic-bezier(0.3, 0, 0.2, 1) forwards; transform-box: view-box; transform-origin: 160px 190px; }
+      .s-hand { animation: s-greifen 0.6s 0.1s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
+      .s-dampf path { fill: none; stroke: #fff; stroke-width: 15; stroke-linecap: round; stroke-dasharray: 100 200; stroke-dashoffset: 100; opacity: 0; animation: s-dampf 1.7s 0.9s ease-out forwards; }
+      .s-dampf path:nth-child(2) { animation-delay: 1.05s; }
+      .s-dampf path:nth-child(3) { animation-delay: 1.15s; }
+      .s-dampf path:nth-child(4) { animation-delay: 1.3s; }
+      @keyframes s-greifen { from { transform: translate(190px, -170px); } }
+      @keyframes s-heben { to { transform: translate(52px, -92px) rotate(16deg); } }
+      @keyframes s-dampf { 8% { opacity: 0.95; } 55% { opacity: 0.95; stroke-dashoffset: 0; transform: none; } 100% { opacity: 0; stroke-dashoffset: 0; transform: translateY(-70px); } }
+      @keyframes start-weg { to { opacity: 0; visibility: hidden; } }
+      @media (prefers-color-scheme: dark) { #start { background: #1d1311; } }
+      @media (prefers-reduced-motion: reduce) { #start { display: none; } }
+    </style>
+    <div id="start" aria-hidden="true">
+      <svg viewBox="0 0 320 380">
+        <!-- Topfinneres hinter dem Rand -->
+        <ellipse cx="160" cy="232" rx="99" ry="9" fill="#6d0910" />
+        <g class="s-dampf">
+          <path pathLength="100" d="M104 244c-26-24 14-44-8-74s14-44-10-76" />
+          <path pathLength="100" d="M138 244c22-26-20-44 2-74s-20-44 0-80" />
+          <path pathLength="100" d="M176 244c-22-24 20-44-2-72s18-36 4-62" />
+          <path pathLength="100" d="M80 244c-20-18 2-36-20-60" />
+        </g>
+        <!-- Topf -->
+        <path d="M62 256H44a13 13 0 0 0 0 26h20M258 256h18a13 13 0 0 1 0 26h-20" fill="none" stroke="#8c0d15" stroke-width="11" stroke-linejoin="round" />
+        <path d="M58 232h204l-7 84a28 28 0 0 1-28 26H93a28 28 0 0 1-28-26z" fill="#b3141d" />
+        <path d="M62.500 286h195l-2.500 30a28 28 0 0 1-28 26H93a28 28 0 0 1-28-26z" fill="#8c0d15" opacity="0.45" />
+        <rect x="52" y="227" width="216" height="13" rx="6.500" fill="#cf2a33" />
+        <path d="M84 256l4 46" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="0.55" />
+        <g class="s-heben">
+          <!-- hintere Finger -->
+          <g class="s-hand" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M196 116C170 100 150 112 143 150" stroke="#7d4a2c" stroke-width="19" />
+          </g>
+          <!-- Deckel -->
+          <rect x="153" y="168" width="14" height="16" fill="#d79a00" />
+          <rect x="140" y="152" width="40" height="19" rx="9.500" fill="#ffd45a" stroke="#c98f00" stroke-width="2.500" />
+          <path d="M56 227c4-30 48-47 104-47s100 17 104 47z" fill="#b3141d" />
+          <path d="M84 214c12-13 34-19 56-21" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity="0.55" />
+          <!-- Hand -->
+          <g class="s-hand" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M268 78L232 108" stroke="#a0633f" stroke-width="42" />
+            <path d="M700-304L262 84" stroke="#fff" stroke-width="62" stroke-linecap="butt" />
+            <path d="M283 99L243 54" stroke="#e8dfdc" stroke-width="13" />
+            <path d="M226 104l-14 10" stroke="#a0633f" stroke-width="54" />
+            <path d="M212 100C184 90 162 106 157 156" stroke="#a0633f" stroke-width="20" />
+            <path d="M216 128C204 142 194 152 184 163" stroke="#7d4a2c" stroke-width="23" />
+            <path d="M218 126C206 140 196 150 185 161" stroke="#a0633f" stroke-width="19" />
+          </g>
+        </g>
+      </svg>
+    </div>
+    <script>
+      (function () {
+        var s = document.getElementById("start"), weg = function () { s.remove(); };
+        try {
+          // Nur beim Start der App, nicht nach jedem Neuladen und nicht, wenn ein Link hereingereicht wird
+          if (sessionStorage.gestartet || /[?&]share_/.test(location.search)) return weg();
+          sessionStorage.gestartet = 1;
+        } catch (e) { /* ohne Speicher zeigt es sich jedes Mal */ }
+        s.addEventListener("click", weg);
+        s.addEventListener("animationend", function (e) { if (e.target === s) weg(); });
+      })();
+    </script>
     <div id="root"></div>
     <noscript>Casserole braucht JavaScript.</noscript>
     <script type="module" src="/src/main.tsx"></script>

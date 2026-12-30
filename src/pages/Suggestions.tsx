@@ -11,7 +11,7 @@ import { openRandom } from "../lib/random.ts";
 import { seasonInfo, seasonsText } from "../lib/seasons.ts";
 import { byLongestUnopened, useRatings, useStore } from "../lib/store.tsx";
 import type { Recipe } from "../lib/types.ts";
-import { addDays, dayNumber, daysFrom, freeDay, isDay, isoDay, mondayOf, weekday, weekName } from "../lib/week.ts";
+import { addDays, dayNumber, daysFrom, freeDay, isDay, isoDay, mondayOf, monthText, weekday, weekName } from "../lib/week.ts";
 
 // Eine Runde durch die Rezepte. Sie bleibt bestehen, wenn man zwischendurch eines öffnet und zurückkommt.
 // Rauf plant ein, runter bringt das nächste. Übersprungenes kommt in dieser Runde nicht mehr.
@@ -181,6 +181,7 @@ export function Suggestions() {
       </div>
 
       <div className="strip" role="group" aria-label={`Tag zum Einplanen, ${weekName(monday, today)}`}>
+        <p className="strip-month">{monthText(monday)}</p>
         <button className="icon-btn" aria-label="Woche davor" disabled={monday <= mondayOf(today)} onClick={() => {
           setPicked(null);
           set("w", addDays(monday, -7));

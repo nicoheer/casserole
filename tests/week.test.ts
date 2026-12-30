@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { shakeDetector } from "../src/lib/shakeDetector.ts";
 import { type ShoppingState, withWeek } from "../src/lib/shoppingState.ts";
-import { addDays, dayText, daysFrom, freeDay, isDay, isoDay, mondayOf, nearText, weekName, weekText } from "../src/lib/week.ts";
+import { addDays, dayText, daysFrom, freeDay, isDay, isoDay, mondayOf, monthText, nearText, weekName, weekText } from "../src/lib/week.ts";
 
 test("Wochen und Tage", () => {
   assert.equal(isoDay(new Date(2026, 11, 30, 23, 59)), "2026-12-30");
@@ -17,6 +17,8 @@ test("Wochen und Tage", () => {
   assert.equal(nearText("2026-12-31", "2026-12-30"), "Morgen");
   assert.equal(weekText("2026-12-28"), "28. Dezember bis 3. Januar");
   assert.equal(weekText("2027-01-04"), "4. bis 10. Januar");
+  assert.equal(monthText("2026-12-28"), "Dezember / Januar");
+  assert.equal(monthText("2027-01-04"), "Januar");
   assert.equal(weekName("2027-01-04", "2026-12-30"), "Nächste Woche");
   assert.ok(isDay("2027-01-04") && !isDay("2027-13-44") && !isDay("quatsch") && !isDay(null));
 });
