@@ -1,7 +1,7 @@
 import { type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { EntryMark } from "../components/EntryMark.tsx";
-import { IconBack, IconDice, IconDown, IconUndo, IconUp } from "../components/Icons.tsx";
+import { IconBack, IconDown, IconUndo, IconUp } from "../components/Icons.tsx";
 import { Facts, NOT_SHARED, usePlan } from "../components/Planning.tsx";
 import { PlannerTabs } from "../components/PlannerTabs.tsx";
 import { RecipeImage } from "../components/RecipeImage.tsx";
@@ -9,7 +9,6 @@ import { StarBadge } from "../components/Stars.tsx";
 import { Empty } from "../components/ui.tsx";
 import { COURSES } from "../lib/categories.ts";
 import { agoText } from "../lib/format.ts";
-import { openRandom } from "../lib/random.ts";
 import { seasonInfo, seasonsText } from "../lib/seasons.ts";
 import { byLongestUnopened, useRatings, useStore } from "../lib/store.tsx";
 import type { Recipe } from "../lib/types.ts";
@@ -179,10 +178,9 @@ export function Suggestions() {
 
   return (
     <main className="page swipe-page">
-      <div className="swipe-head">
+      <div className="planner-head">
         <h1 className="visually-hidden">Vorschläge</h1>
         <PlannerTabs monday={monday} />
-        <button className="icon-btn" aria-label="Zufälliger Hauptgang" title="Zufälliger Hauptgang" onClick={openRandom}><IconDice /></button>
         <select className="sort" value={course} onChange={(e) => set("k", e.target.value)} aria-label="Gang">
           <option value="">Alle Gänge</option>
           {courses.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}

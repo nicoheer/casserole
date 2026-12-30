@@ -40,7 +40,10 @@ export function Week() {
   const current = editing ? on(editing) : undefined;
   return (
     <main className="page narrow planner">
-      <PlannerTabs monday={monday} />
+      <div className="planner-head">
+        <PlannerTabs monday={monday} />
+        <button className="btn small-btn" disabled={!planId} onClick={() => setSharing(true)}><IconShare size={18} /> Plan teilen</button>
+      </div>
       <div className="week-head">
         <button className="icon-btn" aria-label="Woche davor" onClick={() => go(addDays(monday, -7))}><IconBack /></button>
         <div>
@@ -50,13 +53,10 @@ export function Week() {
         <button className="icon-btn flip" aria-label="Woche danach" onClick={() => go(addDays(monday, 7))}><IconBack /></button>
       </div>
 
-      <div className="week-share">
-        <p className="muted">
-          {others.length ? <>Gemeinsam mit <b>{others.map((m) => m.name).join(", ")}</b></> : "Nur du siehst diesen Plan."}
-          {offline && waiting > 0 && " Änderungen gehen hinaus, sobald du wieder Empfang hast."}
-        </p>
-        <button className="btn small-btn" disabled={!planId} onClick={() => setSharing(true)}><IconShare size={18} /> Plan teilen</button>
-      </div>
+      <p className="week-share muted">
+        {others.length ? <>Gemeinsam mit <b>{others.map((m) => m.name).join(", ")}</b></> : "Nur du siehst diesen Plan."}
+        {offline && waiting > 0 && " Änderungen gehen hinaus, sobald du wieder Empfang hast."}
+      </p>
 
       <ol className="week">
         {days.map((day) => {

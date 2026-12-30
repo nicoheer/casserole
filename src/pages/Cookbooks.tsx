@@ -7,7 +7,7 @@ import { ShareSheet } from "../components/ShareSheet.tsx";
 import { Empty, ErrorNote, Sheet, toast, useAction } from "../components/ui.tsx";
 import { useBookColor, useStore } from "../lib/store.tsx";
 import { supabase } from "../lib/supabase.ts";
-import type { Cookbook } from "../lib/types.ts";
+import type { Cookbook, Recipe } from "../lib/types.ts";
 import { RecipeBrowser, ShoppingButton, usePicking } from "./Library.tsx";
 import { BackButton } from "./RecipePage.tsx";
 
@@ -30,6 +30,48 @@ function NameSheet({ title, action, initial = "", onSave, onClose }: {
   );
 }
 
+/** Rezepte an- und abwählen. Gilt erst mit «Übernehmen», «Zurück» lässt alles, wie es war. */
+function AddSheet({ own, inside, note, onSave, onClose }: {
+  own: Recipe[]; inside: ReadonlySet<string>; note: string | null; onSave: (changes: [id: string, on: boolean][]) => Promise<void>; onClose: () => void;
+}) {
+  const [before] = useState(inside);
+  const [chosen, setChosen] = useState<ReadonlySet<string>>(() => new Set(own.filter((r) => inside.has(r.id)).map((r) => r.id)));
+  const { busy, error, run } = useAction();
+  const changes = own.filter((r) => chosen.has(r.id) !== before.has(r.id)).map((r): [string, boolean] => [r.id, chosen.has(r.id)]);
+  const added = changes.filter(([, on]) => on).length, removed = changes.length - added;
+  const count = (n: number) => `${n} ${n === 1 ? "Rezept" : "Rezepte"}`;
+  return (
+    <Sheet title="Rezepte hineinlegen" onClose={() => !busy && onClose()}>
+      {own.length ? (
+        <ul className="rows">
+          {[...own].sort((a, b) => a.title.localeCompare(b.title, "de-CH")).map((r) => (
+            <li key={r.id}>
+              <label className="check">
+                <input type="checkbox" checked={chosen.has(r.id)} disabled={busy} onChange={() => setChosen((c) => {
+                  const next = new Set(c);
+                  if (!next.delete(r.id)) next.add(r.id);
+                  return next;
+                })} />
+                <span>{r.title}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="muted">Du hast noch keine eigenen Rezepte.</p>}
+      {note && <p className="small muted">{note}</p>}
+      <div className="sheet-actions">
+        <ErrorNote>{error}</ErrorNote>
+        <button className="btn" disabled={busy} onClick={onClose}>Zurück</button>
+        <button className="btn primary" disabled={busy || !changes.length} onClick={() => void run(async () => {
+          await onSave(changes);
+          onClose();
+          toast([added && `${count(added)} hineingelegt`, removed && `${count(removed)} herausgenommen`].filter(Boolean).join(", "));
+        })}>{busy ? "Wird gespeichert" : "Übernehmen"}</button>
+      </div>
+    </Sheet>
+  );
+}
+
 function useBook(book: Cookbook) {
   const { recipes, cookbookRecipes, members, people, me } = useStore();
   const ids = new Set(cookbookRecipes.filter((x) => x.cookbook_id === book.id).map((x) => x.recipe_id));
@@ -44,7 +86,7 @@ function BookCard({ book }: { book: Cookbook }) {
   return (
     <li>
       <Link to={`/kochbuch/${book.id}`} className="book">
-        <BookCover color={color} recipe={list.find((r) => r.image_path)} />
+        <BookCover color={color} />
         <span className="book-text">
           <span className="grid-title">{book.name}</span>
           <span className="grid-meta">
@@ -121,7 +163,7 @@ function Book({ book }: { book: Cookbook }) {
       </div>
       <div className="page-head">
         <div className="book-head">
-          <BookCover color={color} recipe={list.find((r) => r.image_path)} />
+          <BookCover color={color} />
           <div>
             <h1>{book.name}</h1>
             <p className="lead">
@@ -150,25 +192,11 @@ function Book({ book }: { book: Cookbook }) {
         }} />
       )}
       {sheet === "add" && (
-        <Sheet title="Rezepte hineinlegen" onClose={close}>
-          {own.length ? (
-            <ul className="rows">
-              {own.sort((a, b) => a.title.localeCompare(b.title, "de-CH")).map((r) => {
-                const on = list.some((x) => x.id === r.id);
-                return (
-                  <li key={r.id}>
-                    <label className="check">
-                      <input type="checkbox" checked={on} onChange={() => run(() => setInCookbook(book.id, r.id, !on))} />
-                      <span>{r.title}</span>
-                    </label>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : <p className="muted">Du hast noch keine eigenen Rezepte.</p>}
-          {!mine && <p className="small muted">Hier stehen nur deine eigenen Rezepte. {people[book.owner_id]} legt die eigenen selbst hinein.</p>}
-          <ErrorNote>{error}</ErrorNote>
-        </Sheet>
+        <AddSheet own={own} inside={new Set(list.map((r) => r.id))} onClose={close}
+          note={mine ? null : `Hier stehen nur deine eigenen Rezepte. ${people[book.owner_id] ?? "Die andere Person"} legt die eigenen selbst hinein.`}
+          onSave={async (changes) => {
+            for (const [id, on] of changes) await setInCookbook(book.id, id, on);
+          }} />
       )}
       {sheet === "delete" && (
         <Sheet title="Kochbuch löschen?" onClose={close}>

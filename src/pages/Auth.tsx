@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { ErrorNote, useAction } from "../components/ui.tsx";
-import { Pot } from "../components/Pot.tsx";
+import { PotRow } from "../components/Pot.tsx";
 import { appUrl, supabase } from "../lib/supabase.ts";
 
 type Mode = "in" | "up" | "reset";
@@ -42,14 +42,7 @@ export function Auth() {
 
   return (
     <main className="auth">
-      <div className="auth-pots" aria-hidden="true">
-        <Pot categories={["hauptgang"]} />
-        <Pot categories={["dessert"]} />
-        <Pot categories={["salat"]} />
-        <Pot categories={["apero"]} />
-        <Pot categories={["suppe"]} />
-        <Pot categories={["getraenk"]} />
-      </div>
+      <PotRow />
       <div className="auth-box">
         <h1>Casserole</h1>
         <p className="lead">

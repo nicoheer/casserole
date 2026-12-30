@@ -44,3 +44,10 @@ export const AddPot = () => (
     <Drawing plus />
   </svg>
 );
+
+/** Die bunte Reihe von der Anmeldeseite, auch im Impressum. Im Startbild (index.html) steht sie nochmals als Zeichnung. */
+export const PotRow = () => (
+  <div className="pot-row" aria-hidden="true">
+    {["hauptgang", "dessert", "salat", "apero", "suppe", "getraenk"].map((c) => <Pot key={c} categories={[c]} />)}
+  </div>
+);

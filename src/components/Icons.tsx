@@ -28,6 +28,5 @@ export const IconFile = make(<><path d="M6 3.500h8l4.500 4.500v12.500H6V3.500Z" 
 export const IconWeek = make(<><path d="M4 6h16v14H4zM4 10.500h16M8.500 3.500V7M15.500 3.500V7" /><path d="M8 15h3" /></>);
 export const IconUp = make(<path d="M12 19V5M6 11l6-6 6 6" />);
 export const IconDown = make(<path d="M12 5v14M6 13l6 6 6-6" />);
-export const IconDice = make(<><rect x="4" y="4" width="16" height="16" rx="3.500" /><path d="M8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01" strokeWidth="2.600" /></>);
 export const IconUndo = make(<path d="M8 4.500 4 8.500l4 4M4.500 8.500H14a5.500 5.500 0 0 1 0 11H8" />);
 export const IconSun = make(<><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400" /></>);

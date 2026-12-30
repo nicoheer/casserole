@@ -10,7 +10,6 @@ import { drawMain, RandomSheet } from "./components/Planning.tsx";
 import { ShareSheet } from "./components/ShareSheet.tsx";
 import { Tour } from "./components/Tour.tsx";
 import { Empty, Toaster } from "./components/ui.tsx";
-import { onRandom } from "./lib/random.ts";
 import { useShake } from "./lib/shake.ts";
 import { clearDevice, StoreProvider, useStore } from "./lib/store.tsx";
 import { supabase } from "./lib/supabase.ts";
@@ -50,7 +49,6 @@ function Random() {
   const { recipes } = useStore();
   const [shown, setShown] = useState<{ id: string | null; n: number } | null>(null);
   const draw = useCallback(() => setShown((s) => ({ id: drawMain(recipes, s?.id ?? undefined), n: s ? s.n : Date.now() })), [recipes]);
-  useEffect(() => onRandom(draw), [draw]);
   useShake(() => {
     if (document.querySelector("dialog.camera[open], dialog.viewer[open], dialog.tour[open], dialog.imprint[open], .day-list")) return;
     navigator.vibrate?.(60);
@@ -71,9 +69,9 @@ function Layout() {
         <Quick />
         <nav className="nav" aria-label="Hauptmenü">
           <NavLink to="/" end><IconPot /><span>Rezepte</span></NavLink>
-          <NavLink to="/kochbuecher"><IconBook /><span>Kochbücher</span></NavLink>
-          <NavLink to="/neu" className="nav-add"><AddPot /><span>Erfassen</span></NavLink>
           <NavLink to="/woche"><IconWeek /><span>Wochenplaner</span></NavLink>
+          <NavLink to="/neu" className="nav-add"><AddPot /><span>Erfassen</span></NavLink>
+          <NavLink to="/kochbuecher"><IconBook /><span>Kochbücher</span></NavLink>
           <NavLink to="/einkauf"><IconCart /><span>Einkaufsliste</span></NavLink>
         </nav>
       </header>

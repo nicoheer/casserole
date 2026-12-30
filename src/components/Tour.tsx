@@ -3,7 +3,7 @@ import { useLocation } from "react-router";
 import { categoryColor } from "../lib/categories.ts";
 import { BookCover } from "./BookCover.tsx";
 import {
-  IconBook, IconCamera, IconCheck, IconDice, IconDown, IconFile, IconLink, IconMinus, IconPen, IconPlus, IconPost, IconSearch, IconShare, IconUp, IconUser,
+  IconBook, IconCamera, IconCheck, IconDown, IconFile, IconLink, IconMinus, IconPen, IconPlus, IconPost, IconSearch, IconShare, IconUp, IconUser,
 } from "./Icons.tsx";
 import { Logo } from "./Pot.tsx";
 import { RecipeImage } from "./RecipeImage.tsx";
@@ -70,13 +70,12 @@ const SLIDES: { title: string; text: string; color: string; picture: ReactNode }
   },
   {
     title: "Vorschläge durchwischen", color: categoryColor(["dessert"]),
-    text: "Im Wochenplaner unter «Vorschläge»: Nach oben plant das Rezept ein, nach unten zeigt das nächste. Ohne Idee? Der Würfel lost einen Hauptgang aus, auf dem Handy auch Schütteln.",
+    text: "Im Wochenplaner unter «Vorschläge»: Nach oben plant das Rezept ein, nach unten zeigt das nächste. Ohne Idee? Schüttle dein Handy, dann lost Casserole einen Hauptgang aus.",
     picture: (
       <div className="tour-swipe">
         <span><IconUp size={20} /> Einplanen</span>
         <RecipeImage categories={["suppe"]} />
         <span><IconDown size={20} /> Nächstes</span>
-        <IconDice />
       </div>
     ),
   },
@@ -107,7 +106,7 @@ const SLIDES: { title: string; text: string; color: string; picture: ReactNode }
     text: "Unten wechselst du den Bereich, der Topf in der Mitte erfasst ein neues Rezept. Diese Einführung findest du jederzeit wieder im Konto.",
     picture: (
       <ul className="tour-rows">
-        <Row icon={<IconBook />}>Unten: Rezepte, Kochbücher, Wochenplaner, Einkaufsliste</Row>
+        <Row icon={<IconBook />}>Unten: Rezepte, Wochenplaner, Kochbücher, Einkaufsliste</Row>
         <Row icon={<IconShare />}>Oben: Alle teilen, als PDF</Row>
         <Row icon={<IconUser />}>Oben rechts: dein Konto</Row>
       </ul>

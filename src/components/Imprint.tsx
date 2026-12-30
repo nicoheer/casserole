@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { IconClose } from "./Icons.tsx";
-import { Logo } from "./Pot.tsx";
+import { PotRow } from "./Pot.tsx";
 
 declare global {
   interface Window {
@@ -38,7 +38,8 @@ export function Imprint({ onClose }: { onClose: () => void }) {
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Schliessen"><IconClose /></button>
         </header>
         <section>
-          <p className="imprint-name"><Logo size={52} /> Casserole</p>
+          <PotRow />
+          <p className="imprint-name">Casserole</p>
           <p>Eine private Web-App für Rezepte, Wochenplan und Einkaufsliste.</p>
         </section>
         <section>

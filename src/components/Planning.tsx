@@ -121,7 +121,7 @@ export async function turnShakeOn() {
   toast(await switchShake(true) ? "Schüttle dein Handy für ein zufälliges Rezept" : "Dein Handy hat den Zugriff abgelehnt. Schliess Casserole ganz, öffne es neu und versuch es nochmals.");
 }
 
-/** Zufälliger Hauptgang, nach dem Schütteln oder über den Würfel */
+/** Zufälliger Hauptgang, nach dem Schütteln */
 export function RandomSheet({ id, onAgain, onClose }: { id: string | null; onAgain: () => void; onClose: () => void }) {
   const { recipes } = useStore();
   const [planning, setPlanning] = useState(false);
