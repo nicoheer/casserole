@@ -3,10 +3,12 @@ import { useCallback, useEffect, useState } from "react";
 import { createHashRouter, Link, NavLink, Outlet, ScrollRestoration, useLocation, useRouteError } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { IconAgain, IconBook, IconCart, IconFile, IconPot, IconShare, IconUser, IconWeek } from "./components/Icons.tsx";
+import { Imprint } from "./components/Imprint.tsx";
 import { AddPot, Logo } from "./components/Logo.tsx";
 import { PdfSheet } from "./components/PdfSheet.tsx";
 import { drawMain, RandomSheet } from "./components/Planning.tsx";
 import { ShareSheet } from "./components/ShareSheet.tsx";
+import { Tour } from "./components/Tour.tsx";
 import { Empty, Toaster } from "./components/ui.tsx";
 import { onRandom } from "./lib/random.ts";
 import { useShake } from "./lib/shake.ts";
@@ -54,7 +56,7 @@ function Random() {
   const draw = useCallback(() => setShown((s) => ({ id: drawMain(recipes, s?.id ?? undefined), n: s ? s.n : Date.now() })), [recipes]);
   useEffect(() => onRandom(draw), [draw]);
   useShake(() => {
-    if (document.querySelector("dialog.camera[open], dialog.viewer[open], .day-list")) return;
+    if (document.querySelector("dialog.camera[open], dialog.viewer[open], dialog.tour[open], .day-list")) return;
     navigator.vibrate?.(60);
     draw();
   });
@@ -64,11 +66,12 @@ function Random() {
 function Layout() {
   const { ready, offline } = useStore();
   const { pathname } = useLocation();
+  const [imprint, setImprint] = useState(false);
   const cooking = /^\/rezept\/[^/]+$/.test(pathname);
   return (
     <div className={`app${cooking ? " cooking" : ""}`}>
       <header className="top">
-        <Link to="/" className="brand"><Logo size={34} /><span>Casserole</span></Link>
+        <button type="button" className="brand" onClick={() => setImprint(true)} aria-label="Casserole, Impressum" title="Impressum"><Logo size={34} /><span>Casserole</span></button>
         <Quick />
         <nav className="nav" aria-label="Hauptmenü">
           <NavLink to="/" end><IconPot /><span>Rezepte</span></NavLink>
@@ -81,6 +84,8 @@ function Layout() {
       {offline && <p className="offline" role="status">Keine Verbindung. Du siehst den letzten Stand.</p>}
       {ready ? <Outlet /> : <main className="page" aria-busy="true"><p className="visually-hidden">Wird geladen</p></main>}
       <Random />
+      {ready && <Tour />}
+      {imprint && <Imprint onClose={() => setImprint(false)} />}
       <ScrollRestoration getKey={(l) => (l.pathname !== "/" ? l.key : l.search.includes("wahl=") ? "auswahl" : "rezepte")} />
     </div>
   );

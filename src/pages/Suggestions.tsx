@@ -14,8 +14,9 @@ import type { Recipe } from "../lib/types.ts";
 import { addDays, dayNumber, daysFrom, freeDay, isDay, isoDay, mondayOf, monthText, weekday, weekName } from "../lib/week.ts";
 
 // Eine Runde durch die Rezepte. Sie bleibt bestehen, wenn man zwischendurch eines öffnet und zurückkommt.
-// Rauf plant ein, runter bringt das nächste. Übersprungenes kommt in dieser Runde nicht mehr.
-type Step = { id: string; day?: string; before?: string };
+// Rauf plant ein, runter bringt das nächste. Jede Woche zählt für sich:
+// Was in einer anderen Woche geplant oder übersprungen ist, kommt wieder.
+type Step = { id: string; week: string; day?: string; before?: string };
 let round: { userId: string; opens: Record<string, string>; steps: Step[] } | null = null;
 
 const OUT = 200;
@@ -116,8 +117,8 @@ export function Suggestions() {
   };
 
   const courses = useMemo(() => COURSES.filter((c) => recipes.some((r) => r.categories.includes(c.id))), [recipes]);
-  const planned = new Set(Object.entries(plan).filter(([d]) => d >= today).map(([, id]) => id));
-  const gone = new Set(steps.map((s) => s.id));
+  const planned = new Set(daysFrom(monday).map((d) => plan[d]));
+  const gone = new Set(steps.filter((s) => s.week === monday).map((s) => s.id));
   const deck = recipes.filter((r) => !gone.has(r.id) && !planned.has(r.id) && (!course || r.categories.includes(course)))
     .sort(byLongestUnopened(frozen));
   const card = deck[0];
@@ -127,22 +128,20 @@ export function Suggestions() {
     setLeaving(way);
     timer.current = setTimeout(() => {
       if (way === "up") {
-        steps.push({ id: card.id, day: target, before: plan[target] });
+        steps.push({ id: card.id, week: monday, day: target, before: plan[target] });
         setDay(target, card.id);
         setPicked(null);
-      } else steps.push({ id: card.id });
+      } else steps.push({ id: card.id, week: monday });
       setLeaving(null);
       redraw((n) => n + 1);
     }, OUT);
-  }, [card, leaving, steps, target, plan, setDay]);
+  }, [card, leaving, steps, target, plan, setDay, monday]);
 
   const undo = () => {
     const last = steps.pop();
     if (!last) return;
-    if (last.day && plan[last.day] === last.id) {
-      setDay(last.day, last.before ?? null);
-      if (mondayOf(last.day) !== monday) set("w", mondayOf(last.day));
-    }
+    if (last.day && plan[last.day] === last.id) setDay(last.day, last.before ?? null);
+    if (last.week !== monday) set("w", last.week);
     setPicked(null);
     redraw((n) => n + 1);
   };
@@ -221,12 +220,13 @@ export function Suggestions() {
         </>
       ) : (
         <Empty title="Das waren alle">
-          <p>{course ? "In diesem Gang gibt es keine weiteren Rezepte." : "Du hast alle Rezepte durchgesehen."}</p>
+          <p>{course ? "In diesem Gang gibt es keine weiteren Rezepte." : "Du hast für diese Woche alle Rezepte durchgesehen."}</p>
           <Link className="btn primary" to={`/woche?w=${monday}`}>Zum Wochenplan</Link>
-          {steps.length > 0 && <button className="btn" onClick={() => {
-            round = null;
+          {gone.size > 0 && <button className="btn" onClick={() => {
+            // Nur diese Woche beginnt neu
+            round = { userId: me, opens, steps: steps.filter((s) => s.week !== monday) };
             redraw((n) => n + 1);
-          }}>Nochmals von vorn</button>}
+          }}>Nochmal von Anfang</button>}
         </Empty>
       )}
     </main>

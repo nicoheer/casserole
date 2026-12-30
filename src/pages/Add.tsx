@@ -139,7 +139,7 @@ export function Add() {
                 {caption.trim() && <button className="btn primary">Rezept lesen</button>}
               </form>
             )}
-            <input className="field" value={post} onChange={(e) => setPost(e.target.value)} placeholder="Link zum Beitrag (freiwillig)" aria-label="Link zum Beitrag"
+            <input className="field" value={post} onChange={(e) => setPost(e.target.value)} placeholder="Link zum Beitrag (optional)" aria-label="Link zum Beitrag"
               inputMode="url" autoCapitalize="off" autoCorrect="off" />
             <ErrorNote>{error?.way === "insta" && error.text}</ErrorNote>
           </div>

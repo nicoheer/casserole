@@ -1,4 +1,5 @@
 import "@fontsource-variable/atkinson-hyperlegible-next";
+import "@fontsource-variable/caveat";
 import "@fontsource-variable/gabarito";
 import "./styles.css";
 import { StrictMode } from "react";

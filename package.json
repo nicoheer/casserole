@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^6.0.0",
+    "@fontsource-variable/caveat": "^6.0.2",
     "@fontsource-variable/gabarito": "^6.0.0",
     "@supabase/supabase-js": "^2.121.0",
     "jspdf": "^4.2.1",

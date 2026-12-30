@@ -3,7 +3,7 @@ import textBold from "../assets/pdf/text-700.ttf?url";
 import textRegular from "../assets/pdf/text-400.ttf?url";
 import titleBold from "../assets/pdf/titel-700.ttf?url";
 import { categoryLabel } from "./categories.ts";
-import { cookbookPlan, type Part, type PartId } from "./cookbook.ts";
+import { cookbookPlan, type Course } from "./cookbook.ts";
 import { minutesText } from "./format.ts";
 import { toBase64 } from "./images.ts";
 import { amountText } from "./ingredients.ts";
@@ -15,13 +15,23 @@ const W = 595.28, H = 841.89;
 const LEFT = 51, RIGHT = 51, TOP = 54, BOTTOM = H - 62;
 const WIDE = W - LEFT - RIGHT;
 const SIDE = 178, GAP = 26, MAIN = WIDE - SIDE - GAP;
-const AMOUNT = 58;
 const INK = "#2a1916", MUTED = "#6d5c59", LINE = "#e5dcda", RED = "#b3141d", BUTTER = "#f0b008";
-/** Foto quer über die Seite */
-export const PHOTO_RATIO = 493 / 250;
-const PHOTO_H = WIDE / PHOTO_RATIO;
+
+/** Höhe des Fotos und Grösse der Schrift. Kurze Rezepte bekommen ein grosses Foto, lange rücken zusammen. */
+type Size = { photo: number; type: number };
+const ONE_PAGE: Size[] = [
+  { photo: 330, type: 1 }, { photo: 290, type: 1 }, { photo: 250, type: 1 }, { photo: 210, type: 1 }, { photo: 175, type: 0.96 },
+  { photo: 160, type: 0.92 }, { photo: 135, type: 0.89 }, { photo: 110, type: 0.86 },
+];
+const TWO_PAGES: Size[] = [{ photo: 250, type: 1 }, { photo: 200, type: 1 }, { photo: 160, type: 0.95 }, { photo: 120, type: 0.9 }, { photo: 110, type: 0.86 }, { photo: 90, type: 0.82 }];
 
 const darker = (hex: string) => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.77).toString(16).padStart(2, "0")).join("")}`;
+
+/** Auf hellen Farben ist weisse Schrift nicht lesbar */
+const isLight = (hex: string) => {
+  const [red, green, blue] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return red * 0.299 + green * 0.587 + blue * 0.114 > 140;
+};
 
 type Face = "text" | "bold" | "title";
 
@@ -62,12 +72,13 @@ export async function cookbookPdf({ title, recipes, color = RED, photo, onProgre
   /** Farbe der Casserole auf der Titelseite */
   color?: string;
   recipes: Recipe[];
-  photo: ((r: Recipe) => Promise<Uint8Array | null>) | null;
+  /** Foto im gewünschten Verhältnis von Breite zu Höhe */
+  photo: ((r: Recipe, ratio: number) => Promise<Uint8Array | null>) | null;
   onProgress: (done: number) => void;
 }): Promise<{ blob: Blob; pages: number }> {
   const doc = await openDocument(title);
   const clean = makeClean(doc);
-  const { body, contents } = cookbookPlan(recipes);
+  const courses = cookbookPlan(recipes);
   const font = (face: Face, size: number, color = INK) => {
     doc.setFont(face, "normal");
     doc.setFontSize(size);
@@ -114,7 +125,7 @@ export async function cookbookPdf({ title, recipes, color = RED, photo, onProgre
     lines.forEach((l, i) => doc.text(l, LEFT, 118 + i * size * 1.04));
     font("text", 15, MUTED);
     doc.text(
-      `${recipes.length} ${recipes.length === 1 ? "Rezept" : "Rezepte"}, geordnet nach Jahreszeit und Gang`,
+      `${recipes.length} ${recipes.length === 1 ? "Rezept" : "Rezepte"}, geordnet nach Gängen`,
       LEFT, 118 + (lines.length - 1) * size * 1.04 + 30);
   };
 
@@ -139,43 +150,33 @@ export async function cookbookPdf({ title, recipes, color = RED, photo, onProgre
       font("title", 34);
       doc.text("Inhalt", LEFT, TOP + 26);
     }
-    for (const part of contents) {
+    for (const course of courses) {
       font("text", 11);
-      const firstLines = wrap(clean(part.courses[0].recipes[0].title), COL - 34).length;
-      need(26 + 19 + firstLines * 14.5);
+      need(26 + wrap(clean(course.recipes[0].title), COL - 34).length * 14.5);
       const top = y <= FIRST && page === 0 || y <= TOP + 14;
       if (!top) y += 12;
       if (at) {
-        doc.setFillColor(part.color);
+        doc.setFillColor(course.color);
         doc.rect(x(), y - 10.5, 12, 12, "F");
         font("title", 17);
-        doc.text(part.label, x() + 20, y);
+        doc.text(course.label, x() + 20, y);
       }
-      y += 22;
-      for (const course of part.courses) {
+      y += 21;
+      for (const r of course.recipes) {
         font("text", 11);
-        need(18 + wrap(clean(course.recipes[0].title), COL - 34).length * 14.5);
+        const lines = wrap(clean(r.title), COL - 34);
+        need(lines.length * 14.5);
         if (at) {
-          font("bold", 11, MUTED);
-          doc.text(course.label, x(), y);
-        }
-        y += 16;
-        for (const r of course.recipes) {
+          const n = pageOf.get(r.id)!;
           font("text", 11);
-          const lines = wrap(clean(r.title), COL - 34);
-          need(lines.length * 14.5);
-          if (at) {
-            const n = pageOf.get(r.id)!;
-            font("text", 11);
-            lines.forEach((l, i) => doc.text(l, x(), y + i * 14.5));
-            font("bold", 11);
-            doc.text(String(n), x() + COL, y + (lines.length - 1) * 14.5, { align: "right" });
-            doc.link(x(), y - 11, COL, lines.length * 14.5 + 2, { pageNumber: n });
-          }
-          y += lines.length * 14.5 + 2.5;
+          lines.forEach((l, i) => doc.text(l, x(), y + i * 14.5));
+          font("bold", 11);
+          doc.text(String(n), x() + COL, y + (lines.length - 1) * 14.5, { align: "right" });
+          doc.link(x(), y - 11, COL, lines.length * 14.5 + 2, { pageNumber: n });
         }
-        y += 7;
+        y += lines.length * 14.5 + 2.5;
       }
+      y += 9;
     }
     return page + 1;
   };
@@ -185,182 +186,211 @@ export async function cookbookPdf({ title, recipes, color = RED, photo, onProgre
   for (let i = 0; i < contentPages; i++) doc.addPage();
 
   // ---------------------------------------------------------------- Rezepte
-  const order: PartId[] = ["fruehling", "sommer", "herbst", "winter", "immer"];
-  /** Register am Rand: jede Jahreszeit auf ihrer eigenen Höhe */
-  const newPage = (part: Part) => {
+  /** Register am Rand: jeder Gang auf seiner eigenen Höhe */
+  const TAB = Math.min(98, (BOTTOM - TOP) / courses.length);
+  const newPage = (course: Course) => {
     doc.addPage();
-    const h = 92, y = TOP + order.indexOf(part.id) * (h + 6);
-    doc.setFillColor(part.color);
-    doc.rect(W - 22, y, 22, h, "F");
-    font("bold", 10, part.id === "herbst" || part.id === "winter" || part.id === "immer" ? "#ffffff" : INK);
-    doc.text(part.label, W - 14.2, y + h / 2 - doc.getTextWidth(part.label) / 2, { angle: -90 });
+    const y = TOP + courses.indexOf(course) * TAB;
+    doc.setFillColor(course.color);
+    doc.rect(W - 22, y, 22, TAB - 6, "F");
+    font("bold", 10, isLight(course.color) ? INK : "#ffffff");
+    let label = course.label;
+    while (doc.getTextWidth(label) > TAB - 12) label = label.slice(0, -1);
+    doc.text(label, W - 14.2, y + (TAB - 6) / 2 - doc.getTextWidth(label) / 2, { angle: -90 });
   };
+
+  /** Setzt ein Rezept und gibt die Zahl der Seiten zurück. Ohne paint wird nur gemessen. */
+  const layRecipe = (course: Course, r: Recipe, size: Size, picture: Uint8Array | boolean, paint: boolean): number => {
+    const k = size.type, base = 11 * k, row = 14 * k, line = 15.5 * k, head = 15 * k;
+    const amountWide = 58 * k;
+    let last = 1;
+    const start = doc.getNumberOfPages() + 1;
+    if (paint) newPage(course);
+    const put = (text: string, x: number, y: number, options?: { align: "right" }) => {
+      if (paint) doc.text(text, x, y, options);
+    };
+
+    let y = TOP;
+    if (picture) {
+      if (paint) doc.addImage(picture as Uint8Array, "JPEG", LEFT, y, WIDE, size.photo, undefined, "NONE");
+      y += size.photo + 36;
+    } else y += 24;
+    const big = k < 0.95 ? 23 : 27;
+    font("title", big);
+    for (const l of wrap(clean(r.title), WIDE)) {
+      put(l, LEFT, y);
+      y += big * 1.08;
+    }
+    const servings = r.servings ? `${Number(r.servings.toFixed(2))} ${r.servings_unit ?? "Portionen"}` : "";
+    const seasons = seasonInfo(r).seasons;
+    const facts: [string, Face][] = [r.categories.map(categoryLabel).join(", "), servings, r.total_minutes !== null ? minutesText(r.total_minutes) : ""]
+      .filter(Boolean).map((f) => [clean(f), "bold"]);
+    // Die Saison steht nur dezent dabei. Passt das Rezept immer, gibt es nichts zu sagen.
+    if (seasons.length) facts.push([`Saison: ${seasonsText(seasons)}`, "text"]);
+    y -= 6;
+    let fx = LEFT;
+    for (const [f, face] of facts) {
+      font(face, base, MUTED);
+      const w = doc.getTextWidth(f);
+      if (fx > LEFT && fx + w > LEFT + WIDE) {
+        fx = LEFT;
+        y += line;
+      }
+      put(f, fx, y);
+      fx += w + 20;
+    }
+    y += 22 * k;
+    if (r.description) {
+      font("text", base);
+      for (const l of wrap(clean(r.description), WIDE).slice(0, 8)) {
+        put(l, LEFT, y);
+        y += line;
+      }
+      y += 5;
+    }
+    if (paint) {
+      doc.setDrawColor(LINE);
+      doc.setLineWidth(0.8);
+      doc.line(LEFT, y - 4, LEFT + WIDE, y - 4);
+    }
+    y += 22 * k;
+
+    // Zutaten und Zubereitung laufen nebeneinander, jede Spalte bei Bedarf über mehrere Seiten
+    const flow = () => {
+      let page = 1, at = y;
+      if (paint) doc.setPage(start);
+      return {
+        get y() { return at; },
+        /** Platz für h Punkt, sonst weiter auf der nächsten Seite */
+        room(h: number) {
+          if (at + h > BOTTOM) {
+            if (page === last) {
+              last++;
+              if (paint) newPage(course);
+            }
+            page++;
+            at = TOP + 12;
+          }
+          if (paint) doc.setPage(start + page - 1);
+        },
+        skip(h: number) { at += h; },
+      };
+    };
+
+    const side = flow();
+    if (r.ingredients.length) {
+      side.room(30);
+      font("title", head);
+      put("Zutaten", LEFT, side.y);
+      side.skip(21 * k);
+    }
+    r.ingredients.forEach((i, n) => {
+      if ("group" in i) {
+        font("bold", base);
+        const lines = wrap(clean(i.group), SIDE);
+        side.skip(n ? 6 : 2);
+        side.room(lines.length * row + 16);
+        font("bold", base);
+        lines.forEach((l) => {
+          put(l, LEFT, side.y);
+          side.skip(row);
+        });
+        side.skip(2);
+        return;
+      }
+      font("bold", base);
+      const amount = wrap(clean(amountText(i)), amountWide);
+      font("text", base);
+      const name = wrap(clean(i.name), SIDE - amountWide - 9);
+      const rows = Math.max(amount.length, name.length, 1);
+      side.room((rows - 1) * row + 4);
+      font("bold", base);
+      amount.forEach((l, m) => put(l, LEFT + amountWide, side.y + m * row, { align: "right" }));
+      font("text", base);
+      name.forEach((l, m) => put(l, LEFT + amountWide + 9, side.y + m * row));
+      side.skip(rows * row + 4.5 * k);
+    });
+
+    const main = flow();
+    const X = LEFT + SIDE + GAP;
+    const paragraph = (text: string, x: number, width: number, before?: () => void) => {
+      font("text", base);
+      const lines = wrap(clean(text), width);
+      // Kurze Absätze bleiben zusammen, lange dürfen nach zwei Zeilen umbrechen
+      main.room(((lines.length <= 7 ? lines.length : 2) - 1) * line + 4);
+      before?.();
+      for (const l of lines) {
+        main.room(4);
+        font("text", base);
+        put(l, x, main.y);
+        main.skip(line);
+      }
+    };
+    if (r.steps.length) {
+      main.room(30);
+      font("title", head);
+      put("Zubereitung", X, main.y);
+      main.skip(21 * k);
+    }
+    let n = 0;
+    for (const step of r.steps) {
+      if (/:$/.test(step) && step.length < 80) {
+        main.skip(5);
+        main.room(46);
+        font("bold", base);
+        put(clean(step.slice(0, -1)), X, main.y);
+        main.skip(17 * k);
+        continue;
+      }
+      const number = String(++n);
+      paragraph(step, X + 24, MAIN - 24, () => {
+        font("title", head, RED);
+        put(number, X, main.y + 0.5);
+      });
+      main.skip(6 * k);
+    }
+    if (r.notes) {
+      main.skip(10 * k);
+      main.room(50);
+      font("title", head);
+      put("Tipps", X, main.y);
+      main.skip(20 * k);
+      for (const t of r.notes.split(/\n+/).filter((l) => l.trim())) {
+        paragraph(t, X, MAIN);
+        main.skip(3);
+      }
+    }
+    const source = clean(r.source_name ?? (r.source_url ? new URL(r.source_url).hostname.replace(/^www\./, "") : ""));
+    if (source) {
+      main.skip(8 * k);
+      main.room(4);
+      font("text", 10 * k, MUTED);
+      const text = wrap(`Quelle: ${source}`, MAIN)[0];
+      if (paint && r.source_url) doc.textWithLink(text, X, main.y, { url: r.source_url });
+      else put(text, X, main.y);
+    }
+    if (paint) doc.setPage(doc.getNumberOfPages());
+    return last;
+  };
+
+  /** Möglichst eine Seite. Nur was auch eng gesetzt nicht passt, bekommt zwei, dann wieder in bequemer Grösse. */
+  const bestSize = (course: Course, r: Recipe, picture: boolean): Size =>
+    ONE_PAGE.find((z) => layRecipe(course, r, z, picture, false) === 1)
+      ?? TWO_PAGES.find((z) => layRecipe(course, r, z, picture, false) === 2)
+      ?? TWO_PAGES[TWO_PAGES.length - 1];
 
   const pageOf = new Map<string, number>();
   let count = 0;
-  for (const part of body) {
-    for (const course of part.courses) {
-      for (const r of course.recipes) {
-        const picture = photo && r.image_path ? await photo(r) : null;
-        newPage(part);
-        const start = doc.getNumberOfPages();
-        pageOf.set(r.id, start);
-        let y = TOP;
-        if (picture) {
-          doc.addImage(picture, "JPEG", LEFT, y, WIDE, PHOTO_H, undefined, "NONE");
-          y += PHOTO_H + 38;
-        } else y += 24;
-
-        font("title", 27);
-        for (const l of wrap(clean(r.title), WIDE)) {
-          doc.text(l, LEFT, y);
-          y += 29;
-        }
-        const servings = r.servings ? `${Number(r.servings.toFixed(2))} ${r.servings_unit ?? "Portionen"}` : "";
-        const seasons = seasonInfo(r).seasons;
-        const facts = [r.categories.map(categoryLabel).join(", "), servings, r.total_minutes !== null ? minutesText(r.total_minutes) : "",
-          `Saison: ${seasonsText(seasons)}`].filter(Boolean).map(clean);
-        font("bold", 11, MUTED);
-        y -= 6;
-        let fx = LEFT;
-        for (const f of facts) {
-          const w = doc.getTextWidth(f);
-          if (fx > LEFT && fx + w > LEFT + WIDE) {
-            fx = LEFT;
-            y += 15.5;
-          }
-          doc.text(f, fx, y);
-          fx += w + 20;
-        }
-        y += 22;
-        if (r.description) {
-          font("text", 11);
-          for (const l of wrap(clean(r.description), WIDE).slice(0, 8)) {
-            doc.text(l, LEFT, y);
-            y += 15.5;
-          }
-          y += 5;
-        }
-        doc.setDrawColor(LINE);
-        doc.setLineWidth(0.8);
-        doc.line(LEFT, y - 4, LEFT + WIDE, y - 4);
-        y += 22;
-
-        // Zutaten und Zubereitung laufen nebeneinander, jede Spalte bei Bedarf über mehrere Seiten
-        const flow = () => {
-          let page = start, at = y;
-          doc.setPage(page);
-          return {
-            get y() { return at; },
-            /** Platz für h Punkt, sonst weiter auf der nächsten Seite */
-            room(h: number) {
-              if (at + h > BOTTOM) {
-                if (page === doc.getNumberOfPages()) newPage(part);
-                page++;
-                at = TOP + 12;
-              }
-              doc.setPage(page);
-            },
-            skip(h: number) { at += h; },
-          };
-        };
-
-        const side = flow();
-        if (r.ingredients.length) {
-          side.room(30);
-          font("title", 15);
-          doc.text("Zutaten", LEFT, side.y);
-          side.skip(21);
-        }
-        r.ingredients.forEach((i, n) => {
-          if ("group" in i) {
-            font("bold", 11);
-            const lines = wrap(clean(i.group), SIDE);
-            side.skip(n ? 6 : 2);
-            side.room(lines.length * 14.5 + 16);
-            font("bold", 11);
-            lines.forEach((l) => {
-              doc.text(l, LEFT, side.y);
-              side.skip(14.5);
-            });
-            side.skip(2);
-            return;
-          }
-          font("bold", 11);
-          const amount = wrap(clean(amountText(i)), AMOUNT);
-          font("text", 11);
-          const name = wrap(clean(i.name), SIDE - AMOUNT - 9);
-          const rows = Math.max(amount.length, name.length, 1);
-          side.room(rows * 14);
-          font("bold", 11);
-          amount.forEach((l, k) => doc.text(l, LEFT + AMOUNT, side.y + k * 14, { align: "right" }));
-          font("text", 11);
-          name.forEach((l, k) => doc.text(l, LEFT + AMOUNT + 9, side.y + k * 14));
-          side.skip(rows * 14 + 4.5);
-        });
-
-        const main = flow();
-        const X = LEFT + SIDE + GAP;
-        const paragraph = (text: string, x: number, width: number, before?: () => void) => {
-          font("text", 11);
-          const lines = wrap(clean(text), width);
-          // Kurze Absätze bleiben zusammen, lange dürfen nach zwei Zeilen umbrechen
-          main.room(Math.min(lines.length, lines.length <= 7 ? 7 : 2) * 15.5 - 6);
-          before?.();
-          for (const l of lines) {
-            main.room(4);
-            font("text", 11);
-            doc.text(l, x, main.y);
-            main.skip(15.5);
-          }
-        };
-        if (r.steps.length) {
-          main.room(30);
-          font("title", 15);
-          doc.text("Zubereitung", X, main.y);
-          main.skip(21);
-        }
-        let n = 0;
-        for (const step of r.steps) {
-          if (/:$/.test(step) && step.length < 80) {
-            main.skip(5);
-            main.room(46);
-            font("bold", 11);
-            doc.text(clean(step.slice(0, -1)), X, main.y);
-            main.skip(17);
-            continue;
-          }
-          const number = String(++n);
-          paragraph(step, X + 24, MAIN - 24, () => {
-            font("title", 15, RED);
-            doc.text(number, X, main.y + 0.5);
-          });
-          main.skip(6);
-        }
-        if (r.notes) {
-          main.skip(10);
-          main.room(50);
-          font("title", 15);
-          doc.text("Tipps", X, main.y);
-          main.skip(20);
-          for (const t of r.notes.split(/\n+/).filter((s) => s.trim())) {
-            paragraph(t, X, MAIN);
-            main.skip(3);
-          }
-        }
-        const source = clean(r.source_name ?? (r.source_url ? new URL(r.source_url).hostname.replace(/^www\./, "") : ""));
-        if (source) {
-          main.skip(8);
-          main.room(4);
-          font("text", 10, MUTED);
-          const line = (wrap(`Quelle: ${source}`, MAIN)[0]);
-          if (r.source_url) doc.textWithLink(line, X, main.y, { url: r.source_url });
-          else doc.text(line, X, main.y);
-        }
-        doc.setPage(doc.getNumberOfPages());
-        onProgress(++count);
-        await new Promise((ok) => setTimeout(ok));
-      }
+  for (const course of courses) {
+    for (const r of course.recipes) {
+      let size = bestSize(course, r, !!photo && !!r.image_path);
+      const picture = photo && r.image_path ? await photo(r, WIDE / size.photo) : null;
+      // Liess sich das Foto nicht laden, ist mehr Platz für den Text
+      if (!picture) size = bestSize(course, r, false);
+      pageOf.set(r.id, doc.getNumberOfPages() + 1);
+      layRecipe(course, r, size, picture ?? false, true);
+      onProgress(++count);
+      await new Promise((ok) => setTimeout(ok));
     }
   }
 
@@ -380,9 +410,9 @@ export async function cookbookPdf({ title, recipes, color = RED, photo, onProgre
     if (p > 1 + contentPages) doc.link(LEFT, H - 46, WIDE, 18, { pageNumber: 2 });
   }
   doc.outline.add(null, "Inhalt", { pageNumber: 2 });
-  for (const part of body) {
-    const node = doc.outline.add(null, part.label, { pageNumber: pageOf.get(part.courses[0].recipes[0].id)! });
-    for (const c of part.courses) for (const r of c.recipes) doc.outline.add(node, r.title, { pageNumber: pageOf.get(r.id)! });
+  for (const c of courses) {
+    const node = doc.outline.add(null, c.label, { pageNumber: pageOf.get(c.recipes[0].id)! });
+    for (const r of c.recipes) doc.outline.add(node, r.title, { pageNumber: pageOf.get(r.id)! });
   }
   return { blob: doc.output("blob"), pages };
 }

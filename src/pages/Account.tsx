@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ShareSheet } from "../components/ShareSheet.tsx";
 import { turnShakeOn } from "../components/Planning.tsx";
+import { openTour } from "../components/Tour.tsx";
 import { ErrorNote, toast, useAction } from "../components/ui.tsx";
 import { clearDevice, useStore } from "../lib/store.tsx";
 import { canShake, switchShake, useShakeSetting } from "../lib/shake.ts";
@@ -87,6 +88,12 @@ export function Account() {
           </label>
         </section>
       )}
+
+      <section className="block">
+        <h2>Einführung</h2>
+        <p className="muted">Ein Rundgang durch alles, was Casserole kann.</p>
+        <button className="btn" onClick={openTour}>Einführung ansehen</button>
+      </section>
 
       <section className="block">
         <h2>Anmeldung</h2>

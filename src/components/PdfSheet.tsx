@@ -27,13 +27,13 @@ export function PdfSheet({ recipes, name, color, onClose }: { recipes: Recipe[];
     setDone(0);
     let missing = 0;
     try {
-      const { cookbookPdf, PHOTO_RATIO } = await import("../lib/pdf.ts");
+      const { cookbookPdf } = await import("../lib/pdf.ts");
       const { blob, pages } = await cookbookPdf({
         title: title.trim() || name,
         recipes,
         color,
-        photo: photos ? async (r) => {
-          const jpeg = await printPhoto(r.image_path!, PHOTO_RATIO);
+        photo: photos ? async (r, ratio) => {
+          const jpeg = await printPhoto(r.image_path!, ratio);
           if (!jpeg) missing++;
           return jpeg;
         } : null,
@@ -74,7 +74,7 @@ export function PdfSheet({ recipes, name, color, onClose }: { recipes: Recipe[];
         </>
       ) : (
         <form className="stack" onSubmit={create}>
-          <p className="muted">{count}, geordnet nach Jahreszeit und Gang, mit Inhaltsverzeichnis.</p>
+          <p className="muted">{count}, von Apéro bis Dessert geordnet. A4, möglichst ein Rezept pro Seite.</p>
           <label>Titel<input className="field" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} required disabled={done !== null} /></label>
           <label className="check"><input type="checkbox" checked={photos} onChange={(e) => setPhotos(e.target.checked)} disabled={done !== null} /><span>Mit Fotos</span></label>
           <ErrorNote>{error}</ErrorNote>

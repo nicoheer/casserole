@@ -61,7 +61,7 @@ function StarFilter({ value, onChange }: { value: number | null; onChange: (v: n
     <div className="star-filter" data-on={value ? "" : undefined}>
       <StarInput value={value} onChange={onChange} onPreview={setPreview} label="Mindestens so viele Sterne"
         describe={(v) => (v ? `${from(v)} Sterne` : "Alle Rezepte")} />
-      {now ? <span>{from(now)}</span> : <span className="muted">Sterne</span>}
+      {now && <span>{from(now)}</span>}
       {value && <button type="button" onClick={() => onChange(null)} aria-label="Sternefilter aufheben"><IconClose size={16} /></button>}
     </div>
   );

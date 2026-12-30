@@ -32,7 +32,6 @@ export function ImportProgress({ stage, link }: { stage: Stage; link: boolean })
   const share = stage.done ?? 1 - Math.exp(-waited / (link && stage.step === "read" ? seconds / 4 : seconds || 1));
   most.current = Math.max(most.current, from + (to - from) * Math.min(1, share));
   const percent = Math.round(most.current);
-  const slow = stage.step === "read" && waited > (link ? 12 : 30);
 
   return (
     <main className="page working">
@@ -41,9 +40,6 @@ export function ImportProgress({ stage, link }: { stage: Stage; link: boolean })
       <div className="progress" role="progressbar" aria-label="Fortschritt" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
         <span style={{ transform: `scaleX(${most.current / 100})` }} />
       </div>
-      <p className="muted" aria-live="polite">
-        {slow ? "Es dauert gerade etwas länger. Casserole versucht es weiter." : link ? "Das dauert ein paar Sekunden." : "Das dauert meist unter einer halben Minute."}
-      </p>
     </main>
   );
 }

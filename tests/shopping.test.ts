@@ -68,13 +68,12 @@ test("Nach Abteilung sortieren", () => {
 test("Kochbuch nach Jahreszeit und Gang", () => {
   const r = (title: string, ingredients: string, ...categories: string[]) =>
     ({ id: title, title, categories, seasons: null, ingredients: parseIngredients(ingredients) }) as unknown as Recipe;
-  const { body, contents } = cookbookPlan([
+  const plan = cookbookPlan([
     r("Zopf", "500 g Mehl", "gebaeck"), r("Kürbissuppe", "800 g Kürbis", "suppe"), r("Kürbiskuchen", "800 g Kürbis", "dessert"),
-    r("Apfelsalat", "2 Äpfel", "dessert", "salat"), r("Spargelrisotto", "500 g Spargel", "hauptgang"), r("Bouillon", "Salz"),
+    r("Apfelsalat", "2 Äpfel", "dessert", "salat"), r("Spargelrisotto", "500 g Spargel", "hauptgang"), r("Bouillon", "Salz"), r("Oliven", "Oliven", "apero"), r("Älplermagronen", "Hörnli", "hauptgang"),
   ]);
-  const flat = (parts: typeof body) => parts.map((p) => [p.label, p.courses.map((c) => [c.label, c.recipes.map((x) => x.title)])]);
-  const autumn = [["Suppe", ["Kürbissuppe"]], ["Salat", ["Apfelsalat"]], ["Dessert", ["Kürbiskuchen"]]];
-  assert.deepEqual(flat(body), [["Frühling", [["Hauptgang", ["Spargelrisotto"]]]], ["Herbst", autumn], ["Immer", [["Gebäck", ["Zopf"]], ["Ohne Gang", ["Bouillon"]]]]]);
-  assert.deepEqual(flat(contents).map((x) => x[0]), ["Frühling", "Herbst", "Winter", "Immer"]);
-  assert.deepEqual(flat(contents)[2], ["Winter", autumn]);
+  assert.deepEqual(plan.map((c) => [c.label, c.recipes.map((x) => x.title)]), [
+    ["Apéro", ["Oliven"]], ["Suppe", ["Kürbissuppe"]], ["Hauptgang", ["Älplermagronen", "Spargelrisotto"]],
+    ["Weitere Rezepte", ["Bouillon"]], ["Gebäck", ["Zopf"]], ["Dessert", ["Apfelsalat", "Kürbiskuchen"]],
+  ]);
 });

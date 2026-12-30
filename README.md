@@ -30,7 +30,7 @@ Casserole leitet die Jahreszeiten aus den Zutaten ab (`src/lib/seasons.ts`), nac
 
 ### Kochbuch als PDF
 
-Das PDF entsteht im Browser (`src/lib/pdf.ts`), mit Titelseite, Inhaltsverzeichnis und Register nach Jahreszeit. Innerhalb der Jahreszeit gilt die Reihenfolge der Gänge. Jedes Rezept steht einmal im Buch, im Inhaltsverzeichnis aber unter jeder passenden Jahreszeit (`src/lib/cookbook.ts`). Die Schriften in `src/assets/pdf/` sind feste Schnitte der variablen Schriften der App (SIL Open Font License).
+Das PDF entsteht im Browser (`src/lib/pdf.ts`), mit Titelseite, Inhaltsverzeichnis und Register nach Gängen: Apéro zu Beginn, Desserts zum Schluss (`src/lib/cookbook.ts`). Jedes Rezept steht einmal im Buch, auf A4 hoch und möglichst auf einer Seite. Dafür passen sich Foto und Schrift an, nur sehr lange Rezepte bekommen zwei Seiten. Die Schriften in `src/assets/pdf/` sind feste Schnitte der variablen Schriften der App (SIL Open Font License).
 
 ### Wochenplan und Vorschläge
 

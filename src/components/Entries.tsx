@@ -58,15 +58,15 @@ function EntrySheet({ recipeId, entry, onClose }: { recipeId: string; entry?: En
     <Sheet title={entry ? "Eintrag bearbeiten" : "Foto oder Bemerkung"} onClose={() => !busy && onClose()}>
       <form className="stack" onSubmit={submit}>
         <label>Bemerkung
-          <textarea className="field" rows={4} value={body} onChange={(e) => setBody(e.target.value)} maxLength={4000} placeholder="Nächstes Mal weniger Salz" />
+          <textarea className="field note-paper" data-paper={0} rows={3} value={body} onChange={(e) => setBody(e.target.value)} maxLength={4000} placeholder="Nächstes Mal weniger Salz" />
         </label>
-        <div className="stack-s">
+        <div className="stack-s entry-pick">
           {kept.length > 0 && (
             <ul className="thumbs">
               {kept.map((p) => <Kept key={p} path={p} onRemove={() => setKept((l) => l.filter((x) => x !== p))} />)}
             </ul>
           )}
-          <PhotoPicker camera photos={added} onChange={setAdded} max={5 - kept.length} pick="Aus Galerie wählen" more="Weiteres Foto" />
+          <PhotoPicker camera photos={added} onChange={setAdded} max={5 - kept.length} pick="Galerie" more="Weiteres Foto" />
         </div>
         <ErrorNote>{error}</ErrorNote>
         <button className="btn primary wide" disabled={busy || nothing}>{busy ? "Wird gespeichert" : "Eintrag speichern"}</button>
@@ -92,6 +92,8 @@ export function Entries({ recipeId }: { recipeId: string }) {
   const [view, setView] = useState<{ path: string; label: string } | null>(null);
   const { busy, error, run } = useAction();
   const list = entries.filter((e) => e.recipe_id === recipeId).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  // Jeder Zettel behält seine Farbe, auch wenn neue dazukommen: Gezählt wird vom ältesten her
+  const colorOf = (n: number) => (list.length - 1 - n) % 4;
   return (
     <section className="entries" aria-label="Eigene Fotos und Bemerkungen">
       <div className="section-head">
@@ -100,10 +102,10 @@ export function Entries({ recipeId }: { recipeId: string }) {
       </div>
       {list.length === 0 && <p className="muted">Halte fest, wie es geworden ist und was du nächstes Mal anders machst.</p>}
       <ul className="entry-list">
-        {list.map((e) => {
+        {list.map((e, n) => {
           const who = e.user_id === me ? "Du" : people[e.user_id] ?? "Jemand";
           return (
-            <li key={e.id} className="entry">
+            <li key={e.id} className="entry note-paper" data-paper={colorOf(n)} data-wide={(e.body?.length ?? 0) > 90 || e.photos.length > 2 ? "" : undefined}>
               {e.photos.length > 0 && (
                 <div className="entry-photos">
                   {e.photos.map((p, i) => {
@@ -113,8 +115,8 @@ export function Entries({ recipeId }: { recipeId: string }) {
                 </div>
               )}
               {e.body && <p className="entry-body">{e.body}</p>}
-              <p className="small muted entry-meta">
-                <span>{who}, {dateText(e.created_at)}</span>
+              <p className="entry-meta">
+                <span className="entry-who">{who}, {dateText(e.created_at)}</span>
                 {e.user_id === me && (
                   <>
                     <button className="text-btn" onClick={() => setEditing(e)}>Bearbeiten</button>
