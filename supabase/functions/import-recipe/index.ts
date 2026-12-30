@@ -159,10 +159,16 @@ Regeln:
 /** Springen ein, wenn das Hauptmodell überlastet ist */
 const FALLBACKS = ["gemini-3.6-flash", "gemini-3.5-flash-lite"];
 /** Supabase bricht nach 150 Sekunden ab. Vorher soll noch eine saubere Antwort hinaus. */
-const TIME_FOR_ALL = 120_000;
+const TIME_FOR_ALL = 125_000;
+/** Antwortet ein Modell so lange nicht, kommt das nächste dran */
+const TIME_PER_TRY = 45_000;
 
 /** Vorübergehend, also nochmals versuchen */
-class Busy extends Error {}
+class Busy extends Error {
+  constructor(public silent = false) {
+    super();
+  }
+}
 
 /** Zweimal beim Hauptmodell, dann bei den anderen. Fehler, die bleiben, brechen sofort ab. */
 async function askGemini(parts: unknown[]): Promise<Record<string, unknown>> {
@@ -171,14 +177,19 @@ async function askGemini(parts: unknown[]): Promise<Record<string, unknown>> {
   const main = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash";
   const end = Date.now() + TIME_FOR_ALL;
   let failure = new ImportError("gemini_busy", 503);
+  let silent = "";
   for (const [i, model] of [main, main, ...FALLBACKS.filter((m) => m !== main)].entries()) {
+    if (model === silent) continue; // hat schon einmal gar nicht geantwortet
     if (i === 1) await new Promise((ok) => setTimeout(ok, 1000 + Math.random() * 1000));
     const left = end - Date.now();
     if (left < 5000) break;
     try {
-      return await askModel(model, key, parts, Math.min(left, 60_000));
+      return await askModel(model, key, parts, Math.min(left, TIME_PER_TRY));
     } catch (e) {
-      if (e instanceof Busy) failure = new ImportError("gemini_busy", 503);
+      if (e instanceof Busy) {
+        failure = new ImportError("gemini_busy", 503);
+        if (e.silent) silent = model;
+      }
       // Unlesbare Antwort: Ein anderer Versuch kann gelingen
       else if (e instanceof ImportError && e.code === "gemini_failed") failure = e;
       else throw e;
@@ -202,7 +213,7 @@ async function askModel(model: string, key: string, parts: unknown[], timeout: n
     });
   } catch (e) {
     console.error("gemini", model, String(e));
-    throw new Busy();
+    throw new Busy(true);
   }
   if (!res.ok) {
     const why = await res.text();
@@ -211,7 +222,9 @@ async function askModel(model: string, key: string, parts: unknown[], timeout: n
     if (res.status === 401 || res.status === 403 || why.includes("API_KEY_INVALID")) throw new ImportError("gemini_key_rejected", 503);
     throw new ImportError("gemini_failed", 502);
   }
-  const data = await res.json();
+  const data = await res.json().catch(() => {
+    throw new Busy(true);
+  });
   const text = (data?.candidates?.[0]?.content?.parts ?? [])
     .filter((p: { thought?: boolean }) => !p.thought).map((p: { text?: string }) => p.text ?? "").join("");
   try {
