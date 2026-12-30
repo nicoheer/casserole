@@ -218,9 +218,9 @@ export function Suggestions() {
               note={frozen[card.id] ? `Zuletzt geöffnet ${agoText(frozen[card.id])}` : "Noch nie geöffnet"} />
           </div>
           <div className="swipe-actions">
-            <button className="btn" onClick={() => decide("down")}><IconDown size={20} /> <span>Nächstes Rezept</span></button>
+            <button className="btn" onClick={() => decide("down")} aria-label="Nächstes Rezept"><IconDown size={20} /> <span>Nächstes<br />Rezept</span></button>
             <button className="icon-btn" onClick={undo} disabled={!steps.length} aria-label="Rückgängig" title="Rückgängig"><IconUndo /></button>
-            <button className="btn primary" onClick={() => decide("up")} aria-label={`Für ${weekday(target)} einplanen`}><IconUp size={20} /> <span>Für {weekday(target)} einplanen</span></button>
+            <button className="btn primary" onClick={() => decide("up")} aria-label={`Für ${weekday(target)} einplanen`}><IconUp size={20} /> <span>Für {weekday(target)}<br />einplanen</span></button>
           </div>
         </>
       ) : (

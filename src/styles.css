@@ -343,11 +343,13 @@ html:has(.swipe-page) { overscroll-behavior: none; }
 .swipe-stamp.up { bottom: 38%; opacity: var(--up); background: var(--accent-fill); color: var(--on-accent); }
 .swipe-stamp.down { top: 1.25rem; opacity: var(--down); background: var(--ink); color: var(--bg); }
 .leave-up .swipe-stamp.up, .leave-down .swipe-stamp.down { opacity: 1; }
-.swipe-actions { display: grid; grid-template-columns: minmax(0, 2fr) auto minmax(0, 3fr); gap: 0.4rem; }
-.swipe-actions .btn { min-height: 3.4rem; padding: 0.35rem 0.6rem; font-size: 1rem; text-align: left; }
-.swipe-actions .icon-btn { height: 3.4rem; }
-.swipe-actions .btn svg { flex: none; }
-@media (max-width: 22rem) { .swipe-actions .btn svg { display: none; } }
+/* Links und rechts gleich breit. "Für Donnerstag" ist der längste Tag und soll in eine Zeile passen. */
+.swipe-actions { display: grid; grid-template-columns: minmax(0, 1fr) 2.5rem minmax(0, 1fr); gap: 0.4rem; }
+.swipe-actions .btn { gap: 0.4rem; min-height: 3.4rem; padding: 0.35rem 0.4rem; font-size: 0.9688rem; }
+.swipe-actions .btn svg { flex: none; width: 1.125rem; }
+.swipe-actions .icon-btn { width: 2.5rem; height: 3.4rem; }
+@media (max-width: 24.3rem) { .swipe-actions .btn svg { display: none; } }
+@media (max-width: 22rem) { .swipe-actions .btn { font-size: 0.875rem; } }
 @media (min-width: 52rem) { .swipe-page { height: calc(100dvh - 5.1rem); max-height: 52rem; padding-block: 1.25rem 1.5rem; } }
 
 /* ---------------------------------------------------------------- Rezept */
