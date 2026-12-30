@@ -1,6 +1,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { forgetImages, removeImages, uploadImage } from "./images.ts";
+import { forgetShopping } from "./shoppingList.ts";
 import { supabase } from "./supabase.ts";
 import type {
   CollectionShare, Cookbook, CookbookMember, CookbookRecipe, Entry, Rating, Recipe, RecipeFields, RecipeShare,
@@ -77,6 +78,7 @@ export function clearDevice() {
     localStorage.removeItem(SNAPSHOT);
   } catch { /* egal */ }
   forgetImages();
+  forgetShopping();
 }
 
 export class ConflictError extends Error {}

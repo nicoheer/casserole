@@ -1,13 +1,14 @@
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { IconEdit, IconPlus, IconShare, IconTrash } from "../components/Icons.tsx";
+import { IconEdit, IconFile, IconPlus, IconShare, IconTrash } from "../components/Icons.tsx";
+import { PdfSheet } from "../components/PdfSheet.tsx";
 import { RecipeImage } from "../components/RecipeImage.tsx";
 import { ShareSheet } from "../components/ShareSheet.tsx";
 import { Empty, ErrorNote, Sheet, toast, useAction } from "../components/ui.tsx";
 import { useStore } from "../lib/store.tsx";
 import { supabase } from "../lib/supabase.ts";
 import type { Cookbook } from "../lib/types.ts";
-import { RecipeBrowser } from "./Library.tsx";
+import { RecipeBrowser, ShoppingButton, usePicking } from "./Library.tsx";
 import { BackButton } from "./RecipePage.tsx";
 
 function NameSheet({ title, action, initial = "", onSave, onClose }: {
@@ -100,16 +101,18 @@ export function CookbookPage() {
 function Book({ book }: { book: Cookbook }) {
   const { me, people, refresh, recipes, setInCookbook, removeMember } = useStore();
   const { list, others } = useBook(book);
-  const [sheet, setSheet] = useState<"share" | "name" | "delete" | "leave" | "add" | null>(null);
+  const [sheet, setSheet] = useState<"share" | "name" | "delete" | "leave" | "add" | "pdf" | null>(null);
   const navigate = useNavigate();
   const { busy, error, run } = useAction();
   const mine = book.owner_id === me;
   const own = recipes.filter((r) => r.owner_id === me);
   const close = () => setSheet(null);
+  const picking = usePicking();
 
   return (
     <main className="page">
-      <div className="bar">
+      {picking && <h1 className="pick-title">Was kochst du aus «{book.name}»?</h1>}
+      {!picking && <><div className="bar">
         <BackButton to="/kochbuecher" />
         <span className="spacer" />
         {mine && <button className="icon-btn" onClick={() => setSheet("name")} aria-label="Umbenennen"><IconEdit /></button>}
@@ -122,13 +125,15 @@ function Book({ book }: { book: Cookbook }) {
         </p>
         <div className="actions">
           <button className="btn" onClick={() => setSheet("add")}><IconPlus size={18} /> Rezepte hineinlegen</button>
-          {mine
-            ? <button className="btn" onClick={() => setSheet("share")}><IconShare size={18} /> Teilen</button>
-            : <button className="text-btn" onClick={() => setSheet("leave")}>Kochbuch verlassen</button>}
+          {mine && <button className="btn" onClick={() => setSheet("share")}><IconShare size={18} /> Teilen</button>}
+          {list.length > 0 && <button className="btn" onClick={() => setSheet("pdf")}><IconFile size={18} /> Als PDF</button>}
+          {list.length > 0 && <ShoppingButton />}
+          {!mine && <button className="text-btn" onClick={() => setSheet("leave")}>Kochbuch verlassen</button>}
         </div>
-      </div>
+      </div></>}
       <RecipeBrowser recipes={list} empty={<Empty title="Noch leer"><p>Leg deine ersten Rezepte hinein.</p></Empty>} />
 
+      {sheet === "pdf" && <PdfSheet recipes={list} name={book.name} onClose={close} />}
       {sheet === "share" && <ShareSheet target={{ kind: "cookbook", id: book.id, name: book.name }} onClose={close} />}
       {sheet === "name" && (
         <NameSheet title="Kochbuch umbenennen" action="Name speichern" initial={book.name} onClose={close} onSave={async (name) => {

@@ -140,3 +140,22 @@ export function useObjectUrl(blob: Blob | null): string | null {
   }, [blob]);
   return url;
 }
+
+/** Rezeptfoto in fester Form, für den Druck. null, wenn es sich nicht laden lässt. */
+export async function printPhoto(path: string, ratio: number): Promise<Uint8Array | null> {
+  try {
+    const { data, error } = await supabase.storage.from(BUCKET).download(path);
+    if (error) throw error;
+    const bmp = await bitmapOf(data);
+    const actual = bmp.width / bmp.height;
+    bmp.close();
+    // Mitte behalten, überstehende Ränder weg
+    const x = actual > ratio ? (1 - ratio / actual) * 500 : 0;
+    const y = actual < ratio ? (1 - actual / ratio) * 500 : 0;
+    const jpeg = await toJpeg(data, 1400, 0.82, [y, x, 1000 - y, 1000 - x]);
+    return new Uint8Array(await jpeg.arrayBuffer());
+  } catch (e) {
+    console.warn("Foto fehlt im PDF", e);
+    return null;
+  }
+}

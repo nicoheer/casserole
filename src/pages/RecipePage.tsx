@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useViewTransitionState } from "react-router";
-import { IconBack, IconBook, IconEdit, IconMinus, IconPlus, IconShare, IconSun, IconTrash } from "../components/Icons.tsx";
+import { IconBack, IconBook, IconCart, IconEdit, IconMinus, IconPlus, IconShare, IconSun, IconTrash } from "../components/Icons.tsx";
 import { Entries } from "../components/Entries.tsx";
 import { RecipeImage } from "../components/RecipeImage.tsx";
 import { ShareSheet } from "../components/ShareSheet.tsx";
@@ -10,6 +10,7 @@ import { categoryColor, categoryLabel } from "../lib/categories.ts";
 import { agoText, minutesText, starsText } from "../lib/format.ts";
 import { amountText } from "../lib/ingredients.ts";
 import { seasonInfo, seasonsText } from "../lib/seasons.ts";
+import { useShopping } from "../lib/shoppingList.ts";
 import { useRatings, useStore } from "../lib/store.tsx";
 import type { Recipe } from "../lib/types.ts";
 
@@ -77,6 +78,7 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
   const [done, setDone] = useState<ReadonlySet<number>>(new Set());
   const [sheet, setSheet] = useState<"share" | "books" | "delete" | null>(null);
   const wake = useWakeLock();
+  const shopping = useShopping(me);
   const moving = useViewTransitionState(`/rezept/${r.id}`);
   const mine = r.owner_id === me;
   const season = seasonInfo(r);
@@ -179,6 +181,14 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
           </ul>
         ) : <p className="muted">Keine Zutaten erfasst.</p>}
         {factor !== 1 && <p className="small muted">Umgerechnet von {r.servings} {r.servings_unit ?? "Portionen"}. Zeiten im Text bleiben gleich.</p>}
+        {r.ingredients.length > 0 && (shopping.recipes[r.id]
+          ? <Link className="btn small-btn to-shop" to="/einkauf"><IconCart size={18} /> Zur Einkaufsliste</Link>
+          : (
+            <button className="btn small-btn to-shop" onClick={() => {
+              shopping.setFactor(r.id, factor);
+              toast("Zutaten sind auf der Einkaufsliste");
+            }}><IconCart size={18} /> Auf die Einkaufsliste</button>
+          ))}
       </section>
 
       <section className="method" aria-label="Zubereitung">

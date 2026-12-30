@@ -23,4 +23,6 @@ export const IconImages = make(<><rect x="4" y="7" width="13" height="13" rx="2.
 export const IconPen = make(<path d="M5 7h14M5 12h14M5 17h8" />);
 export const IconCheck = make(<path d="m5 12.500 4.500 4.500L19 7" />);
 export const IconMinus = make(<path d="M5 12h14" />);
+export const IconCart = make(<><path d="M3 4.500h2.500L8 15.500h9.500l2.500-8H6.300" /><circle cx="9" cy="19" r="1.300" /><circle cx="16.500" cy="19" r="1.300" /></>);
+export const IconFile = make(<><path d="M6 3.500h8l4.500 4.500v12.500H6V3.500Z" /><path d="M13.500 3.500V8.500h5M9 13h6M9 16.500h6" /></>);
 export const IconSun = make(<><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400" /></>);

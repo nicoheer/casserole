@@ -1,0 +1,87 @@
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { printPhoto, useObjectUrl } from "../lib/images.ts";
+import type { Recipe } from "../lib/types.ts";
+import { ErrorNote, Sheet } from "./ui.tsx";
+
+const fileName = (title: string) =>
+  `${title.replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/[^\p{L}\p{N} _-]/gu, "").trim() || "Kochbuch"}.pdf`;
+
+export function PdfSheet({ recipes, name, onClose }: { recipes: Recipe[]; name: string; onClose: () => void }) {
+  const [title, setTitle] = useState(name);
+  const [photos, setPhotos] = useState(true);
+  const [done, setDone] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<{ file: File; pages: number; missing: number } | null>(null);
+  const url = useObjectUrl(result?.file ?? null);
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
+
+  const create = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setDone(0);
+    let missing = 0;
+    try {
+      const { cookbookPdf, PHOTO_RATIO } = await import("../lib/pdf.ts");
+      const { blob, pages } = await cookbookPdf({
+        title: title.trim() || name,
+        recipes,
+        photo: photos ? async (r) => {
+          const jpeg = await printPhoto(r.image_path!, PHOTO_RATIO);
+          if (!jpeg) missing++;
+          return jpeg;
+        } : null,
+        onProgress: (n) => {
+          // Dialog geschlossen: aufhören statt im Hintergrund weiterrechnen
+          if (!open.current) throw new Error("closed");
+          setDone(n);
+        },
+      });
+      setResult({ file: new File([blob], fileName(title), { type: "application/pdf" }), pages, missing });
+    } catch (err) {
+      if (!open.current) return;
+      console.error(err);
+      setError("Das PDF liess sich nicht erstellen. Prüf die Verbindung und versuch es nochmals.");
+    }
+    setDone(null);
+  };
+
+  const canShare = result !== null && !!navigator.canShare?.({ files: [result.file] });
+  const share = async () => {
+    try {
+      await navigator.share({ files: [result!.file] });
+    } catch (err) {
+      if ((err as Error).name !== "AbortError") setError("Verschicken geht hier nicht. Speichere das PDF stattdessen.");
+    }
+  };
+
+  const count = `${recipes.length} ${recipes.length === 1 ? "Rezept" : "Rezepte"}`;
+  return (
+    <Sheet title="Kochbuch als PDF" onClose={onClose}>
+      {result ? (
+        <>
+          <p>Dein Kochbuch ist fertig: {count} auf {result.pages} Seiten.</p>
+          {result.missing > 0 && <p className="note">{result.missing === 1 ? "Ein Foto liess" : `${result.missing} Fotos liessen`} sich nicht laden und {result.missing === 1 ? "fehlt" : "fehlen"} im PDF.</p>}
+          <a className="btn primary wide" href={url ?? undefined} download={result.file.name}>PDF speichern</a>
+          {canShare && <button className="btn wide" onClick={share}>PDF verschicken</button>}
+          <ErrorNote>{error}</ErrorNote>
+        </>
+      ) : (
+        <form className="stack" onSubmit={create}>
+          <p className="muted">{count}, geordnet nach Jahreszeit und Gang, mit Inhaltsverzeichnis.</p>
+          <label>Titel<input className="field" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} required disabled={done !== null} /></label>
+          <label className="check"><input type="checkbox" checked={photos} onChange={(e) => setPhotos(e.target.checked)} disabled={done !== null} /><span>Mit Fotos</span></label>
+          <ErrorNote>{error}</ErrorNote>
+          <button className="btn primary wide" disabled={done !== null}>
+            {done === null ? "PDF erstellen" : `Rezept ${Math.min(done + 1, recipes.length)} von ${recipes.length}`}
+          </button>
+        </form>
+      )}
+    </Sheet>
+  );
+}

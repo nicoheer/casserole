@@ -28,6 +28,14 @@ Ein Rezept gehört genau einer Person. Andere sehen es über ein gemeinsames Koc
 
 Casserole leitet die Jahreszeiten aus den Zutaten ab (`src/lib/seasons.ts`), nach dem Schweizer Saisonkalender. Verarbeitetes wie Tomatenpüree, Dosen oder Tiefgekühltes zählt nicht. Ein Rezept ohne Saisonzutaten passt immer. Im Formular lässt sich die Saison von Hand setzen.
 
+### Kochbuch als PDF
+
+Das PDF entsteht im Browser (`src/lib/pdf.ts`), mit Titelseite, Inhaltsverzeichnis und Register nach Jahreszeit. Innerhalb der Jahreszeit gilt die Reihenfolge der Gänge. Jedes Rezept steht einmal im Buch, im Inhaltsverzeichnis aber unter jeder passenden Jahreszeit (`src/lib/cookbook.ts`). Die Schriften in `src/assets/pdf/` sind feste Schnitte der variablen Schriften der App (SIL Open Font License).
+
+### Einkaufsliste
+
+`src/lib/shopping.ts` zählt gleiche Zutaten mehrerer Rezepte zusammen, rundet auf Einkaufsmengen und sortiert nach Abteilung. Die Liste liegt auf dem Gerät und funktioniert ohne Empfang. Beim Abmelden wird sie gelöscht.
+
 ## Einrichten
 
 1. **Gemini-Schlüssel:** Supabase, Edge Functions, Secrets: `GEMINI_API_KEY`. Optional `GEMINI_MODEL`, Vorgabe ist `gemini-3.8-flash`.

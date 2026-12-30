@@ -15,6 +15,7 @@ import { Invite } from "./pages/Invite.tsx";
 import { Library } from "./pages/Library.tsx";
 import { EditRecipe, NewRecipe } from "./pages/RecipeForm.tsx";
 import { RecipePage } from "./pages/RecipePage.tsx";
+import { Shopping } from "./pages/Shopping.tsx";
 import { Suggestions } from "./pages/Suggestions.tsx";
 
 function Layout() {
@@ -67,6 +68,7 @@ const router = createHashRouter([
       { path: "/kochbuecher", element: <Cookbooks /> },
       { path: "/kochbuch/:id", element: <CookbookPage /> },
       { path: "/vorschlaege", element: <Suggestions /> },
+      { path: "/einkauf", element: <Shopping /> },
       { path: "/einladung/:token", element: <Invite /> },
       { path: "/konto", element: <Account /> },
       {
