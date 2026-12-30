@@ -1,11 +1,12 @@
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { IconCart, IconSearch } from "../components/Icons.tsx";
+import { IconCart, IconClose, IconSearch } from "../components/Icons.tsx";
 import { turnShakeOn } from "../components/Planning.tsx";
 import { type Pick, RecipeGrid } from "../components/RecipeGrid.tsx";
+import { StarInput } from "../components/Stars.tsx";
 import { Empty } from "../components/ui.tsx";
 import { CATEGORIES, categoryLabel } from "../lib/categories.ts";
-import { matches, queryWords } from "../lib/format.ts";
+import { matches, queryWords, starsText } from "../lib/format.ts";
 import { seasonInfo, SEASONS, seasonLabel, type Season } from "../lib/seasons.ts";
 import { switchShake, useShakeInvite } from "../lib/shake.ts";
 import { useShopping } from "../lib/shoppingList.ts";
@@ -50,6 +51,24 @@ function PickBar({ picked }: { picked: ReadonlySet<string> }) {
   );
 }
 
+/** Mindestens so viele Sterne, in halben Schritten von 1 bis 10. Es zählt der Durchschnitt, der auch auf der Karte steht. */
+function StarFilter({ value, onChange }: { value: number | null; onChange: (v: number | null) => void }) {
+  const [preview, setPreview] = useState<number | null>(null);
+  const now = preview ?? value;
+  const from = (v: number) => (v === 10 ? "5" : `ab ${starsText(v)}`);
+  return (
+    <div className="star-filter" data-on={value ? "" : undefined}>
+      <StarInput value={value} onChange={onChange} onPreview={setPreview} label="Mindestens so viele Sterne"
+        describe={(v) => (v ? `${from(v)} Sterne` : "Alle Rezepte")} />
+      {now ? <span>{from(now)}</span> : <span className="muted">Sterne</span>}
+      {value && <button type="button" onClick={() => onChange(null)} aria-label="Sternefilter aufheben"><IconClose size={16} /></button>}
+    </div>
+  );
+}
+
+/** Schnelle Rezepte, in Minuten Gesamtzeit */
+const QUICK = 30;
+
 /** Suche, Kategorien und Sortierung. Der Zustand steht in der Adresse, damit "Zurück" ihn behält. */
 export function RecipeBrowser({ recipes, empty }: { recipes: Recipe[]; empty: React.ReactNode }) {
   const [params, setParams] = useSearchParams();
@@ -58,6 +77,8 @@ export function RecipeBrowser({ recipes, empty }: { recipes: Recipe[]; empty: Re
   const cat = params.get("k") ?? "";
   const sort = params.get("s") ?? "neu";
   const season = (SEASONS.find((s) => s.id === params.get("z"))?.id ?? "") as Season | "";
+  const quick = params.has("t");
+  const stars = Math.min(10, Math.max(0, Math.trunc(Number(params.get("r"))) || 0)) || null;
   const query = useDeferredValue(q);
   const picking = usePicking();
   const { me, recipes: everything } = useStore();
@@ -74,23 +95,30 @@ export function RecipeBrowser({ recipes, empty }: { recipes: Recipe[]; empty: Re
       setDraft(next);
     },
   } : undefined;
-  const set = (key: string, value: string) =>
-    setParams((p) => {
-      if (value) p.set(key, value);
-      else p.delete(key);
-      return p;
-    }, { replace: true });
+  // Die Adresse folgt mit kleiner Verzögerung. Wer schnell zwei Filter antippt, soll keinen davon verlieren.
+  const latest = useRef(params);
+  useEffect(() => {
+    latest.current = params;
+  }, [params]);
+  const set = (key: string, value: string) => {
+    const next = new URLSearchParams(latest.current);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    latest.current = next;
+    setParams(next, { replace: true });
+  };
 
   const shown = useMemo(() => {
-    const list = recipes.filter((r) => (!cat || r.categories.includes(cat)) && (!query || matches(text(r), query)));
     const rated = (r: Recipe) => ratings.get(r.id)?.average ?? 0;
+    const list = recipes.filter((r) => (!cat || r.categories.includes(cat)) && (!query || matches(text(r), query))
+      && (!quick || (r.total_minutes !== null && r.total_minutes <= QUICK)) && (!stars || rated(r) >= stars));
     return list.sort(
       sort === "az" ? (a, b) => a.title.localeCompare(b.title, "de-CH")
         : sort === "beste" ? (a, b) => rated(b) - rated(a) || a.title.localeCompare(b.title, "de-CH")
         : sort === "schnell" ? (a, b) => (a.total_minutes ?? 1e9) - (b.total_minutes ?? 1e9)
         : (a, b) => b.created_at.localeCompare(a.created_at),
     );
-  }, [recipes, cat, query, sort, ratings]);
+  }, [recipes, cat, query, sort, ratings, quick, stars]);
 
   // Mit gewählter Jahreszeit: zuerst, was genau dann Saison hat, danach, was immer passt
   const inSeason = season ? shown.filter((r) => seasonInfo(r).seasons.includes(season)) : shown;
@@ -129,6 +157,10 @@ export function RecipeBrowser({ recipes, empty }: { recipes: Recipe[]; empty: Re
             {s.label}
           </button>
         ))}
+      </div>
+      <div className="chips" role="group" aria-label="Zeit und Bewertung">
+        <button className="chip" aria-pressed={quick} onClick={() => set("t", quick ? "" : "1")}>Bis {QUICK} Min.</button>
+        <StarFilter value={stars} onChange={(v) => set("r", v ? String(v) : "")} />
       </div>
       {inSeason.length > 0 && <RecipeGrid recipes={inSeason} pick={pick} note={note} />}
       {always.length > 0 && (

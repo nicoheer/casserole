@@ -17,9 +17,17 @@ function Row({ value }: { value: number }) {
 }
 
 /** Fünf Sterne in halben Schritten, also 1 bis 10. Nochmals auf denselben Wert tippen löscht. */
-export function StarInput({ value, onChange }: { value: number | null; onChange: (v: number | null) => void }) {
+export function StarInput({ value, onChange, onPreview, label = "Deine Bewertung", describe }: {
+  value: number | null; onChange: (v: number | null) => void;
+  /** Meldet den Wert schon während des Ziehens */
+  onPreview?: (v: number | null) => void; label?: string; describe?: (v: number | null) => string;
+}) {
   const ref = useRef<HTMLDivElement>(null);
-  const [preview, setPreview] = useState<number | null>(null);
+  const [preview, setValue] = useState<number | null>(null);
+  const setPreview = (v: number | null) => {
+    setValue(v);
+    onPreview?.(v);
+  };
   const dragging = useRef(false);
 
   const at = (e: PointerEvent) => {
@@ -39,11 +47,11 @@ export function StarInput({ value, onChange }: { value: number | null; onChange:
       className="stars stars-input"
       role="slider"
       tabIndex={0}
-      aria-label="Deine Bewertung"
+      aria-label={label}
       aria-valuemin={0}
       aria-valuemax={10}
       aria-valuenow={value ?? 0}
-      aria-valuetext={value ? `${starsText(value)} Sterne, ${value} von 10` : "Noch nicht bewertet"}
+      aria-valuetext={describe ? describe(value) : value ? `${starsText(value)} Sterne, ${value} von 10` : "Noch nicht bewertet"}
       onKeyDown={onKey}
       onPointerDown={(e) => {
         dragging.current = true;
