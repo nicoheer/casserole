@@ -14,9 +14,22 @@ android {
         versionName '1.0'
     }
 
+    // Der Schlüssel kommt beim Bauen aus dem GitHub-Secret ANDROID_KEY und liegt nie im Projekt
+    signingConfigs {
+        if (System.getenv('KEY_FILE')) {
+            eigen {
+                storeFile file(System.getenv('KEY_FILE'))
+                storeType 'PKCS12'
+                storePassword System.getenv('KEY_PASSWORD')
+                keyAlias 'casserole'
+                keyPassword System.getenv('KEY_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
-        // Ohne Unterschrift. Der Schlüssel liegt weder hier noch bei GitHub.
         release {
+            if (System.getenv('KEY_FILE')) signingConfig signingConfigs.eigen
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')

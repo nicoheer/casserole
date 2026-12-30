@@ -53,9 +53,9 @@ def wait_for(rx, secs=30):
 def choose(name, rx):
     """Im Teilen-Menü Casserole wählen und schauen, was ankommt"""
     time.sleep(2); shot(name + "-menue")
-    if not tap("Casserole", 3):
+    if not tap("(Share with )?Casserole", 3):
         sh("input swipe 540 1900 540 700 300"); time.sleep(1.5); shot(name + "-menue2")
-        if not tap("Casserole", 3): return report(name, False, f"nicht im Menü: {focus()} {texts()}")
+        if not tap("(Share with )?Casserole", 3): return report(name, False, f"nicht im Menü: {focus()} {texts()}")
     if "ResolverActivity" in focus(): tap("(?i)just once", 2)
     good, u = wait_for(rx); shot(name + "-da"); report(name, good, u if good else f"{u} {why} {focus()} {texts()[:12]}")
 def home(): sh("input keyevent 3"); time.sleep(1)
@@ -132,9 +132,14 @@ if photos in sh("pm list packages"):
     shot("fotos-2")
     if tap("(?i)share.*", 4): choose("Google Fotos", r"geteilt")
     else: report("Google Fotos", False, texts())
-implicit("Bild über das Android-Menü", f"--eu android.intent.extra.STREAM {uri} --grant-read-uri-permission", "image/png", r"geteilt"); print(cached())
 
-# Zweites Teilen, während Casserole noch offen ist
-sh(f"am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'https://fooby.ch/zwei' -n {P}/.MainActivity"); good, u = wait_for("zwei"); shot("nochmals"); report("Nochmals teilen bei offener App", good, u)
+# Nochmals teilen, während Casserole noch offen ist: Text, dann ein Screenshot
+clear(); sh(f"am start -n {P}/.MainActivity"); time.sleep(20)
+for n in ("eins", "zwei"):
+    sh(f"am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'https://fooby.ch/{n}' -n {P}/.MainActivity"); good, u = wait_for(n); shot("nochmals-" + n); report(f"Nochmals teilen bei offener App ({n})", good, u or f"{why} {focus()}")
+sh("input keyevent 120"); time.sleep(2.5)
+if tap("(?i)share( screenshot)?|teilen", 3): choose("Screenshot bei offener App", r"geteilt")
+else: report("Screenshot bei offener App", False, texts())
+print(cached())
 print("\n".join([l for l in adb("logcat", "-d").splitlines() if re.search("TWALauncher|FATAL", l)][-25:]))
 print("ERGEBNIS", sum(g for _, g in results), "von", len(results), [n for n, g in results if not g])

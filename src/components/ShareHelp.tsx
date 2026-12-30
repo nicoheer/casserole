@@ -1,5 +1,6 @@
 import { type ReactNode, useState, useSyncExternalStore } from "react";
 import { installPrompt } from "../lib/install.ts";
+import { ApkSteps, hasApk } from "./AndroidApp.tsx";
 import { IconShare } from "./Icons.tsx";
 import { Sheet, toast } from "./ui.tsx";
 
@@ -38,6 +39,14 @@ function Iphone() {
 
 function Android() {
   const prompt = useSyncExternalStore(installPrompt.subscribe, installPrompt.get);
+  if (hasApk) {
+    return (
+      <>
+        <ApkSteps />
+        <p>Danach tippst du in Instagram, im Browser oder in der Galerie auf <b>Teilen</b> und wählst <b>Casserole</b>. Links, Text und bis zu 5 Bilder gehen direkt hinein.</p>
+      </>
+    );
+  }
   return (
     <>
       <ol className="steps-s">

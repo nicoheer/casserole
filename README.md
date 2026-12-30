@@ -34,7 +34,7 @@ Das PDF entsteht im Browser (`src/lib/pdf.ts`), mit Titelseite, Inhaltsverzeichn
 
 ### Wochenplaner
 
-Der Wochenplan ordnet jedem Tag ein Rezept zu (`src/lib/week.ts`, `src/lib/weekPlan.ts`) und lässt sich teilen. Daraus entsteht mit einem Tippen die Einkaufsliste der Woche (`src/lib/shoppingState.ts`). Vorschläge erscheinen einzeln, am längsten nicht geöffnete zuerst: rauf wischen plant für den nächsten freien Tag, runter wischen bringt das nächste Rezept. Schütteln (`src/lib/shake.ts`) lost überall in der App einen Hauptgang aus.
+Der Wochenplan ordnet jedem Tag bis zu zehn Rezepte zu (`src/lib/week.ts`, `src/lib/weekPlan.ts`) und lässt sich teilen. Daraus entsteht mit einem Tippen die Einkaufsliste der Woche (`src/lib/shoppingState.ts`). Vorschläge erscheinen einzeln, am längsten nicht geöffnete zuerst: rauf wischen plant für den nächsten freien Tag, runter wischen bringt das nächste Rezept. Schütteln (`src/lib/shake.ts`) lost überall in der App einen Hauptgang aus.
 
 ### Einkaufsliste
 
@@ -54,6 +54,12 @@ Wochenplan und Einkaufsliste gehören zusammen (`src/lib/plan.ts`). Jede Person 
 Wenn alle ein Konto haben, unter Authentication neue Registrierungen ausschalten. Sonst kann jede Person mit dem Link zur App ein Konto eröffnen und Foto-Importe auf deine Rechnung machen.
 
 Die Werte in `.env` sind öffentlich und dürfen im Repo stehen. Der Gemini-Schlüssel gehört nie hierhin.
+
+## Android-App
+
+`android/` ist eine dünne Hülle (Trusted Web Activity): Casserole läuft in Chrome, steht aber fest im Teilen-Menü. Der Inhalt aktualisiert sich mit der Webseite, ein neues APK braucht es nur bei Änderungen in `android/`. `deploy.yml` baut und unterschreibt es mit dem Secret `ANDROID_KEY` (Form `passwort:base64` einer PKCS12-Datei, Alias `casserole`) und legt es als `casserole.apk` neben die App. Ohne Secret gibt es keinen Download-Knopf.
+
+Damit Chrome die Adresszeile weglässt und Bilder annimmt, muss `https://nicoheer.github.io/.well-known/assetlinks.json` (Repo `nicoheer.github.io`) den Fingerabdruck dieses Schlüssels nennen. `android.yml` prüft auf dem Zweig `android-app` das Teilen aus echten Apps auf einem simulierten Handy.
 
 ## Entwickeln
 

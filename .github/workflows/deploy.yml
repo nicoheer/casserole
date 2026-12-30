@@ -31,9 +31,35 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      # Android-App: nur neu bauen, wenn sich in android/ etwas ändert. Ohne Schlüssel gibt es keinen Download.
+      - id: key
+        run: echo "da=${{ secrets.ANDROID_KEY != '' }}" >> "$GITHUB_OUTPUT"
+      - if: steps.key.outputs.da == 'true'
+        id: apk
+        uses: actions/cache@v5
+        with:
+          path: casserole.apk
+          key: apk-${{ hashFiles('android/**') }}
+      - if: steps.key.outputs.da == 'true' && steps.apk.outputs.cache-hit != 'true'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - if: steps.key.outputs.da == 'true' && steps.apk.outputs.cache-hit != 'true'
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: 8.11.1
+      - if: steps.key.outputs.da == 'true' && steps.apk.outputs.cache-hit != 'true'
+        run: bash android/bauen.sh "$PWD/casserole.apk"
+        env:
+          ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          VITE_APK: ${{ steps.key.outputs.da == 'true' && 'casserole.apk' || '' }}
+      - if: steps.key.outputs.da == 'true'
+        run: cp casserole.apk dist/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

@@ -25,15 +25,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: 8.11.1
-      - run: gradle --no-daemon assembleRelease assembleProbe
-      - run: |
-          mkdir -p paket
-          cp app/build/outputs/apk/release/app-release-unsigned.apk paket/
-          cp "$(ls -d $ANDROID_HOME/build-tools/3[0-9]* | sort -V | tail -1)/lib/apksigner.jar" paket/
-      - uses: actions/upload-artifact@v6
-        with:
-          name: paket
-          path: android/paket
+      - run: gradle --no-daemon assembleProbe
+      - name: Unterschreiben mit Wegwerfschlüssel prüfen
+        run: |
+          keytool -genkeypair -storetype PKCS12 -keystore /tmp/k.p12 -storepass test1234 -alias casserole -keyalg RSA -keysize 2048 -validity 1 -dname CN=Test
+          ANDROID_KEY="test1234:$(base64 -w0 /tmp/k.p12)" bash bauen.sh /tmp/casserole.apk
+          ls -la /tmp/casserole.apk
       - uses: actions/setup-node@v7
         with:
           node-version: 24

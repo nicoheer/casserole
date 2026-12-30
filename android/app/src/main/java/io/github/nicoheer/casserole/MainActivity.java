@@ -16,7 +16,7 @@ import java.util.List;
  * das geht auch beim allerersten Start und wird nicht an den Server geschickt.
  */
 public class MainActivity extends LauncherActivity {
-    private static final String SHARE = "https://nicoheer.github.io/casserole/#/neu?teilen=";
+    private static final String APP = "https://nicoheer.github.io/casserole/";
 
     @Override
     protected void onCreate(Bundle state) {
@@ -35,6 +35,7 @@ public class MainActivity extends LauncherActivity {
             if (!TextUtils.isEmpty(part)) parts.add(part.toString());
         }
         String text = TextUtils.join("\n", parts);
-        return Uri.parse(SHARE + Uri.encode(text.length() > 20000 ? text.substring(0, 20000) : text));
+        // Die Zeit macht jede Adresse neu. Ist Casserole schon offen, lädt Chrome sonst nichts, wenn sich nur der Teil nach # ändert.
+        return Uri.parse(APP + "?app=" + System.currentTimeMillis() + "#/neu?teilen=" + Uri.encode(text.length() > 20000 ? text.substring(0, 20000) : text));
     }
 }

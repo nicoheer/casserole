@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from "react";
+import { ApkButton, hasApk } from "../components/AndroidApp.tsx";
 import { ErrorNote, useAction } from "../components/ui.tsx";
 import { PotRow } from "../components/Pot.tsx";
 import { appUrl, supabase } from "../lib/supabase.ts";
@@ -75,6 +76,7 @@ export function Auth() {
           {mode === "in" && <button className="text-btn" onClick={go("up")}>Neues Konto erstellen</button>}
           {mode === "in" && <button className="text-btn" onClick={go("reset")}>Passwort vergessen</button>}
         </p>
+        {hasApk && <ApkButton className="btn wide" label="Android-App herunterladen" />}
       </div>
     </main>
   );

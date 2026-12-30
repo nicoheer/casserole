@@ -39,7 +39,7 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(
       fetch(e.request.url, { cache: "no-cache" })
         .then((res) => {
-          if (res.ok && !url.search) {
+          if (res.ok && !url.search && url.href === new URL("./", self.registration.scope).href) {
             const copy = res.clone();
             e.waitUntil(caches.open(CACHE).then((c) => c.put("./", copy)));
           }

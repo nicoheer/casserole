@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ApkButton, hasApk } from "../components/AndroidApp.tsx";
 import { ShareSheet } from "../components/ShareSheet.tsx";
 import { turnShakeOn } from "../components/Planning.tsx";
 import { openTour } from "../components/Tour.tsx";
@@ -79,6 +80,16 @@ export function Account() {
             <span><b>Schütteln</b><span className="small muted">Lost einen Hauptgang aus</span></span>
           </label>
           <input id="shake" type="checkbox" className="switch" checked={shakes} onChange={() => (shakes ? void switchShake(false) : void turnShakeOn())} />
+        </section>
+      )}
+
+      {hasApk && (
+        <section>
+          <div>
+            <h2>Android-App</h2>
+            <p className="small muted">Fürs Teilen-Menü</p>
+          </div>
+          <ApkButton />
         </section>
       )}
 
