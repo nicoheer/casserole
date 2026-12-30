@@ -45,24 +45,27 @@ export function Add() {
     };
   }, []);
 
+  const run = useRef(0); // Wird während des Lesens nochmals etwas geteilt, gilt nur das Letzte
   const start = async (way: From, job: (onStage: (s: Stage) => void) => Promise<Imported>) => {
+    const mine = ++run.current;
+    const current = () => alive.current && run.current === mine;
     setBusy(way);
     setStage({ step: "prepare" });
     setError(null);
     try {
-      const result = await job(setStage);
-      if (!alive.current) return; // inzwischen weggegangen
+      const result = await job((s) => current() && setStage(s));
+      if (!current()) return; // inzwischen weggegangen
       setHandover(result);
       navigate("/neu/pruefen");
     } catch (e) {
       console.warn(e);
-      if (alive.current) {
+      if (current()) {
         setError({ way, text: importError(e) });
         // Unter den Fotos wäre die Meldung sonst leicht zu übersehen
         setTimeout(() => document.querySelector(".error-note")?.scrollIntoView({ block: "center" }));
       }
     } finally {
-      if (alive.current) setBusy(null);
+      if (current()) setBusy(null);
     }
   };
 

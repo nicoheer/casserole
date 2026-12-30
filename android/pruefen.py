@@ -1,0 +1,124 @@
+"""Läuft auf dem simulierten Handy bei GitHub: Casserole installieren und aus echten Apps heraus teilen."""
+import json, os, re, subprocess, time, urllib.request
+import xml.etree.ElementTree as ET
+P = "io.github.nicoheer.casserole"
+os.makedirs("shots", exist_ok=True)
+REZEPT = "https://fooby.ch/en/recipes/rezept-detail.id-24923.html"
+INSTA = "https://www.instagram.com/reel/DAbCdEfGhIj/?igsh=MXRlc3Q="
+results = []
+
+def adb(*a, raw=False, t=90):
+    try: r = subprocess.run(["adb", *a], capture_output=True, timeout=t)
+    except subprocess.TimeoutExpired: return b"" if raw else "(Zeit abgelaufen)"
+    return r.stdout if raw else (r.stdout + r.stderr).decode("utf8", "replace").strip()
+sh = lambda c, **k: adb("shell", c, **k)
+def shot(n): open(f"shots/{n}.png", "wb").write(adb("exec-out", "screencap", "-p", raw=True))
+def nodes():
+    for _ in range(3):
+        sh("uiautomator dump /sdcard/ui.xml"); x = adb("exec-out", "cat", "/sdcard/ui.xml", raw=True)
+        try: return [n.attrib for n in ET.fromstring(x).iter("node")]
+        except ET.ParseError: time.sleep(1)
+    return []
+def tap(pattern, tries=6, last=False):
+    for _ in range(tries):
+        hit = [n for n in nodes() if re.fullmatch(pattern, n.get("text", "")) or re.fullmatch(pattern, n.get("content-desc", ""))]
+        if hit:
+            x1, y1, x2, y2 = map(int, re.findall(r"\d+", hit[-1 if last else 0]["bounds"])); sh(f"input tap {(x1+x2)//2} {(y1+y2)//2}"); time.sleep(2); return True
+        time.sleep(1.5)
+    return False
+def texts(): return sorted({t for n in nodes() for t in (n.get("text"), n.get("content-desc")) if t})[:60]
+def focus(): return re.sub(r".*u0 ", "", sh("dumpsys window | grep mCurrentFocus | tail -1"))
+def page():
+    sock = re.findall(r"@(\S*devtools_remote\S*)", sh("cat /proc/net/unix"))
+    if not sock: return None
+    adb("forward", "tcp:9222", f"localabstract:{'chrome_devtools_remote' if 'chrome_devtools_remote' in sock else sock[0]}")
+    try: tabs = json.load(urllib.request.urlopen("http://localhost:9222/json", timeout=8))
+    except Exception: return None
+    return [t["url"] for t in tabs if t["type"] == "page" and "/casserole/" in t["url"]]
+def cached():
+    r = subprocess.run(["node", "devtools.mjs"], capture_output=True, text=True, timeout=40); return (r.stdout + r.stderr).strip()[-400:]
+def report(name, good, extra=""):
+    results.append((name, good)); print(("ok   " if good else "FEHLT ") + name, extra, flush=True)
+def wait_for(rx, secs=30):
+    u = None
+    for _ in range(secs // 2):
+        u = page()
+        if u and any(re.search(rx, x) for x in u): return True, u
+        time.sleep(2)
+    return False, u
+def choose(name, rx):
+    """Im Teilen-Menü Casserole wählen und schauen, was ankommt"""
+    time.sleep(2); shot(name + "-menue")
+    if not tap("Casserole", 3):
+        sh("input swipe 540 1900 540 700 300"); time.sleep(1.5); shot(name + "-menue2")
+        if not tap("Casserole", 3): return report(name, False, f"nicht im Menü: {focus()} {texts()}")
+    good, u = wait_for(rx); shot(name + "-da"); report(name, good, u)
+def home(): sh("input keyevent 3"); time.sleep(1)
+def clear(): sh(f"am force-stop {P}"); sh("am force-stop com.android.chrome"); home()
+
+adb("root"); time.sleep(3); adb("wait-for-device")
+print(adb("install", "-r", "app/build/outputs/apk/probe/app-probe.apk"))
+sh("echo 'chrome --disable-fre --no-first-run --no-default-browser-check --remote-allow-origins=* --disable-digital-asset-link-verification-for-url=https://nicoheer.github.io' > /data/local/tmp/chrome-command-line")
+sh("am set-debug-app --persistent com.android.chrome")
+print("Chrome", sh("dumpsys package com.android.chrome | grep versionName | head -1"))
+print("Apps", sh("pm list packages | grep -E 'photos|documentsui|gallery|chrome|browser|gm$|messaging'"))
+for a, t in (("SEND", "text/plain"), ("SEND", "image/png"), ("SEND", "image/jpeg"), ("SEND_MULTIPLE", "image/*")):
+    report(f"Angemeldet für {a} {t}", P in sh(f"cmd package query-activities --brief -a android.intent.action.{a} -t '{t}'"))
+
+print(sh(f"am start -W -n {P}/.MainActivity")); time.sleep(40); shot("1-start"); print("Fenster", focus(), texts()[:15])
+good, u = wait_for(r"/casserole/", 20); report("App startet und zeigt Casserole", good, u); print(cached())
+
+# Instagram, Fooby-App und andere geben Text mit Link weiter. Das Menü ist das von Android.
+def implicit(name, extras, mime, rx):
+    clear(); print(sh(f"am start -a android.intent.action.SEND -t {mime} {extras}").splitlines()[-1:]); choose(name, rx)
+implicit("Instagram-Link", f"--es android.intent.extra.TEXT '{INSTA}'", "text/plain", r"teilen=https%3A%2F%2Fwww\.instagram")
+implicit("Fooby-App-Text", f"--es android.intent.extra.SUBJECT 'Geschnetzeltes' --es android.intent.extra.TEXT 'Schau dir dieses Rezept an: {REZEPT}'", "text/plain", r"teilen=.*fooby")
+
+# Echter Screenshot, dann «Teilen» in der Vorschau
+clear(); sh(f"am start -a android.intent.action.VIEW -d {REZEPT} -n com.android.chrome/com.google.android.apps.chrome.Main"); time.sleep(20); shot("fooby-chrome")
+sh("input keyevent 120"); time.sleep(2.5); shot("screenshot-vorschau")
+if tap("(?i)share( screenshot)?|teilen", 3): choose("Screenshot teilen", r"geteilt")
+else: report("Screenshot teilen", False, texts())
+print(cached())
+
+# Chrome: Menü, Teilen
+clear(); sh(f"am start -a android.intent.action.VIEW -d {REZEPT} -n com.android.chrome/com.google.android.apps.chrome.Main"); time.sleep(12)
+tap("(?i)(customize and control google chrome|more options).*", 3); shot("chrome-menu")
+if tap("(?i)share.*", 3):
+    time.sleep(2); shot("chrome-teilen")
+    if not any(n.get("text") == "Casserole" for n in nodes()): tap("(?i)more|mehr", 3, last=True)
+    choose("Chrome auf fooby.ch", r"teilen=.*fooby")
+else: report("Chrome auf fooby.ch", False, texts())
+
+def browser(name, pkg, apk):
+    if not os.path.exists(apk): return report(name, False, "APK nicht geladen")
+    print(adb("install", "-r", apk, t=300)[-80:]); clear(); sh(f"am start -a android.intent.action.VIEW -d {REZEPT} -p {pkg}"); time.sleep(30); shot(name + "-1")
+    for _ in range(6):
+        if not tap("(?i)not now|skip|continue|no thanks|maybe later|accept & continue|later|dismiss|got it|close", 1): break
+    sh(f"am start -a android.intent.action.VIEW -d {REZEPT} -p {pkg}"); time.sleep(20); shot(name + "-2")
+    tap("(?i)(menu|more options|customize and control.*|more)", 4); shot(name + "-3")
+    if tap("(?i)share.*", 4):
+        time.sleep(2); shot(name + "-4")
+        if not any(n.get("text") == "Casserole" for n in nodes()): tap("(?i)more|mehr", 2, last=True)
+        choose(name, r"teilen=.*fooby")
+    else: report(name, False, texts())
+browser("Firefox", "org.mozilla.firefox", "firefox.apk")
+
+# Galerie: Google Fotos, wenn vorhanden, dazu direkt das Android-Menü
+clear(); adb("push", "app/src/main/res/mipmap-xxxhdpi/ic_launcher.png", "/sdcard/Pictures/rezept.png")
+sh("content call --uri content://media --method scan_volume --arg external_primary"); time.sleep(5)
+ids = re.findall(r"_id=(\d+)", sh("content query --uri content://media/external/images/media --projection _id")); uri = f"content://media/external/images/media/{ids[-1]}"
+photos = "com.google.android.apps.photos"
+if photos in sh("pm list packages"):
+    sh(f"am start -a android.intent.action.VIEW -d {uri} -t image/png --grant-read-uri-permission -p {photos}"); time.sleep(15); shot("fotos-1")
+    for _ in range(4):
+        if not tap("(?i)not now|skip|use without an account|allow all|allow|got it|continue|don.t allow", 1): break
+    shot("fotos-2")
+    if tap("(?i)share.*", 4): choose("Google Fotos", r"geteilt")
+    else: report("Google Fotos", False, texts())
+implicit("Bild über das Android-Menü", f"--eu android.intent.extra.STREAM {uri} --grant-read-uri-permission", "image/png", r"geteilt"); print(cached())
+
+# Zweites Teilen, während Casserole noch offen ist
+sh(f"am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'https://fooby.ch/zwei' -n {P}/.MainActivity"); good, u = wait_for("zwei"); shot("nochmals"); report("Nochmals teilen bei offener App", good, u)
+print("\n".join([l for l in adb("logcat", "-d").splitlines() if re.search("TWALauncher|FATAL|AndroidRuntime", l)][-25:]))
+print("ERGEBNIS", sum(g for _, g in results), "von", len(results), [n for n, g in results if not g])

@@ -34,6 +34,17 @@ jobs:
         with:
           name: paket
           path: android/paket
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Echte Rezeptseiten auslesen
+        run: node seiten.mjs
+        continue-on-error: true
+      - name: Firefox zum Testen holen
+        continue-on-error: true
+        run: |
+          V=$(curl -s https://product-details.mozilla.org/1.0/mobile_versions.json | jq -r .version)
+          curl -sfL -o firefox.apk "https://archive.mozilla.org/pub/fenix/releases/$V/android/fenix-$V-android-x86_64/fenix-$V.multi.android-x86_64.apk"
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -43,7 +54,7 @@ jobs:
           profile: pixel_6
           working-directory: android
           disable-animations: true
-          script: bash pruefen.sh
+          script: python3 pruefen.py
       - uses: actions/upload-artifact@v6
         if: always()
         with:
