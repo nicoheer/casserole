@@ -70,8 +70,12 @@ print("Apps", sh("pm list packages | grep -E 'photos|documentsui|gallery|chrome|
 for a, t in (("SEND", "text/plain"), ("SEND", "image/png"), ("SEND", "image/jpeg"), ("SEND_MULTIPLE", "image/*")):
     report(f"Angemeldet für {a} {t}", P in sh(f"cmd package query-activities --brief -a android.intent.action.{a} -t '{t}'"))
 
-print(sh(f"am start -W -n {P}/.MainActivity")); time.sleep(40); shot("1-start"); print("Fenster", focus(), texts()[:15])
-good, u = wait_for(r"/casserole/", 40); report("App startet und zeigt Casserole", good, u or f"{why} {focus()} {texts()[:12]}"); print(cached())
+def log(n=70):
+    lines = [l for l in adb("logcat", "-d", "-v", "brief").splitlines() if re.search(r"nicoheer|FATAL|Caused by|Exception|CustomTab|TWALaunch|TrustedWeb|ActivityTaskManager: (START|Displayed)|cr_(Chrome|Launch|Twa|Verif|Origin|First)", l) and "uiautomator" not in l]
+    print("PROTOKOLL\n" + "\n".join("L " + l[:230] for l in lines[:n]), flush=True)
+adb("logcat", "-c"); print(sh(f"am start -W -n {P}/.MainActivity")); time.sleep(20); log(); time.sleep(20); shot("1-start"); print("Fenster", focus(), texts()[:15])
+good, u = wait_for(r"/casserole/", 40); report("App startet und zeigt Casserole", good, u or f"{why} {focus()} {texts()[:12]}"); if not good: raise SystemExit("App startet nicht")
+print(cached())
 print("Anschlüsse", sh("cat /proc/net/unix | grep -i devtools"))
 
 # Instagram, Fooby-App und andere geben Text mit Link weiter. Das Menü ist das von Android.
@@ -126,5 +130,5 @@ implicit("Bild über das Android-Menü", f"--eu android.intent.extra.STREAM {uri
 
 # Zweites Teilen, während Casserole noch offen ist
 sh(f"am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'https://fooby.ch/zwei' -n {P}/.MainActivity"); good, u = wait_for("zwei"); shot("nochmals"); report("Nochmals teilen bei offener App", good, u)
-print("\n".join([l for l in adb("logcat", "-d").splitlines() if re.search("TWALauncher|FATAL|AndroidRuntime", l)][-25:]))
+print("\n".join([l for l in adb("logcat", "-d").splitlines() if re.search("TWALauncher|FATAL", l)][-25:]))
 print("ERGEBNIS", sum(g for _, g in results), "von", len(results), [n for n, g in results if not g])
