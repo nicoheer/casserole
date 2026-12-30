@@ -51,6 +51,7 @@ function toFields(d: ImportDraft, source_type: "photo" | "link"): RecipeFields {
     title: d.title,
     description: d.description,
     categories: d.categories,
+    seasons: null,
     servings: d.servings,
     servings_unit: d.servingsUnit,
     prep_minutes: d.prepMinutes,

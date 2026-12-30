@@ -9,7 +9,7 @@ import { Empty, ErrorNote, Sheet, toast, useAction } from "../components/ui.tsx"
 import { categoryColor, categoryLabel } from "../lib/categories.ts";
 import { agoText, minutesText, starsText } from "../lib/format.ts";
 import { amountText } from "../lib/ingredients.ts";
-import { seasonInfo, seasonLabel } from "../lib/seasons.ts";
+import { seasonInfo, seasonsText } from "../lib/seasons.ts";
 import { useRatings, useStore } from "../lib/store.tsx";
 import type { Recipe } from "../lib/types.ts";
 
@@ -133,9 +133,8 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
           {r.prep_minutes !== null && r.prep_minutes !== r.total_minutes && <span>davon {minutesText(r.prep_minutes)} Arbeit</span>}
         </p>
         <p className="season">
-          {season.seasons.length
-            ? <>Saison: <b>{season.seasons.map(seasonLabel).join(", ")}</b>{season.because.length > 0 && <span className="muted"> wegen {season.because.slice(0, 4).join(", ")}</span>}</>
-            : <>Passt das ganze Jahr</>}
+          Saison: <b>{seasonsText(season.seasons)}</b>
+          {season.because.length > 0 && <span className="muted"> wegen {season.because.slice(0, 4).join(", ")}</span>}
         </p>
         <div className="rating">
           <StarInput value={rating?.mine ?? null} onChange={doRate} />

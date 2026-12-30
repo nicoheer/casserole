@@ -26,7 +26,7 @@ Ein Rezept gehört genau einer Person. Andere sehen es über ein gemeinsames Koc
 
 ### Saison
 
-Casserole leitet die Jahreszeiten aus den Zutaten ab (`src/lib/seasons.ts`), nach dem Schweizer Saisonkalender. Verarbeitetes wie Tomatenpüree, Dosen oder Tiefgekühltes zählt nicht. Ein Rezept ohne Saisonzutaten passt das ganze Jahr.
+Casserole leitet die Jahreszeiten aus den Zutaten ab (`src/lib/seasons.ts`), nach dem Schweizer Saisonkalender. Verarbeitetes wie Tomatenpüree, Dosen oder Tiefgekühltes zählt nicht. Ein Rezept ohne Saisonzutaten passt immer. Im Formular lässt sich die Saison von Hand setzen.
 
 ## Einrichten
 

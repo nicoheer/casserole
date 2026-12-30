@@ -85,7 +85,8 @@ export function RecipeBrowser({ recipes, empty }: { recipes: Recipe[]; empty: Re
       {inSeason.length > 0 && <RecipeGrid recipes={inSeason} />}
       {always.length > 0 && (
         <section className="always">
-          <h2>{inSeason.length ? "Passt das ganze Jahr" : `Nichts Typisches für ${seasonLabel(season as Season)}, aber das passt das ganze Jahr`}</h2>
+          {!inSeason.length && <p className="muted">Nichts Typisches für {seasonLabel(season as Season)}.</p>}
+          <h2>Immer</h2>
           <RecipeGrid recipes={always} />
         </section>
       )}

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseIngredients } from "../src/lib/ingredients.ts";
-import { currentSeason, recipeSeasons } from "../src/lib/seasons.ts";
+import { currentSeason, recipeSeasons, seasonInfo, seasonsText } from "../src/lib/seasons.ts";
 
 const s = (ingredients: string, title = "Rezept") =>
   recipeSeasons({ title, ingredients: parseIngredients(ingredients) }).seasons.map((x) => x[0]).join("");
@@ -47,4 +47,12 @@ test("Mehrere Zutaten: gemeinsame Saison, sonst die Mehrheit, sonst der Titel", 
 test("Heutige Jahreszeit", () => {
   const at = (m: number) => currentSeason(new Date(2026, m - 1, 15));
   assert.deepEqual([12, 1, 2, 3, 5, 6, 8, 9, 11].map(at), ["winter", "winter", "winter", "fruehling", "fruehling", "sommer", "sommer", "herbst", "herbst"]);
+});
+
+test("Von Hand gewählte Saison geht vor", () => {
+  const r = (seasons: unknown) => ({ title: "Kürbissuppe", ingredients: parseIngredients("1 kg Kürbis"), seasons }) as never;
+  assert.equal(seasonsText(seasonInfo(r(null)).seasons), "Herbst, Winter");
+  assert.equal(seasonsText(seasonInfo(r(undefined)).seasons), "Herbst, Winter");
+  assert.equal(seasonsText(seasonInfo(r(["winter", "fruehling"])).seasons), "Frühling, Winter");
+  assert.equal(seasonsText(seasonInfo(r([])).seasons), "Immer");
 });

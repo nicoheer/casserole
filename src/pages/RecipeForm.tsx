@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "react-router";
 import { IconClose, IconImages } from "../components/Icons.tsx";
 import { CameraButton } from "../components/PhotoPicker.tsx";
@@ -9,6 +9,7 @@ import { minutesText, parseMinutes } from "../lib/format.ts";
 import { useObjectUrl } from "../lib/images.ts";
 import { getHandover, importError, setHandover } from "../lib/importer.ts";
 import { ingredientsToText, parseIngredients, parseNumber } from "../lib/ingredients.ts";
+import { recipeSeasons, SEASONS, seasonsText } from "../lib/seasons.ts";
 import { ConflictError, useStore } from "../lib/store.tsx";
 import { errorText } from "../lib/supabase.ts";
 import type { Recipe, RecipeFields } from "../lib/types.ts";
@@ -35,7 +36,7 @@ const Field = ({ id, label, hint, children }: { id: string; label: string; hint?
 );
 
 const BLANK: RecipeFields = {
-  title: "", description: null, categories: [], servings: 4, servings_unit: "Personen", prep_minutes: null, total_minutes: null,
+  title: "", description: null, categories: [], seasons: null, servings: 4, servings_unit: "Personen", prep_minutes: null, total_minutes: null,
   ingredients: [], steps: [], notes: null, source_type: "manual", source_url: null, source_name: null,
 };
 
@@ -67,6 +68,7 @@ function Form({ initial, initialImage = null, existing, onReload }: {
   const [title, setTitle] = useState(initial.title);
   const [description, setDescription] = useState(initial.description ?? "");
   const [categories, setCategories] = useState(initial.categories);
+  const [seasons, setSeasons] = useState(initial.seasons ?? null);
   const [servings, setServings] = useState(initial.servings ? String(initial.servings) : "");
   const [unit, setUnit] = useState(initial.servings_unit ?? "Personen");
   const [prep, setPrep] = useState(initial.prep_minutes ? minutesText(initial.prep_minutes) : "");
@@ -86,8 +88,10 @@ function Form({ initial, initialImage = null, existing, onReload }: {
   const preview = useObjectUrl(image);
   const imported = !existing && initial.source_type !== "manual";
 
+  const auto = useMemo(() => recipeSeasons({ title, ingredients: parseIngredients(ingredients) }), [title, ingredients]);
+
   // Ungespeichertes nicht versehentlich verlieren
-  const snapshot = JSON.stringify([title, description, categories, servings, unit, prep, total, ingredients, steps, notes, sourceName, sourceUrl, dropImage, books]);
+  const snapshot = JSON.stringify([title, description, categories, seasons, servings, unit, prep, total, ingredients, steps, notes, sourceName, sourceUrl, dropImage, books]);
   const first = useRef(snapshot);
   const saved = useRef(false);
   const dirty = imported || snapshot !== first.current || image !== initialImage;
@@ -111,7 +115,7 @@ function Form({ initial, initialImage = null, existing, onReload }: {
     if (sourceUrl.trim() && !/^https?:\/\/\S+$/i.test(sourceUrl.trim())) return setError("Der Link zur Quelle muss mit https:// beginnen.");
     const t = (s: string) => s.trim() || null;
     const fields: RecipeFields = {
-      title: title.trim(), description: t(description), categories,
+      title: title.trim(), description: t(description), categories, seasons,
       servings: count, servings_unit: count ? t(unit) : null, prep_minutes: prepMin, total_minutes: totalMin,
       ingredients: parseIngredients(ingredients),
       steps: steps.split("\n").map((s) => s.trim().replace(/^\d{1,2}[.)]\s+/, "")).filter(Boolean),
@@ -183,6 +187,22 @@ function Form({ initial, initialImage = null, existing, onReload }: {
                 onClick={() => setCategories((l) => (l.includes(c.id) ? l.filter((x) => x !== c.id) : [...l, c.id]))}>{c.label}</button>
             ))}
           </div>
+        </fieldset>
+
+        <fieldset className="form-field">
+          <legend>Saison</legend>
+          <div className="chips wrap">
+            <button type="button" className="chip" aria-pressed={seasons === null} onClick={() => setSeasons(null)}>Automatisch</button>
+            {SEASONS.map((s) => (
+              <button type="button" key={s.id} className="chip" aria-pressed={!!seasons?.includes(s.id)} style={{ "--c": s.color } as React.CSSProperties}
+                onClick={() => setSeasons((l) => {
+                  const next = l?.includes(s.id) ? l.filter((x) => x !== s.id) : [...(l ?? []), s.id];
+                  return next.length ? next : null; // nichts mehr gewählt: wieder automatisch
+                })}>{s.label}</button>
+            ))}
+            <button type="button" className="chip" aria-pressed={seasons?.length === 0} onClick={() => setSeasons([])}>Immer</button>
+          </div>
+          {seasons === null && <p className="small muted">Aus den Zutaten: {seasonsText(auto.seasons)}</p>}
         </fieldset>
 
         <div className="form-row">

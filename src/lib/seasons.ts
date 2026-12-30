@@ -52,7 +52,7 @@ function seasonsOf(name: string, unit: string | null): Season[] | null {
 }
 
 export type SeasonInfo = {
-  /** Leer heisst: passt das ganze Jahr */
+  /** Leer heisst: immer */
   seasons: Season[];
   /** Zutaten, die den Ausschlag geben */
   because: string[];
@@ -84,10 +84,12 @@ export function recipeSeasons(r: { title: string; ingredients: Ingredient[] }): 
 const cache = new WeakMap<Recipe, SeasonInfo>();
 export function seasonInfo(r: Recipe): SeasonInfo {
   let info = cache.get(r);
-  if (!info) cache.set(r, info = recipeSeasons(r));
+  // Von Hand Gewähltes geht vor. Im gespeicherten Stand auf dem Gerät kann das Feld noch fehlen.
+  if (!info) cache.set(r, info = r.seasons ? { seasons: SEASONS.map((s) => s.id).filter((s) => r.seasons!.includes(s)), because: [] } : recipeSeasons(r));
   return info;
 }
 
 /** Meteorologische Jahreszeit: Frühling beginnt am 1. März */
 export const currentSeason = (d = new Date()): Season => ([W, F, S, H] as const)[Math.floor(((d.getMonth() + 1) % 12) / 3)];
+export const seasonsText = (list: Season[]) => list.map(seasonLabel).join(", ") || "Immer";
 export const seasonLabel = (id: Season) => SEASONS.find((s) => s.id === id)!.label;

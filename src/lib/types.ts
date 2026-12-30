@@ -1,3 +1,5 @@
+import type { Season } from "./seasons.ts";
+
 export type Ingredient =
   | { group: string }
   | { amount: number | null; amountMax?: number | null; unit: string | null; name: string };
@@ -8,6 +10,8 @@ export type Recipe = {
   title: string;
   description: string | null;
   categories: string[];
+  /** null: aus den Zutaten abgeleitet, leere Liste: immer */
+  seasons: Season[] | null;
   servings: number | null;
   servings_unit: string | null;
   prep_minutes: number | null;
