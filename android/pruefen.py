@@ -28,12 +28,15 @@ def tap(pattern, tries=6, last=False):
     return False
 def texts(): return sorted({t for n in nodes() for t in (n.get("text"), n.get("content-desc")) if t})[:60]
 def focus(): return re.sub(r".*u0 ", "", sh("dumpsys window | grep mCurrentFocus | tail -1"))
+why = ""
 def page():
+    global why
     sock = re.findall(r"@(\S*devtools_remote\S*)", sh("cat /proc/net/unix"))
-    if not sock: return None
+    if not sock: why = "kein Anschluss"; return None
     adb("forward", "tcp:9222", f"localabstract:{'chrome_devtools_remote' if 'chrome_devtools_remote' in sock else sock[0]}")
     try: tabs = json.load(urllib.request.urlopen("http://localhost:9222/json", timeout=8))
-    except Exception: return None
+    except Exception as e: why = f"{sock} {e!r}"; return None
+    why = str([t["url"] for t in tabs])[:300]
     return [t["url"] for t in tabs if t["type"] == "page" and "/casserole/" in t["url"]]
 def cached():
     r = subprocess.run(["node", "devtools.mjs"], capture_output=True, text=True, timeout=40); return (r.stdout + r.stderr).strip()[-400:]
@@ -41,7 +44,8 @@ def report(name, good, extra=""):
     results.append((name, good)); print(("ok   " if good else "FEHLT ") + name, extra, flush=True)
 def wait_for(rx, secs=30):
     u = None
-    for _ in range(secs // 2):
+    for i in range(secs // 2):
+        if i % 4 == 1: tap("(?i)no thanks|wait|not now", 1) # Hinweise von Chrome und Android wegtippen
         u = page()
         if u and any(re.search(rx, x) for x in u): return True, u
         time.sleep(2)
@@ -52,21 +56,23 @@ def choose(name, rx):
     if not tap("Casserole", 3):
         sh("input swipe 540 1900 540 700 300"); time.sleep(1.5); shot(name + "-menue2")
         if not tap("Casserole", 3): return report(name, False, f"nicht im Menü: {focus()} {texts()}")
-    good, u = wait_for(rx); shot(name + "-da"); report(name, good, u)
+    good, u = wait_for(rx); shot(name + "-da"); report(name, good, u if good else f"{u} {why} {focus()} {texts()[:12]}")
 def home(): sh("input keyevent 3"); time.sleep(1)
 def clear(): sh(f"am force-stop {P}"); sh("am force-stop com.android.chrome"); home()
 
 adb("root"); time.sleep(3); adb("wait-for-device")
 print(adb("install", "-r", "app/build/outputs/apk/probe/app-probe.apk"))
 sh("echo 'chrome --disable-fre --no-first-run --no-default-browser-check --remote-allow-origins=* --disable-digital-asset-link-verification-for-url=https://nicoheer.github.io' > /data/local/tmp/chrome-command-line")
-sh("am set-debug-app --persistent com.android.chrome")
+sh("am set-debug-app --persistent com.android.chrome"); sh("settings put global hide_error_dialogs 1"); sh("settings put global development_settings_enabled 1"); sh("settings put global adb_enabled 1"); sh("pm grant com.android.chrome android.permission.POST_NOTIFICATIONS"); time.sleep(20)
+print("Flags", sh("ls -lZ /data/local/tmp/chrome-command-line; cat /data/local/tmp/chrome-command-line; whoami"))
 print("Chrome", sh("dumpsys package com.android.chrome | grep versionName | head -1"))
 print("Apps", sh("pm list packages | grep -E 'photos|documentsui|gallery|chrome|browser|gm$|messaging'"))
 for a, t in (("SEND", "text/plain"), ("SEND", "image/png"), ("SEND", "image/jpeg"), ("SEND_MULTIPLE", "image/*")):
     report(f"Angemeldet für {a} {t}", P in sh(f"cmd package query-activities --brief -a android.intent.action.{a} -t '{t}'"))
 
 print(sh(f"am start -W -n {P}/.MainActivity")); time.sleep(40); shot("1-start"); print("Fenster", focus(), texts()[:15])
-good, u = wait_for(r"/casserole/", 20); report("App startet und zeigt Casserole", good, u); print(cached())
+good, u = wait_for(r"/casserole/", 40); report("App startet und zeigt Casserole", good, u or f"{why} {focus()} {texts()[:12]}"); print(cached())
+print("Anschlüsse", sh("cat /proc/net/unix | grep -i devtools"))
 
 # Instagram, Fooby-App und andere geben Text mit Link weiter. Das Menü ist das von Android.
 def implicit(name, extras, mime, rx):
@@ -82,7 +88,7 @@ else: report("Screenshot teilen", False, texts())
 print(cached())
 
 # Chrome: Menü, Teilen
-clear(); sh(f"am start -a android.intent.action.VIEW -d {REZEPT} -n com.android.chrome/com.google.android.apps.chrome.Main"); time.sleep(12)
+clear(); sh(f"am start -a android.intent.action.VIEW -d {REZEPT} -n com.android.chrome/com.google.android.apps.chrome.Main"); time.sleep(12); tap("(?i)no thanks", 2)
 tap("(?i)(customize and control google chrome|more options).*", 3); shot("chrome-menu")
 if tap("(?i)share.*", 3):
     time.sleep(2); shot("chrome-teilen")
@@ -94,14 +100,14 @@ def browser(name, pkg, apk):
     if not os.path.exists(apk): return report(name, False, "APK nicht geladen")
     print(adb("install", "-r", apk, t=300)[-80:]); clear(); sh(f"am start -a android.intent.action.VIEW -d {REZEPT} -p {pkg}"); time.sleep(30); shot(name + "-1")
     for _ in range(6):
-        if not tap("(?i)not now|skip|continue|no thanks|maybe later|accept & continue|later|dismiss|got it|close", 1): break
+        if not tap("(?i)not now|skip|no thanks|maybe later|accept & continue|continue|agree and continue|later|dismiss|got it|close", 1): break
     sh(f"am start -a android.intent.action.VIEW -d {REZEPT} -p {pkg}"); time.sleep(20); shot(name + "-2")
     tap("(?i)(menu|more options|customize and control.*|more)", 4); shot(name + "-3")
     if tap("(?i)share.*", 4):
         time.sleep(2); shot(name + "-4")
         if not any(n.get("text") == "Casserole" for n in nodes()): tap("(?i)more|mehr", 2, last=True)
         choose(name, r"teilen=.*fooby")
-    else: report(name, False, texts())
+    else: report(name, False, f"{focus()} {texts()}")
 browser("Firefox", "org.mozilla.firefox", "firefox.apk")
 
 # Galerie: Google Fotos, wenn vorhanden, dazu direkt das Android-Menü
