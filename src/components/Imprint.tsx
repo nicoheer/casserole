@@ -33,17 +33,26 @@ export function Imprint({ onClose }: { onClose: () => void }) {
       onClose();
     }}>
       <div className="imprint-inner">
-        <button type="button" className="icon-btn" onClick={onClose} aria-label="Schliessen"><IconClose /></button>
-        <h2>Impressum</h2>
-        <p className="imprint-name"><Logo size={56} /> Casserole</p>
-        <p>Eine private Web-App für Rezepte, Wochenplan und Einkaufsliste.</p>
-        <h3>Verantwortlich und Kontakt</h3>
-        <p>Nico Heer<br /><a href="mailto:nico.heer@gmx.ch">nico.heer@gmx.ch</a></p>
-        <h3>Deine Daten</h3>
-        <p>Konto, Rezepte und Fotos liegen bei Supabase in Zürich. Sehen können sie nur du und die Personen, mit denen du teilst.</p>
-        <p>Lässt du ein Rezept einlesen, gehen das Foto oder der Text zum Erkennen an Google Gemini.</p>
-        <h3>Technik</h3>
-        <p>Die App läuft über GitHub Pages, der <a href="https://github.com/nicoheer/casserole" target="_blank" rel="noopener noreferrer">Quellcode</a> ist öffentlich. Schriften: Gabarito, Atkinson Hyperlegible Next und Caveat, SIL Open Font License.</p>
+        <header>
+          <h2>Impressum</h2>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Schliessen"><IconClose /></button>
+        </header>
+        <section>
+          <p className="imprint-name"><Logo size={52} /> Casserole</p>
+          <p>Eine private Web-App für Rezepte, Wochenplan und Einkaufsliste.</p>
+        </section>
+        <section>
+          <h3>Verantwortlich und Kontakt</h3>
+          <p>Nico Heer<br /><a href="mailto:nico.heer@gmx.ch">nico.heer@gmx.ch</a></p>
+        </section>
+        <section>
+          <h3>Deine Daten</h3>
+          <p>Konto, Rezepte und Fotos liegen bei Supabase in Zürich. Sehen können sie nur du und die Personen, mit denen du teilst. Lässt du ein Rezept einlesen, gehen Foto oder Text an Google Gemini.</p>
+        </section>
+        <section>
+          <h3>Technik</h3>
+          <p>Gehostet auf GitHub Pages, <a href="https://github.com/nicoheer/casserole" target="_blank" rel="noopener noreferrer">Quellcode</a> öffentlich. Schriften: Gabarito, Atkinson Hyperlegible Next und Caveat, SIL Open Font License.</p>
+        </section>
       </div>
     </dialog>
   );
