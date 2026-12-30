@@ -16,10 +16,12 @@ const LEFT = 51, RIGHT = 51, TOP = 54, BOTTOM = H - 62;
 const WIDE = W - LEFT - RIGHT;
 const SIDE = 178, GAP = 26, MAIN = WIDE - SIDE - GAP;
 const AMOUNT = 58;
-const INK = "#2a1916", MUTED = "#6d5c59", LINE = "#e5dcda", RED = "#b3141d", RED_DARK = "#8c0d15", BUTTER = "#f0b008";
+const INK = "#2a1916", MUTED = "#6d5c59", LINE = "#e5dcda", RED = "#b3141d", BUTTER = "#f0b008";
 /** Foto quer über die Seite */
 export const PHOTO_RATIO = 493 / 250;
 const PHOTO_H = WIDE / PHOTO_RATIO;
+
+const darker = (hex: string) => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.77).toString(16).padStart(2, "0")).join("")}`;
 
 type Face = "text" | "bold" | "title";
 
@@ -55,8 +57,10 @@ function makeClean(doc: jsPDF) {
       .join("").replace(/ {2,}/g, " ").trim();
 }
 
-export async function cookbookPdf({ title, recipes, photo, onProgress }: {
+export async function cookbookPdf({ title, recipes, color = RED, photo, onProgress }: {
   title: string;
+  /** Farbe der Casserole auf der Titelseite */
+  color?: string;
   recipes: Recipe[];
   photo: ((r: Recipe) => Promise<Uint8Array | null>) | null;
   onProgress: (done: number) => void;
@@ -76,16 +80,16 @@ export async function cookbookPdf({ title, recipes, photo, onProgress }: {
   // ---------------------------------------------------------------- Titelseite
   const cover = () => {
     const x = W / 2, y = H - 175, r = 318;
-    doc.setDrawColor(RED);
+    doc.setDrawColor(color);
     doc.setLineWidth(52);
     doc.ellipse(x - r + 6, y, 66, 118, "S");
     doc.ellipse(x + r - 6, y, 66, 118, "S");
-    doc.setFillColor(RED);
+    doc.setFillColor(color);
     doc.circle(x, y, r, "F");
-    doc.setDrawColor(RED_DARK);
+    doc.setDrawColor(darker(color));
     doc.setLineWidth(20);
     doc.circle(x, y, r * 0.79, "S");
-    doc.setFillColor(BUTTER);
+    doc.setFillColor(color === "#e39a0b" ? "#ffffff" : BUTTER); // Gold auf Gelb sähe man nicht
     doc.circle(x, y, r * 0.229, "F");
     // Glanzlicht wie im Logo: ein Achtelkreis links oben
     const a = r * 0.583, k = 0.2652 * a, p = (deg: number, d = 0) => {

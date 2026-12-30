@@ -6,7 +6,7 @@ import { ErrorNote, Sheet } from "./ui.tsx";
 const fileName = (title: string) =>
   `${title.replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/[^\p{L}\p{N} _-]/gu, "").trim() || "Kochbuch"}.pdf`;
 
-export function PdfSheet({ recipes, name, onClose }: { recipes: Recipe[]; name: string; onClose: () => void }) {
+export function PdfSheet({ recipes, name, color, onClose }: { recipes: Recipe[]; name: string; color?: string; onClose: () => void }) {
   const [title, setTitle] = useState(name);
   const [photos, setPhotos] = useState(true);
   const [done, setDone] = useState<number | null>(null);
@@ -31,6 +31,7 @@ export function PdfSheet({ recipes, name, onClose }: { recipes: Recipe[]; name: 
       const { blob, pages } = await cookbookPdf({
         title: title.trim() || name,
         recipes,
+        color,
         photo: photos ? async (r) => {
           const jpeg = await printPhoto(r.image_path!, PHOTO_RATIO);
           if (!jpeg) missing++;

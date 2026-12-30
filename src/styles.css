@@ -462,7 +462,13 @@ html:has(.swipe-page) { overscroll-behavior: none; }
 .books { display: grid; gap: 0.25rem; }
 .book { display: flex; align-items: center; gap: 1.1rem; padding: 0.9rem 0; text-decoration: none; }
 .books > li + li { border-top: 1px solid var(--line); }
-.book-cover { flex: none; width: 7.5rem; }
+.cover { --spine: color-mix(in oklab, var(--book), black 24%); flex: none; display: grid; align-content: center; width: 5.75rem; aspect-ratio: 4 / 5; padding: 0.55rem 0.55rem 0.55rem 1.15rem; border-radius: 0.2rem 0.5rem 0.5rem 0.2rem; background: linear-gradient(to right, var(--spine) 0.6rem, var(--book) 0.6rem); }
+.cover .photo { aspect-ratio: 1; border-radius: 0.25rem; }
+.cover svg { width: 100%; fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; }
+.cover-ring { stroke-width: 3; }
+.cover-knob { fill: #fff; stroke: none; }
+.book-head { display: flex; align-items: center; gap: 1.25rem; margin-bottom: 0.4rem; }
+.book-head .lead { margin-top: 0.35rem; }
 .book-text { min-width: 0; }
 .book .grid-title { font-size: 1.25rem; }
 .book:hover .grid-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }

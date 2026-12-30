@@ -10,7 +10,7 @@ import { useObjectUrl } from "../lib/images.ts";
 import { getHandover, importError, setHandover } from "../lib/importer.ts";
 import { ingredientsToText, parseIngredients, parseNumber } from "../lib/ingredients.ts";
 import { recipeSeasons, SEASONS, seasonsText } from "../lib/seasons.ts";
-import { ConflictError, useStore } from "../lib/store.tsx";
+import { ConflictError, useBookColor, useStore } from "../lib/store.tsx";
 import { errorText } from "../lib/supabase.ts";
 import type { Recipe, RecipeFields } from "../lib/types.ts";
 
@@ -64,6 +64,7 @@ function Form({ initial, initialImage = null, existing, onReload }: {
   initial: RecipeFields; initialImage?: Blob | null; existing?: Recipe; onReload?: () => void;
 }) {
   const { saveRecipe, cookbooks, people, recipes } = useStore();
+  const bookColor = useBookColor();
   const navigate = useNavigate();
   const [title, setTitle] = useState(initial.title);
   const [description, setDescription] = useState(initial.description ?? "");
@@ -236,7 +237,7 @@ function Form({ initial, initialImage = null, existing, onReload }: {
             <legend>In Kochbuch legen</legend>
             <div className="chips wrap">
               {cookbooks.map((c) => (
-                <button type="button" key={c.id} className="chip" aria-pressed={books.includes(c.id)}
+                <button type="button" key={c.id} className="chip" style={{ "--c": bookColor(c.id) } as React.CSSProperties} aria-pressed={books.includes(c.id)}
                   onClick={() => setBooks((l) => (l.includes(c.id) ? l.filter((x) => x !== c.id) : [...l, c.id]))}>{c.name}</button>
               ))}
             </div>

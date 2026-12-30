@@ -1,5 +1,6 @@
 import type { Session } from "@supabase/supabase-js";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { BOOK_COLORS, bookColors } from "./bookColors.ts";
 import { forgetImages, removeImages, uploadImage } from "./images.ts";
 import { forgetPlan, syncPlan, usePlanState } from "./plan.ts";
 import { supabase } from "./supabase.ts";
@@ -339,6 +340,12 @@ export function useRatings(): Map<string, { mine: number | null; average: number
     }
     return map;
   }, [ratings, me]);
+}
+
+export function useBookColor(): (id: string) => string {
+  const { cookbooks } = useStore();
+  const colors = useMemo(() => bookColors(cookbooks), [cookbooks]);
+  return (id) => colors.get(id) ?? BOOK_COLORS[0];
 }
 
 /** Am längsten nicht geöffnet zuerst. Nie geöffnete zählen ab dem Tag, an dem sie dazukamen. */

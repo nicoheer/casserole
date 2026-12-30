@@ -23,6 +23,7 @@ const MESSAGES: Record<string, string> = {
   gemini_key_rejected: "Google lehnt den Gemini-Schlüssel ab. Prüf GEMINI_API_KEY in Supabase.",
   gemini_busy: "Die Texterkennung von Google ist gerade überlastet. Casserole hat es mehrmals versucht. Probier es in ein paar Minuten nochmals.",
   gemini_failed: "Das Rezept liess sich nicht lesen. Versuch es nochmals, bei Fotos mit mehr Licht und ohne Schatten.",
+  gemini_too_close: "Google gibt diesen gedruckten Text nicht heraus. Versuch es nochmals oder fotografier nur die Zutaten und ergänz die Schritte von Hand.",
   image_unreadable: "Dieses Bild lässt sich nicht öffnen. Nimm ein JPG oder PNG.",
   instagram: "Instagram gibt den Text nicht an andere Apps weiter. Nimm Screenshots oder füg den Text des Beitrags ein.",
   bad_text: "Füg den ganzen Text des Beitrags ein, mit Zutaten und Zubereitung.",

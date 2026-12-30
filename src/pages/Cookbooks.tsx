@@ -1,11 +1,11 @@
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { BookCover } from "../components/BookCover.tsx";
 import { IconEdit, IconFile, IconPlus, IconShare, IconTrash } from "../components/Icons.tsx";
 import { PdfSheet } from "../components/PdfSheet.tsx";
-import { RecipeImage } from "../components/RecipeImage.tsx";
 import { ShareSheet } from "../components/ShareSheet.tsx";
 import { Empty, ErrorNote, Sheet, toast, useAction } from "../components/ui.tsx";
-import { useStore } from "../lib/store.tsx";
+import { useBookColor, useStore } from "../lib/store.tsx";
 import { supabase } from "../lib/supabase.ts";
 import type { Cookbook } from "../lib/types.ts";
 import { RecipeBrowser, ShoppingButton, usePicking } from "./Library.tsx";
@@ -40,11 +40,11 @@ function useBook(book: Cookbook) {
 
 function BookCard({ book }: { book: Cookbook }) {
   const { list, others } = useBook(book);
-  const cover = list.find((r) => r.image_path) ?? list[0];
+  const color = useBookColor()(book.id);
   return (
     <li>
       <Link to={`/kochbuch/${book.id}`} className="book">
-        <span className="book-cover"><RecipeImage categories={cover?.categories} path={cover?.image_path} /></span>
+        <BookCover color={color} recipe={list.find((r) => r.image_path)} />
         <span className="book-text">
           <span className="grid-title">{book.name}</span>
           <span className="grid-meta">
@@ -101,6 +101,7 @@ export function CookbookPage() {
 function Book({ book }: { book: Cookbook }) {
   const { me, people, refresh, recipes, setInCookbook, removeMember } = useStore();
   const { list, others } = useBook(book);
+  const color = useBookColor()(book.id);
   const [sheet, setSheet] = useState<"share" | "name" | "delete" | "leave" | "add" | "pdf" | null>(null);
   const navigate = useNavigate();
   const { busy, error, run } = useAction();
@@ -119,10 +120,15 @@ function Book({ book }: { book: Cookbook }) {
         {mine && <button className="icon-btn" onClick={() => setSheet("delete")} aria-label="Kochbuch löschen"><IconTrash /></button>}
       </div>
       <div className="page-head">
-        <h1>{book.name}</h1>
-        <p className="lead">
-          {others.length ? `Gemeinsam mit ${others.join(", ")}.` : "Nur du siehst dieses Kochbuch."}
-        </p>
+        <div className="book-head">
+          <BookCover color={color} recipe={list.find((r) => r.image_path)} />
+          <div>
+            <h1>{book.name}</h1>
+            <p className="lead">
+              {others.length ? `Gemeinsam mit ${others.join(", ")}.` : "Nur du siehst dieses Kochbuch."}
+            </p>
+          </div>
+        </div>
         <div className="actions">
           <button className="btn" onClick={() => setSheet("add")}><IconPlus size={18} /> Rezepte hineinlegen</button>
           {mine && <button className="btn" onClick={() => setSheet("share")}><IconShare size={18} /> Teilen</button>}
@@ -133,7 +139,7 @@ function Book({ book }: { book: Cookbook }) {
       </div></>}
       <RecipeBrowser recipes={list} empty={<Empty title="Noch leer"><p>Leg deine ersten Rezepte hinein.</p></Empty>} />
 
-      {sheet === "pdf" && <PdfSheet recipes={list} name={book.name} onClose={close} />}
+      {sheet === "pdf" && <PdfSheet recipes={list} name={book.name} color={color} onClose={close} />}
       {sheet === "share" && <ShareSheet target={{ kind: "cookbook", id: book.id, name: book.name }} onClose={close} />}
       {sheet === "name" && (
         <NameSheet title="Kochbuch umbenennen" action="Name speichern" initial={book.name} onClose={close} onSave={async (name) => {

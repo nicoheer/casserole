@@ -12,7 +12,7 @@ export const IconAgain = make(<><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5" /><path 
 export const IconUser = make(<><circle cx="12" cy="8" r="3.8" /><path d="M4.5 20c.8-3.8 3.8-5.5 7.500-5.500s6.700 1.700 7.500 5.500" /></>);
 export const IconSearch = make(<><circle cx="11" cy="11" r="6.500" /><path d="m16 16 4.500 4.500" /></>);
 export const IconBack = make(<path d="M19 12H5M11 6l-6 6 6 6" />);
-export const IconShare = make(<><path d="M12 15V4M8 7.500 12 3.500l4 4" /><path d="M6 11.500H5v9h14v-9h-1" /></>);
+export const IconShare = make(<><circle cx="18" cy="5" r="2.900" /><circle cx="6" cy="12" r="2.900" /><circle cx="18" cy="19" r="2.900" /><path d="m8.600 13.500 6.800 4M15.400 6.500l-6.800 4" /></>);
 export const IconEdit = make(<path d="M4 20h4L19 9l-4-4L4 16v4ZM13 7l4 4" />);
 export const IconTrash = make(<path d="M5 7h14M10 7V4.500h4V7M7 7l.8 13h8.400L17 7" />);
 export const IconClose = make(<path d="m6 6 12 12M18 6 6 18" />);
