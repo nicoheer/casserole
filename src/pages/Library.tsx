@@ -1,9 +1,7 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { IconAgain, IconCart, IconFile, IconSearch, IconShare } from "../components/Icons.tsx";
-import { PdfSheet } from "../components/PdfSheet.tsx";
+import { IconAgain, IconCart, IconSearch } from "../components/Icons.tsx";
 import { type Pick, RecipeGrid } from "../components/RecipeGrid.tsx";
-import { ShareSheet } from "../components/ShareSheet.tsx";
 import { Empty } from "../components/ui.tsx";
 import { CATEGORIES } from "../lib/categories.ts";
 import { matches } from "../lib/format.ts";
@@ -19,11 +17,11 @@ const text = (r: Recipe) =>
 export const usePicking = () => useSearchParams()[0].has("wahl");
 
 /** Führt zur Einkaufsliste. Ist sie noch leer, zuerst zur Auswahl der Rezepte. */
-export function ShoppingButton({ small }: { small?: boolean }) {
+export function ShoppingButton() {
   const { me } = useStore();
   const { empty } = useShopping(me);
   return (
-    <Link className={`btn${small ? " small-btn" : ""}`} to={empty ? { search: "?wahl=1" } : "/einkauf"}><IconCart size={18} /> Einkaufsliste</Link>
+    <Link className="btn" to={empty ? { search: "?wahl=1" } : "/einkauf"}><IconCart size={18} /> Einkaufsliste</Link>
   );
 }
 
@@ -147,24 +145,16 @@ export function RecipeBrowser({ recipes, empty }: { recipes: Recipe[]; empty: Re
 }
 
 export function Library() {
-  const { recipes, people, me } = useStore();
+  const { recipes } = useStore();
   const picking = usePicking();
-  const [sheet, setSheet] = useState<"share" | "pdf" | null>(null);
   return (
     <main className="page">
       {picking ? <h1 className="pick-title">Was kochst du?</h1> : <h1 className="visually-hidden">Alle Rezepte</h1>}
       {recipes.length > 0 && !picking && (
-        <>
-          <Link to="/vorschlaege" className="again-link">
-            <IconAgain size={22} />
-            <span>Zeig mir 10 Rezepte, die ich lange nicht geöffnet habe</span>
-          </Link>
-          <div className="quick">
-            <button className="btn small-btn" onClick={() => setSheet("share")}><IconShare size={18} /> Alle teilen</button>
-            <button className="btn small-btn" onClick={() => setSheet("pdf")}><IconFile size={18} /> Als PDF</button>
-            <ShoppingButton small />
-          </div>
-        </>
+        <Link to="/vorschlaege" className="again-link">
+          <IconAgain size={22} />
+          <span>Zeig mir 10 Rezepte, die ich lange nicht geöffnet habe</span>
+        </Link>
       )}
       <RecipeBrowser recipes={recipes} empty={
         <Empty title="Noch ist kein Topf auf dem Herd">
@@ -172,8 +162,6 @@ export function Library() {
           <Link className="btn primary" to="/neu">Erstes Rezept erfassen</Link>
         </Empty>
       } />
-      {sheet === "share" && <ShareSheet target={{ kind: "collection" }} onClose={() => setSheet(null)} />}
-      {sheet === "pdf" && <PdfSheet recipes={recipes} name={`Rezepte von ${people[me] ?? "mir"}`} onClose={() => setSheet(null)} />}
     </main>
   );
 }

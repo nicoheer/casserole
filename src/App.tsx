@@ -2,9 +2,12 @@ import type { Session } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { createHashRouter, Link, NavLink, Outlet, ScrollRestoration, useLocation, useRouteError } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { IconAgain, IconBook, IconPlus, IconPot, IconUser } from "./components/Icons.tsx";
-import { Logo } from "./components/Logo.tsx";
+import { IconAgain, IconBook, IconCart, IconFile, IconPot, IconShare, IconUser } from "./components/Icons.tsx";
+import { AddPot, Logo } from "./components/Logo.tsx";
+import { PdfSheet } from "./components/PdfSheet.tsx";
+import { ShareSheet } from "./components/ShareSheet.tsx";
 import { Empty, Toaster } from "./components/ui.tsx";
+import { useShopping } from "./lib/shoppingList.ts";
 import { clearDevice, StoreProvider, useStore } from "./lib/store.tsx";
 import { supabase } from "./lib/supabase.ts";
 import { Account } from "./pages/Account.tsx";
@@ -18,6 +21,26 @@ import { RecipePage } from "./pages/RecipePage.tsx";
 import { Shopping } from "./pages/Shopping.tsx";
 import { Suggestions } from "./pages/Suggestions.tsx";
 
+/** Oben fest, was alle Rezepte betrifft. Gleich gebaut wie die Navigation unten. */
+function Quick() {
+  const { recipes, people, me } = useStore();
+  const { empty } = useShopping(me);
+  const shopping = useLocation().pathname === "/einkauf";
+  const [sheet, setSheet] = useState<"share" | "pdf" | null>(null);
+  if (!recipes.length) return null;
+  return (
+    <>
+      <div className="quick" role="group" aria-label="Alle Rezepte">
+        <button type="button" onClick={() => setSheet("share")} title="Alle teilen"><IconShare /><span>Alle teilen</span></button>
+        <button type="button" onClick={() => setSheet("pdf")} title="Als PDF"><IconFile /><span>Als PDF</span></button>
+        <Link to={empty ? "/?wahl=1" : "/einkauf"} className={shopping ? "on" : ""} aria-current={shopping ? "page" : undefined} title="Einkaufsliste"><IconCart /><span>Einkaufsliste</span></Link>
+      </div>
+      {sheet === "share" && <ShareSheet target={{ kind: "collection" }} onClose={() => setSheet(null)} />}
+      {sheet === "pdf" && <PdfSheet recipes={recipes} name={`Rezepte von ${people[me] ?? "mir"}`} onClose={() => setSheet(null)} />}
+    </>
+  );
+}
+
 function Layout() {
   const { ready, offline } = useStore();
   const { pathname } = useLocation();
@@ -26,10 +49,11 @@ function Layout() {
     <div className={`app${cooking ? " cooking" : ""}`}>
       <header className="top">
         <Link to="/" className="brand"><Logo size={34} /><span>Casserole</span></Link>
+        <Quick />
         <nav className="nav" aria-label="Hauptmenü">
           <NavLink to="/" end><IconPot /><span>Rezepte</span></NavLink>
           <NavLink to="/kochbuecher"><IconBook /><span>Kochbücher</span></NavLink>
-          <NavLink to="/neu" className="nav-add"><IconPlus /><span>Erfassen</span></NavLink>
+          <NavLink to="/neu" className="nav-add"><AddPot /><span>Erfassen</span></NavLink>
           <NavLink to="/vorschlaege"><IconAgain /><span>Vorschläge</span></NavLink>
           <NavLink to="/konto"><IconUser /><span>Konto</span></NavLink>
         </nav>
