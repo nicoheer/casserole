@@ -4,14 +4,14 @@ import { useSyncExternalStore } from "react";
  * Kleiner Speicher auf dem Gerät, pro Person. Geht ohne Empfang und meldet Änderungen
  * an alle offenen Ansichten, auch in anderen Fenstern.
  */
-export function deviceStore<T>(key: string, empty: T, valid: (v: Partial<T>) => boolean) {
+export function deviceStore<T>(key: string, empty: T, valid: (v: Partial<T>) => boolean, upgrade: (v: T) => T = (v) => v) {
   type Saved = { userId: string; value: T };
   const listeners = new Set<() => void>();
   const tell = () => listeners.forEach((l) => l());
   const read = (): Saved | null => {
     try {
       const s = JSON.parse(localStorage.getItem(key) ?? "null");
-      return s?.userId && s.value && valid(s.value) ? s : null;
+      return s?.userId && s.value && valid(s.value) ? { ...s, value: upgrade(s.value) } : null;
     } catch {
       return null;
     }

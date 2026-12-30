@@ -1,13 +1,13 @@
 import { useMemo } from "react";
 import { deviceStore } from "./device.ts";
-import { addOps, applyOps, diffPlan, EMPTY_PLAN, type Pending, type PlanState, type ServerPlan } from "./planState.ts";
+import { addOps, applyOps, diffPlan, EMPTY_PLAN, type Pending, type PlanState, type ServerPlan, upgradeDays, upgradePlan } from "./planState.ts";
 import type { ShoppingState } from "./shoppingState.ts";
 import { supabase } from "./supabase.ts";
 
 // Wochenplan und Einkaufsliste liegen in der Datenbank und als Kopie auf dem Gerät. Jede Änderung gilt sofort,
 // wartet auf dem Gerät und geht zum Server, sobald es Empfang gibt. So lässt sich auch im Untergeschoss abhaken.
 type Saved = { server: ServerPlan; waiting: Pending[] };
-const store = deviceStore<Saved>("casserole.plan", { server: EMPTY_PLAN, waiting: [] }, (v) => !!v.server?.days && Array.isArray(v.waiting));
+const store = deviceStore<Saved>("casserole.plan", { server: EMPTY_PLAN, waiting: [] }, (v) => !!v.server?.days && Array.isArray(v.waiting), upgradePlan);
 
 // Bis Ende 2026 lagen beide nur auf dem Gerät
 const OLD_WEEK = "casserole.woche";
@@ -34,9 +34,9 @@ export function changePlan(userId: string, fn: (p: PlanState) => PlanState) {
   void syncPlan(userId);
 }
 
-type Raw = Omit<ServerPlan, "week"> & { week: ShoppingState["week"] | null };
-const clean = ({ id, owner, members, days, recipes, done, extra, week }: Raw): ServerPlan =>
-  ({ id, owner, members, days, recipes, done, extra, ...(week ? { week } : {}) });
+type Raw = Omit<ServerPlan, "week" | "days"> & { week: ShoppingState["week"] | null; menus?: ServerPlan["days"]; days?: Record<string, string> };
+const clean = ({ id, owner, members, days, menus, recipes, done, extra, week }: Raw): ServerPlan =>
+  ({ id, owner, members, days: menus ?? Object.fromEntries(Object.entries(days ?? {}).map(([day, recipe]) => [day, [recipe]])), recipes, done, extra, ...(week ? { week } : {}) });
 
 /** Übernimmt, was vor dem Abgleich nur auf diesem Gerät lag */
 function adopt(userId: string) {
@@ -49,14 +49,14 @@ function adopt(userId: string) {
       return null;
     }
   };
-  const week = read(OLD_WEEK) as { days?: PlanState["days"] } | null;
+  const week = read(OLD_WEEK) as { days?: Record<string, string> } | null;
   const list = read(OLD_LIST) as ShoppingState | null;
   if (!week?.days && !list?.recipes) return;
   store.change(userId, (s) => {
     const now = applyOps(s.server, s.waiting);
     const next: PlanState = {
       ...now,
-      days: { ...week?.days, ...now.days },
+      days: { ...upgradeDays(week?.days ?? {}), ...now.days },
       ...(list?.recipes ? {
         recipes: { ...list.recipes, ...now.recipes }, done: { ...list.done, ...now.done },
         extra: [...now.extra, ...(list.extra ?? []).filter((e) => !now.extra.some((x) => x.id === e.id))],

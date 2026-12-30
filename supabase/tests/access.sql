@@ -190,16 +190,40 @@ select pg_temp.check('Dino hat Cora entfernt, der Link ist weg', (select jsonb_a
 select pg_temp.act_as('cora');
 select pg_temp.check('Cora hat wieder einen eigenen Plan mit dem letzten Stand', (select p ->> 'id' <> pg_temp.id('pd')::text and p ->> 'owner' = pg_temp.id('cora')::text and (p -> 'days') ? (current_date + 3)::text from public.my_plan() p));
 select pg_temp.check('Cora sieht Dinos Rezept nicht mehr', (select count(*) = 0 from public.recipes where id = pg_temp.id('rd')));
+-- Mehrere Menüs pro Tag
+create function pg_temp.menu(d int, k text, v jsonb) returns jsonb language sql as $$ select pg_temp.op('menu', (current_date + d)::text || ' ' || pg_temp.id(k)::text, v) $$;
+create function pg_temp.menus(d int) returns jsonb language sql as $$ select public.my_plan() -> 'menus' -> (current_date + d)::text $$;
+with r as (insert into public.recipes (title) values ('Coras Suppe') returning id) insert into t_ids select 'rs', id from r;
+select pg_temp.change(pg_temp.menu(6, 'rc', 'true') || pg_temp.menu(6, 'rs', 'true') || pg_temp.menu(6, 'rc', 'true'));
+select pg_temp.check('Zwei Menüs am selben Tag, in der Reihenfolge', (select pg_temp.menus(6) = jsonb_build_array(pg_temp.id('rc'), pg_temp.id('rs'))));
+select pg_temp.check('Ältere App sieht das erste Menü', (select public.my_plan() -> 'days' ->> (current_date + 6)::text = pg_temp.id('rc')::text));
+select pg_temp.change(pg_temp.op('day', (current_date + 6)::text, 'null'));
+select pg_temp.check('Ältere App löscht nur das erste Menü', (select pg_temp.menus(6) = jsonb_build_array(pg_temp.id('rs'))));
+select pg_temp.change(pg_temp.menu(6, 'rc', 'true') || pg_temp.op('day', (current_date + 6)::text, to_jsonb(pg_temp.id('rc'))));
+select pg_temp.check('Ältere App ersetzt das erste durch ein schon geplantes', (select pg_temp.menus(6) = jsonb_build_array(pg_temp.id('rc'))));
+select pg_temp.change(pg_temp.menu(6, 'rs', 'true') || pg_temp.menu(6, 'rc', 'null') || pg_temp.op('menu', 'quatsch', 'true') || pg_temp.op('menu', (current_date + 7)::text || ' quatsch', 'true'));
+select pg_temp.check('Einzelnes Menü weg, Unbrauchbares ohne Wirkung', (select pg_temp.menus(6) = jsonb_build_array(pg_temp.id('rs')) and pg_temp.menus(7) is null));
+with r as (insert into public.recipes (title) select 'Vorrat ' || n from generate_series(1, 12) n returning id)
+  select pg_temp.change((select jsonb_agg(jsonb_build_object('k', 'menu', 'id', (current_date + 8)::text || ' ' || id::text, 'v', true)) from r)) is not null;
+select pg_temp.check('Höchstens zehn Menüs pro Tag', (select jsonb_array_length(pg_temp.menus(8)) = 10));
+delete from public.recipes where title like 'Vorrat %';
+select pg_temp.change(pg_temp.menu(9, 'rs', 'true') || pg_temp.menu(9, 'rc', 'true'));
 -- Besitz geht über, wenn die einladende Person selbst geht
 with l as (insert into public.share_links (kind, plan_id) select 'plan', (public.my_plan() ->> 'id')::uuid returning token) insert into t_ids select 'lq', token from l;
 select pg_temp.act_as('dino');
+select pg_temp.change(pg_temp.menu(6, 'rs', 'true'));
+select pg_temp.check('Unsichtbares Rezept auch als weiteres Menü nicht', (select pg_temp.menus(6) is null));
+select pg_temp.change(pg_temp.menu(3, 'rd', 'true'));
 select public.accept_share_link(v) from t_ids where k = 'lq';
 select pg_temp.act_as('cora');
+select pg_temp.check('Beim Beitreten bleiben beide Menüs, belegte Tage bekommen nichts dazu', (select pg_temp.menus(9) = jsonb_build_array(pg_temp.id('rs'), pg_temp.id('rc')) and pg_temp.menus(3) = jsonb_build_array(pg_temp.id('rd'))));
 select public.leave_plan();
+select pg_temp.check('Mehrere Menüs kommen beim Trennen mit', (select pg_temp.menus(9) = jsonb_build_array(pg_temp.id('rs'), pg_temp.id('rc'))));
 select pg_temp.act_as('dino');
+select pg_temp.check('Beide Menüs bleiben beim Trennen', (select pg_temp.menus(9) = jsonb_build_array(pg_temp.id('rs'), pg_temp.id('rc'))));
 select pg_temp.check('Cora geht, der Plan gehört jetzt Dino', (select p ->> 'owner' = pg_temp.id('dino')::text and jsonb_array_length(p -> 'members') = 1 from public.my_plan() p));
 select pg_temp.act_as('cora');
-delete from public.recipes where title = 'Coras Curry';
+delete from public.recipes where title in ('Coras Curry', 'Coras Suppe');
 
 select pg_temp.act_as('anna');
 -- Freigabe beenden

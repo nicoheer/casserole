@@ -13,8 +13,8 @@ import { RecipeImage } from "./RecipeImage.tsx";
 import { Sheet, toast } from "./ui.tsx";
 
 /**
- * Der Plan mit echten Rezepten. taken: Der Tag ist vergeben, auch wenn man das Rezept nicht sieht. Das kommt im
- * gemeinsamen Plan vor, wenn jemand ein Rezept einer dritten Person einplant.
+ * Der Plan mit echten Rezepten. Pro Tag sind mehrere Menüs möglich. Im gemeinsamen Plan kann eines dabei sein, das
+ * man nicht sieht: Jemand hat ein Rezept einer dritten Person eingeplant. Auch dann gilt der Tag als belegt.
  */
 export function usePlan() {
   const { me, recipes } = useStore();
@@ -22,8 +22,9 @@ export function usePlan() {
   const byId = useMemo(() => new Map(recipes.map((r) => [r.id, r])), [recipes]);
   return {
     ...plan,
-    on: (day: string): Recipe | undefined => byId.get(plan.days[day]),
-    taken: (day: string) => !!plan.days[day],
+    /** Die Menüs eines Tages mit ihrer Rezeptnummer. Ohne Rezept: nicht mit dir geteilt. */
+    menus: (day: string): { id: string; recipe?: Recipe }[] => (plan.days[day] ?? []).map((id) => ({ id, recipe: byId.get(id) })),
+    taken: (day: string) => !!plan.days[day]?.length,
     others: plan.members.filter((m) => m.id !== me),
   };
 }
@@ -43,21 +44,23 @@ export function Facts({ recipe: r }: { recipe: Recipe }) {
 
 /** Wann kochst du dieses Rezept? Die nächsten zwei Wochen zur Auswahl. */
 export function DaySheet({ recipe, onClose }: { recipe: Recipe; onClose: () => void }) {
-  const { on, taken, setDay } = usePlan();
+  const { menus, add, remove } = usePlan();
   return (
     <Sheet title="Wann kochst du es?" onClose={onClose}>
       <ul className="day-list">
         {daysFrom(isoDay(), 14).map((day) => {
-          const planned = on(day);
+          const planned = menus(day);
+          const already = planned.some((m) => m.id === recipe.id);
           return (
             <li key={day}>
-              <button type="button" aria-pressed={planned?.id === recipe.id} onClick={() => {
-                setDay(day, recipe.id);
-                toast(`«${recipe.title}» ist für ${weekday(day)} eingeplant`);
+              <button type="button" aria-pressed={already} onClick={() => {
+                if (already) remove(day, recipe.id);
+                else add(day, recipe.id);
+                toast(already ? `«${recipe.title}» ist am ${weekday(day)} nicht mehr geplant` : `«${recipe.title}» ist für ${weekday(day)} eingeplant`);
                 onClose();
               }}>
                 <b>{nearText(day)}</b>
-                <span className="small muted">{planned ? planned.title : taken(day) ? NOT_SHARED : "frei"}</span>
+                <span className="small muted">{planned.map((m) => m.recipe?.title ?? NOT_SHARED).join(", ") || "frei"}</span>
               </button>
             </li>
           );

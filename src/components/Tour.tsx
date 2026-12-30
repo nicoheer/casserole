@@ -59,7 +59,7 @@ const SLIDES: { title: string; text: string; color: string; picture: ReactNode }
   },
   {
     title: "Woche planen", color: categoryColor(["salat"]),
-    text: "Gib im Wochenplaner jedem Tag ein Rezept. Teilst du den Plan, könnt ihr ihn zu zweit bearbeiten.",
+    text: "Gib im Wochenplaner jedem Tag ein oder mehrere Menüs. Teilst du den Plan, könnt ihr ihn zu zweit bearbeiten.",
     picture: (
       <ul className="tour-week">
         {[["Mo", "hauptgang"], ["Di", "suppe"], ["Mi", "salat"], ["Do", ""], ["Fr", "gebaeck"]].map(([day, kind]) => (

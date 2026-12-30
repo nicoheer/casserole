@@ -13,11 +13,12 @@ import { useSwipe } from "../lib/useSwipe.ts";
 
 export function Week() {
   const { me, offline } = useStore();
-  const { planId, on, taken, others, waiting, setDay, swap } = usePlan();
+  const { planId, menus, others, waiting, add, remove, move, replace } = usePlan();
   const shopping = useShopping(me);
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const [editing, setEditing] = useState<string | null>(null);
+  /** Tag, für den ein Menü gewählt wird, und das Menü, wenn eines geändert wird */
+  const [editing, setEditing] = useState<{ day: string; id?: string } | null>(null);
   const [asking, setAsking] = useState(false);
   const [sharing, setSharing] = useState(false);
   const today = isoDay();
@@ -29,17 +30,19 @@ export function Week() {
 
   // Vergangenes nur, wenn es schon auf der Liste dieser Woche steht. Sonst änderten sich bereits gekaufte Mengen.
   const onList = shopping.week?.monday === monday;
-  const toBuy = days.filter((d) => on(d) && (d >= today || (onList && shopping.week!.counts[on(d)!.id])));
-  const skipped = days.filter((d) => on(d) && !toBuy.includes(d)).length;
+  const all = days.flatMap((day) => menus(day).flatMap((m) => (m.recipe ? [{ day, id: m.id }] : [])));
+  const toBuy = all.filter((m) => m.day >= today || (onList && shopping.week!.counts[m.id]));
+  const skipped = all.length - toBuy.length;
 
   const makeList = (replace: boolean) => {
     const counts: Record<string, number> = {};
-    for (const d of toBuy) counts[on(d)!.id] = (counts[on(d)!.id] ?? 0) + 1;
+    for (const { id } of toBuy) counts[id] = (counts[id] ?? 0) + 1;
     shopping.setWeek(monday, counts, replace);
     navigate("/einkauf");
   };
 
-  const current = editing ? on(editing) : undefined;
+  const close = () => setEditing(null);
+  const current = editing?.id ? menus(editing.day).find((m) => m.id === editing.id)?.recipe : undefined;
   return (
     <main className="page narrow planner">
       <div className="planner-head">
@@ -63,26 +66,26 @@ export function Week() {
 
       <ol className="week">
         {days.map((day) => {
-          const r = on(day);
+          const list = menus(day);
           return (
             <li key={day} className={day === today ? "today" : day < today ? "past" : undefined}>
               <span className="week-day"><b>{weekday(day).slice(0, 2)}</b><span>{dayNumber(day)}</span></span>
-              {r ? (
-                <>
-                  <Link to={`/rezept/${r.id}`} className="week-recipe">
-                    <RecipeImage categories={r.categories} path={r.image_path} />
-                    <span><span className="grid-title">{r.title}</span><Facts recipe={r} /></span>
-                  </Link>
-                  <button className="icon-btn" aria-label={`${weekday(day)} ändern`} onClick={() => setEditing(day)}><IconEdit size={20} /></button>
-                </>
-              ) : taken(day) ? (
-                <>
-                  <span className="week-hidden muted">{NOT_SHARED}</span>
-                  <button className="icon-btn" aria-label={`${weekday(day)} ändern`} onClick={() => setEditing(day)}><IconEdit size={20} /></button>
-                </>
-              ) : (
-                <button className="week-empty" onClick={() => setEditing(day)} aria-label={`${weekday(day)}: Rezept wählen`}><IconPlus size={18} /> Rezept wählen</button>
-              )}
+              <div className="week-menus">
+                {list.map(({ id, recipe: r }) => (
+                  <div key={id} className="week-menu">
+                    {r ? (
+                      <Link to={`/rezept/${r.id}`} className="week-recipe">
+                        <RecipeImage categories={r.categories} path={r.image_path} />
+                        <span><span className="grid-title">{r.title}</span><Facts recipe={r} /></span>
+                      </Link>
+                    ) : <span className="week-hidden muted">{NOT_SHARED}</span>}
+                    <button className="icon-btn" aria-label={`${weekday(day)}, ${r?.title ?? NOT_SHARED}: ändern`} onClick={() => setEditing({ day, id })}><IconEdit size={20} /></button>
+                  </div>
+                ))}
+                {list.length
+                  ? <button className="week-more" onClick={() => setEditing({ day })} aria-label={`${weekday(day)}: weiteres Menü`}><IconPlus size={16} /> Weiteres Menü</button>
+                  : <button className="week-empty" onClick={() => setEditing({ day })} aria-label={`${weekday(day)}: Rezept wählen`}><IconPlus size={18} /> Rezept wählen</button>}
+              </div>
             </li>
           );
         })}
@@ -99,29 +102,30 @@ export function Week() {
       {skipped > 0 && toBuy.length > 0 && <p className="small muted center week-note">Vergangene Tage kommen nicht auf die Liste.</p>}
 
       {editing && (
-        <Sheet title={dayText(editing)} onClose={() => setEditing(null)}>
-          {taken(editing) && (
+        <Sheet title={dayText(editing.day)} onClose={close}>
+          {editing.id && (
             <section className="week-edit">
-              <p>{current ? `Geplant ist «${current.title}».` : "Geplant ist ein Rezept, das nicht mit dir geteilt ist."}</p>
+              <p>{current ? `Geplant ist «${current.title}».` : "Dieses Rezept ist nicht mit dir geteilt."}</p>
               <div className="chips" role="group" aria-label="Auf einen anderen Tag legen">
-                {days.filter((d) => d !== editing).map((d) => (
+                {days.filter((d) => d !== editing.day).map((d) => (
                   <button key={d} type="button" className="chip" aria-label={`Auf ${weekday(d)} legen`} onClick={() => {
-                    swap(editing, d);
-                    setEditing(null);
+                    move(editing.id!, editing.day, d);
+                    close();
                   }}>{weekday(d).slice(0, 2)}</button>
                 ))}
               </div>
-              <p className="small muted">Tippe auf einen Tag, um es zu verschieben. Ist er belegt, tauschen die beiden.</p>
+              <p className="small muted">Tippe auf einen Tag, um es dorthin zu verschieben, oder wähl unten ein anderes Rezept.</p>
               <button className="text-btn" onClick={() => {
-                setDay(editing, null);
-                setEditing(null);
+                remove(editing.day, editing.id!);
+                close();
               }}>Aus dem Plan nehmen</button>
             </section>
           )}
-          {editing >= today && <Link className="btn wide" to={`/woche/vorschlaege?w=${monday}&d=${editing}`}>Vorschläge für {weekday(editing)}</Link>}
+          {!editing.id && editing.day >= today && <Link className="btn wide" to={`/woche/vorschlaege?w=${monday}&d=${editing.day}`}>Vorschläge für {weekday(editing.day)}</Link>}
           <RecipeSearch onPick={(r) => {
-            setDay(editing, r.id);
-            setEditing(null);
+            if (editing.id) replace(editing.day, editing.id, r.id);
+            else add(editing.day, r.id);
+            close();
           }} />
         </Sheet>
       )}

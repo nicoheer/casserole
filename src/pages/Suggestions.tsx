@@ -17,7 +17,7 @@ import { addDays, dayNumber, daysFrom, freeDay, isDay, isoDay, mondayOf, monthTe
 // Eine Runde durch die Rezepte. Sie bleibt bestehen, wenn man zwischendurch eines öffnet und zurückkommt.
 // Rauf plant ein, runter bringt das nächste. Jede Woche zählt für sich:
 // Was in einer anderen Woche geplant oder übersprungen ist, kommt wieder.
-type Step = { id: string; week: string; day?: string; before?: string };
+type Step = { id: string; week: string; day?: string };
 let round: { userId: string; opens: Record<string, string>; steps: Step[] } | null = null;
 
 const OUT = 200;
@@ -89,7 +89,7 @@ function Card({ recipe: r, note, rating, target, leaving, onDecide }: {
 
 export function Suggestions() {
   const { recipes, opens, me } = useStore();
-  const { on, taken, setDay, days: plan } = usePlan();
+  const { menus, taken, add, remove, days: plan } = usePlan();
   const ratings = useRatings();
   const [params, setParams] = useSearchParams();
   const [, redraw] = useState(0);
@@ -120,7 +120,7 @@ export function Suggestions() {
   };
 
   const courses = useMemo(() => COURSES.filter((c) => recipes.some((r) => r.categories.includes(c.id))), [recipes]);
-  const planned = new Set(daysFrom(monday).map((d) => plan[d]));
+  const planned = new Set(daysFrom(monday).flatMap((d) => plan[d] ?? []));
   const gone = new Set(steps.filter((s) => s.week === monday).map((s) => s.id));
   const deck = recipes.filter((r) => !gone.has(r.id) && !planned.has(r.id) && (!course || r.categories.includes(course)))
     .sort(byLongestUnopened(frozen));
@@ -131,19 +131,19 @@ export function Suggestions() {
     setLeaving(way);
     timer.current = setTimeout(() => {
       if (way === "up") {
-        steps.push({ id: card.id, week: monday, day: target, before: plan[target] });
-        setDay(target, card.id);
+        steps.push({ id: card.id, week: monday, day: target });
+        add(target, card.id);
         setPicked(null);
       } else steps.push({ id: card.id, week: monday });
       setLeaving(null);
       redraw((n) => n + 1);
     }, OUT);
-  }, [card, leaving, steps, target, plan, setDay, monday]);
+  }, [card, leaving, steps, target, add, monday]);
 
   const undo = () => {
     const last = steps.pop();
     if (!last) return;
-    if (last.day && plan[last.day] === last.id) setDay(last.day, last.before ?? null);
+    if (last.day) remove(last.day, last.id);
     if (last.week !== monday) set("w", last.week);
     setPicked(null);
     redraw((n) => n + 1);
@@ -190,19 +190,24 @@ export function Suggestions() {
       <div className="strip" role="group" aria-label={`Tag zum Einplanen, ${weekName(monday, today)}`}>
         <p className="strip-month">{monthText(monday)}</p>
         <button className="icon-btn" aria-label="Woche davor" disabled={monday <= mondayOf(today)} onClick={() => goTo(addDays(monday, -7))}><IconBack size={20} /></button>
-        {daysFrom(monday).map((d) => (
-          <button key={d} className="strip-day" disabled={d < today} aria-pressed={d === target}
-            aria-label={`${weekday(d)}, ${on(d)?.title ?? (taken(d) ? NOT_SHARED : "frei")}`} onClick={() => setPicked(d)}>
-            <span>{weekday(d).slice(0, 2)}</span>
-            {on(d) ? <RecipeImage categories={on(d)!.categories} path={on(d)!.image_path} /> : <b className={taken(d) ? "strip-taken" : undefined}>{dayNumber(d)}</b>}
-          </button>
-        ))}
+        {daysFrom(monday).map((d) => {
+          const list = menus(d);
+          const first = list.find((m) => m.recipe)?.recipe;
+          return (
+            <button key={d} className="strip-day" disabled={d < today} aria-pressed={d === target}
+              aria-label={`${weekday(d)}, ${list.map((m) => m.recipe?.title ?? NOT_SHARED).join(", ") || "frei"}`} onClick={() => setPicked(d)}>
+              <span>{weekday(d).slice(0, 2)}</span>
+              {first ? <RecipeImage categories={first.categories} path={first.image_path} /> : <b className={taken(d) ? "strip-taken" : undefined}>{dayNumber(d)}</b>}
+              {list.length > 1 && <i className="strip-count" aria-hidden="true">{list.length}</i>}
+            </button>
+          );
+        })}
         <button className="icon-btn flip" aria-label="Woche danach" onClick={() => goTo(addDays(monday, 7))}><IconBack size={20} /></button>
       </div>
 
       {!target ? (
         <Empty title={`${weekName(monday, today)} ist voll geplant`}>
-          <p>Tippe oben auf einen Tag, um sein Rezept zu ersetzen.</p>
+          <p>Tippe oben auf einen Tag, um noch ein Menü dazuzulegen.</p>
           <Link className="btn primary" to={`/woche?w=${monday}`}>Zum Wochenplan</Link>
           <button className="btn" onClick={() => goTo(addDays(monday, 7))}>Nächste Woche planen</button>
           {steps.length > 0 && <button className="btn" onClick={undo}><IconUndo size={20} /> Rückgängig</button>}

@@ -193,7 +193,7 @@ export function StoreProvider({ session, children }: { session: Session; childre
   useEffect(() => {
     if (!ready) return;
     const known = new Set(data.recipes.map((r) => r.id));
-    const unknown = [...new Set([...Object.values(plan.days), ...Object.keys(plan.recipes)])].filter((id) => !known.has(id)).sort().join();
+    const unknown = [...new Set([...Object.values(plan.days).flat(), ...Object.keys(plan.recipes)])].filter((id) => !known.has(id)).sort().join();
     if (unknown && unknown !== asked.current) void refresh();
     asked.current = unknown;
   }, [plan, data.recipes, ready, refresh]);

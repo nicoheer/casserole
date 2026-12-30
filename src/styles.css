@@ -318,16 +318,21 @@ textarea.field { resize: none; line-height: 1.6; }
 .week-share b { color: var(--ink); }
 .week-hidden { min-width: 0; }
 .strip-day > .strip-taken { background: var(--field); border-style: dashed; }
-.week > li { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; min-height: 5rem; padding: 0.55rem 0; border-top: 1px solid var(--line); }
+.week > li { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); align-items: start; gap: 0.75rem; padding: 0.55rem 0; border-top: 1px solid var(--line); }
 .week > li:first-child { border-top: 0; }
-.week-day { display: grid; justify-items: center; line-height: 1.25; color: var(--muted); }
+.week-menus { display: grid; gap: 0.6rem; }
+.week-menu { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; min-height: 3.4rem; }
+.week-more { justify-self: start; display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2rem; margin: -0.3rem 0 -0.2rem; padding: 0 0.5rem 0 0; border: 0; background: none; font-size: 0.9375rem; color: var(--muted); }
+@media (hover: hover) { .week-more:hover { color: var(--ink); } }
+.week-day { display: grid; min-height: 3.4rem; align-content: center; justify-items: center; line-height: 1.25; color: var(--muted); }
 .week-day b { font: 650 1.0625rem/1.2 var(--display); color: var(--ink); }
 .today .week-day { padding: 0.35rem 0; border-radius: var(--btn-radius); background: var(--accent-fill); color: var(--on-accent); }
 .today .week-day b { color: inherit; }
 .past .week-day, .past .week-recipe, .past .week-empty { opacity: 0.6; }
 .week-recipe, .pick-list button { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); align-items: center; gap: 0.85rem; text-decoration: none; }
+@media (max-width: 23.4rem) { .week-recipe { grid-template-columns: 4rem minmax(0, 1fr); gap: 0.6rem; } .week > li { gap: 0.5rem; } .week-menu { gap: 0; } }
 .week .icon-btn { margin-right: -0.7rem; }
-.week-empty { grid-column: 2 / -1; display: flex; align-items: center; gap: 0.5rem; min-height: 3.4rem; padding: 0 1rem; border: 1.5px dashed var(--line); border-radius: var(--btn-radius); background: none; color: var(--muted); text-align: left; }
+.week-empty { display: flex; width: 100%; align-items: center; gap: 0.5rem; min-height: 3.4rem; padding: 0 1rem; border: 1.5px dashed var(--line); border-radius: var(--btn-radius); background: none; color: var(--muted); text-align: left; }
 @media (hover: hover) { .week-empty:hover { border-color: var(--ink); color: var(--ink); } }
 .week-actions { display: grid; gap: 0.6rem; margin-top: 1.5rem; }
 @media (min-width: 40rem) { .week-actions { display: flex; justify-content: center; } }
@@ -337,6 +342,7 @@ textarea.field { resize: none; line-height: 1.6; }
 .sheet h3 { margin-bottom: 0.3rem; }
 .pick-list button { width: 100%; padding: 0.5rem 0; border: 0; background: none; text-align: left; }
 .pick-list li + li, .day-list li + li { border-top: 1px solid var(--line); }
+.day-list, .day-list li { min-width: 0; max-width: 100%; }
 .day-list button { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; width: 100%; min-height: 3rem; padding: 0.6rem 0; border: 0; background: none; text-align: left; }
 .day-list b { flex: none; }
 .day-list .small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -357,13 +363,14 @@ html:has(.swipe-page) { overscroll-behavior: none; }
 .strip { display: grid; grid-template-columns: 1.75rem repeat(7, minmax(0, 1fr)) 1.75rem; align-items: end; gap: 0.3rem; }
 .strip-month { grid-column: 1 / -1; font-weight: 650; font-size: 0.9375rem; line-height: 1.2; text-align: center; }
 .strip .icon-btn { width: 1.75rem; height: 2.75rem; }
-.strip-day { display: grid; justify-items: center; gap: 0.15rem; min-width: 0; padding: 0; border: 0; background: none; font-size: 0.8125rem; line-height: 1.2; color: var(--muted); }
+.strip-day { position: relative; display: grid; justify-items: center; gap: 0.15rem; min-width: 0; padding: 0; border: 0; background: none; font-size: 0.8125rem; line-height: 1.2; color: var(--muted); }
 .strip-day > b, .strip-day > .photo { display: grid; place-items: center; width: 100%; max-width: 2.75rem; height: 2.75rem; aspect-ratio: auto; border: 1.5px solid var(--line); border-radius: var(--btn-radius); font-size: 1rem; color: var(--ink); }
 .strip-day > .photo { border: 0; }
 .strip-day .photo-empty .pot { width: 78%; }
+.strip-count { position: absolute; right: max(-0.25rem, calc(50% - 1.6rem)); bottom: -0.3rem; display: grid; place-items: center; min-width: 1.2rem; height: 1.2rem; border-radius: 99rem; background: var(--accent-fill); color: var(--on-accent); font: 650 0.75rem/1 var(--text); box-shadow: 0 0 0 2px var(--bg); }
 .strip-day:disabled { opacity: 0.4; }
 .strip-day[aria-pressed="true"] { color: var(--accent); font-weight: 700; }
-.strip-day[aria-pressed="true"] > :last-child { outline: 3px solid var(--accent-fill); outline-offset: 1px; }
+.strip-day[aria-pressed="true"] > :nth-child(2) { outline: 3px solid var(--accent-fill); outline-offset: 1px; }
 .swipe-stack { position: relative; min-height: 0; }
 .swipe-card { --dy: 0px; --dx: 0px; --turn: 0deg; --up: 0; --down: 0; position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 1.125rem; background: var(--bg);
   transform: translate(var(--dx), var(--dy)) rotate(var(--turn)); transition: transform 0.2s ease-out, opacity 0.2s ease-out; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
