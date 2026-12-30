@@ -12,7 +12,7 @@ import { switchShake, useShakeInvite } from "../lib/shake.ts";
 import { useShopping } from "../lib/shoppingList.ts";
 import { useRatings, useStore } from "../lib/store.tsx";
 import type { Recipe } from "../lib/types.ts";
-import { isVegetarian } from "../lib/vegetarian.ts";
+import { isVegan, isVegetarian } from "../lib/vegetarian.ts";
 
 const text = (r: Recipe) =>
   [r.title, r.description, r.source_name, ...r.ingredients.map((i) => ("group" in i ? i.group : i.name))].join(" ");
@@ -79,7 +79,8 @@ export function RecipeBrowser({ recipes, empty }: { recipes: Recipe[]; empty: Re
   const sort = params.get("s") ?? "neu";
   const season = (SEASONS.find((s) => s.id === params.get("z"))?.id ?? "") as Season | "";
   const quick = params.has("t");
-  const veg = params.has("v");
+  // 1: vegetarisch, 2: vegan
+  const diet = params.get("v");
   const stars = Math.min(10, Math.max(0, Math.trunc(Number(params.get("r"))) || 0)) || null;
   const query = useDeferredValue(q);
   const picking = usePicking();
@@ -113,7 +114,7 @@ export function RecipeBrowser({ recipes, empty }: { recipes: Recipe[]; empty: Re
   const shown = useMemo(() => {
     const rated = (r: Recipe) => ratings.get(r.id)?.average ?? 0;
     const list = recipes.filter((r) => (!cat || r.categories.includes(cat)) && (!query || matches(text(r), query))
-      && (!veg || isVegetarian(r)) && (!quick || (r.total_minutes !== null && r.total_minutes <= QUICK)) && (!stars || rated(r) >= stars));
+      && (!diet || (diet === "2" ? isVegan(r) : isVegetarian(r))) && (!quick || (r.total_minutes !== null && r.total_minutes <= QUICK)) && (!stars || rated(r) >= stars));
     list.sort(
       sort === "az" ? (a, b) => a.title.localeCompare(b.title, "de-CH")
         : sort === "beste" ? (a, b) => rated(b) - rated(a) || a.title.localeCompare(b.title, "de-CH")
@@ -122,7 +123,7 @@ export function RecipeBrowser({ recipes, empty }: { recipes: Recipe[]; empty: Re
     );
     // Beim Ändern der Einkaufsliste steht zuoberst, was schon darauf ist. Beim An- und Abwählen springt nichts.
     return picking ? [...list.filter((r) => onList[r.id]), ...list.filter((r) => !onList[r.id])] : list;
-  }, [recipes, cat, query, sort, ratings, quick, stars, veg, picking, onList]);
+  }, [recipes, cat, query, sort, ratings, quick, stars, diet, picking, onList]);
 
   // Mit gewählter Jahreszeit: zuerst, was genau dann Saison hat, danach, was immer passt
   const inSeason = season ? shown.filter((r) => seasonInfo(r).seasons.includes(season)) : shown;
@@ -145,8 +146,8 @@ export function RecipeBrowser({ recipes, empty }: { recipes: Recipe[]; empty: Re
           <option value="az">A bis Z</option>
         </select>
       </div>
-      <div className="chips">
-        <div className="chip-group" role="group" aria-label="Kategorie">
+      <div className="filters">
+        <div role="group" aria-label="Kategorie">
           <button className="chip" aria-pressed={!cat} onClick={() => set("k", "")}>Alle</button>
           {COURSES.map((c) => (
             <button key={c.id} className="chip" aria-pressed={cat === c.id} style={{ "--c": c.color } as React.CSSProperties}
@@ -154,20 +155,21 @@ export function RecipeBrowser({ recipes, empty }: { recipes: Recipe[]; empty: Re
               {c.label}
             </button>
           ))}
+          <button className="chip chip-veg" aria-pressed={diet === "1"} onClick={() => set("v", diet === "1" ? "" : "1")}>Vegetarisch</button>
+          <button className="chip chip-veg" aria-pressed={diet === "2"} onClick={() => set("v", diet === "2" ? "" : "2")}>Vegan</button>
         </div>
-        <button className="chip chip-veg" aria-pressed={veg} onClick={() => set("v", veg ? "" : "1")}>Vegetarisch</button>
-      </div>
-      <div className="chips seasons" role="group" aria-label="Jahreszeit">
-        {SEASONS.map((s) => (
-          <button key={s.id} className="chip" aria-pressed={season === s.id} style={{ "--c": s.color } as React.CSSProperties}
-            onClick={() => set("z", season === s.id ? "" : s.id)}>
-            {s.label}
-          </button>
-        ))}
-      </div>
-      <div className="chips" role="group" aria-label="Zeit und Bewertung">
-        <button className="chip" aria-pressed={quick} onClick={() => set("t", quick ? "" : "1")}>Bis {QUICK} Min.</button>
-        <StarFilter value={stars} onChange={(v) => set("r", v ? String(v) : "")} />
+        <div role="group" aria-label="Jahreszeit">
+          {SEASONS.map((s) => (
+            <button key={s.id} className="chip" aria-pressed={season === s.id} style={{ "--c": s.color } as React.CSSProperties}
+              onClick={() => set("z", season === s.id ? "" : s.id)}>
+              {s.label}
+            </button>
+          ))}
+        </div>
+        <div role="group" aria-label="Zeit und Bewertung">
+          <button className="chip" aria-pressed={quick} onClick={() => set("t", quick ? "" : "1")}>Bis {QUICK} Min.</button>
+          <StarFilter value={stars} onChange={(v) => set("r", v ? String(v) : "")} />
+        </div>
       </div>
       {inSeason.length > 0 && <RecipeGrid recipes={inSeason} pick={pick} note={note} />}
       {always.length > 0 && (

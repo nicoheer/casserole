@@ -197,11 +197,28 @@ textarea.field { resize: none; line-height: 1.6; }
 .search input { width: 100%; height: 2.875rem; padding: 0 1rem 0 2.85rem; border: 1.5px solid transparent; border-radius: 99rem; background: var(--field); appearance: none; text-overflow: ellipsis; }
 .search input:focus { outline: none; border-color: var(--accent); background: var(--bg); }
 .sort { flex: none; height: 2.875rem; padding: 0 0.6rem 0 0.9rem; border: 1.5px solid var(--line); border-radius: 99rem; background: var(--bg); max-width: 8rem; }
-.chips + .chips { margin-top: 0.35rem; }
-@media (max-width: 39.99rem) {
-  /* Alle vier auf einen Blick. Ein Punkt statt "jetzt" zeigt die laufende Jahreszeit. */
-  .seasons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
-  .seasons .chip { position: relative; padding-inline: 0.2rem; font-size: 0.9688rem; }
+.star-filter { display: flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; padding: 0 0.9rem; border: 1.5px solid var(--line); border-radius: 99rem; white-space: nowrap; }
+.star-filter[data-on] { border-color: var(--butter); box-shadow: inset 0 0 0 1.5px var(--butter); font-weight: 650; }
+.star-filter .stars-input { width: 7.5rem; margin: 0; padding: 0.45rem 0; }
+.star-filter > span { min-width: 2.6rem; font-variant-numeric: tabular-nums; }
+.star-filter button { display: grid; place-items: center; width: 1.75rem; height: 2.25rem; margin-right: -0.5rem; padding: 0; border: 0; background: none; }
+@media (max-width: 51.99rem) { .star-filter { min-height: 2.25rem; gap: 0.4rem; padding-inline: 0.65rem; font-size: 0.9688rem; } .star-filter .stars-input { width: 6.5rem; padding: 0.4rem 0; } }
+/* Filter: am Handy füllen die Zeilen die ganze Breite, breit stehen alle hintereinander */
+.filters { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.filters > div { display: contents; }
+/* Fett ohne breiter zu werden, sonst bräche beim Antippen die Zeile um */
+.filters .chip[aria-pressed="true"] { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; }
+@media (max-width: 51.99rem) {
+  .filters { display: grid; gap: 0.35rem; }
+  .filters > div { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .filters .chip { flex: 1 1 auto; padding-inline: 0.5rem; }
+  .filters .star-filter { flex: 1 1 auto; justify-content: center; }
+}
+@media (max-width: 23.4rem) {
+  .filters, .filters > div { gap: 0.3rem; }
+  .filters .chip { padding-inline: 0.25rem; font-size: 0.9375rem; }
+  .filters .star-filter { gap: 0.3rem; padding-inline: 0.4rem; font-size: 0.9375rem; }
+  .filters .star-filter .stars-input { width: 5.9rem; }
 }
 .always { margin-top: 2.75rem; }
 .always .grid { margin-top: 1.1rem; }
@@ -210,16 +227,12 @@ textarea.field { resize: none; line-height: 1.6; }
 .grid-item .photo { margin-bottom: 0.6rem; }
 .grid-item .photo > * { transition: scale 0.25s ease-out; }
 @media (hover: hover) { .grid-item:hover .photo > * { scale: 1.04; } }
+.grid-photo { display: block; position: relative; }
+.entry-mark { position: absolute; right: 0.45rem; bottom: 0.45rem; display: flex; gap: 0.35rem; padding: 0.35rem 0.4rem; background: #ffe680; color: #33241f; border-radius: 0.1rem 0.1rem 0.45rem 0.1rem; box-shadow: 0 1px 3px rgb(40 20 10 / 0.4); rotate: -4deg; }
+.swipe-card > .entry-mark { right: 0.8rem; top: 0.8rem; bottom: auto; }
 .grid-title { display: block; font: 600 1.0625rem/1.22 var(--display); text-wrap: balance; }
 .grid-meta { display: flex; flex-wrap: wrap; gap: 0 0.7rem; margin-top: 0.2rem; font-size: 0.9375rem; color: var(--muted); }
-.chip-group { display: contents; }
 .chip-veg { --c: #2c7d52; }
-.star-filter { display: flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; padding: 0 0.9rem; border: 1.5px solid var(--line); border-radius: 99rem; white-space: nowrap; }
-.star-filter[data-on] { border-color: var(--butter); box-shadow: inset 0 0 0 1.5px var(--butter); font-weight: 650; }
-.star-filter .stars-input { width: 7.5rem; margin: 0; padding: 0.45rem 0; }
-.star-filter > span { min-width: 2.6rem; font-variant-numeric: tabular-nums; }
-.star-filter button { display: grid; place-items: center; width: 1.75rem; height: 2.25rem; margin-right: -0.5rem; padding: 0; border: 0; background: none; }
-@media (max-width: 51.99rem) { .star-filter { min-height: 2.25rem; gap: 0.4rem; padding-inline: 0.65rem; font-size: 0.9688rem; } .star-filter .stars-input { width: 6.5rem; padding: 0.4rem 0; } }
 .star-badge { display: inline-flex; align-items: center; gap: 0.2rem; color: var(--ink); font-weight: 600; }
 .star-badge svg { width: 0.95rem; height: 0.95rem; fill: var(--butter); }
 .empty { display: grid; justify-items: center; gap: 0.9rem; max-width: 30rem; margin: 14vh auto 0; text-align: center; }
@@ -548,7 +561,6 @@ textarea.note-paper::placeholder { color: var(--muted); opacity: 0.85; }
 @media (max-width: 51.99rem) and (min-height: 47.01rem) { #panel-more textarea { height: 4.6rem !important; } }
 
 @media (max-width: 23.4rem) {
-  .star-filter { min-width: 12.6rem; } /* wächst beim Wählen nicht, sonst springt die Zeile um */
   .add .btn { padding-inline: 0.6rem; gap: 0.35rem; font-size: 0.9688rem; }
   .add .way { padding: 0.6rem 0; }
   .add .photo-actions .btn svg { width: 1.1rem; }
@@ -609,9 +621,12 @@ textarea.note-paper::placeholder { color: var(--muted); opacity: 0.85; }
   *, *::before, *::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; transition: none !important; }
 }
 /* ---------------------------------------------------------------- Impressum und Einführung */
-.imprint { display: grid; gap: 0.35rem; }
-.imprint h3 { margin: 0.9rem 0 0; }
-.imprint-name { display: flex; align-items: center; gap: 0.7rem; font: 700 1.5rem/1 var(--display); }
+.imprint { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: calc(env(safe-area-inset-top) + 0.9rem) 1.35rem calc(env(safe-area-inset-bottom) + 1.6rem); border: 0; background: var(--bg); color: var(--ink); overflow: auto; }
+.imprint-inner { display: grid; align-content: start; gap: 0.35rem; max-width: 34rem; min-height: 100%; margin: 0 auto; }
+.imprint .icon-btn { justify-self: end; margin-right: -0.7rem; }
+.imprint h2 { margin-bottom: 0.9rem; font-size: 2rem; }
+.imprint h3 { margin: 1.4rem 0 0; }
+.imprint-name { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 0.6rem; font: 700 1.5rem/1 var(--display); }
 
 .tour { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: calc(env(safe-area-inset-top) + 0.6rem) 0 calc(env(safe-area-inset-bottom) + 1.1rem); border: 0; background: var(--bg); color: var(--ink); overflow: hidden; }
 .tour[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 0.9rem; }

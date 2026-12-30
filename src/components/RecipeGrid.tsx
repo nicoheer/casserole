@@ -1,6 +1,7 @@
 import { Link, useViewTransitionState } from "react-router";
 import { useRatings } from "../lib/store.tsx";
 import type { Recipe } from "../lib/types.ts";
+import { EntryMark } from "./EntryMark.tsx";
 import { IconCheck } from "./Icons.tsx";
 import { RecipeImage } from "./RecipeImage.tsx";
 import { StarBadge } from "./Stars.tsx";
@@ -14,7 +15,10 @@ function Item({ recipe: r, rating, note, pick }: { recipe: Recipe; rating: numbe
   const moving = useViewTransitionState(to);
   const content = (
     <>
-      <RecipeImage categories={r.categories} path={r.image_path} style={moving ? { viewTransitionName: "photo" } : undefined} />
+      <span className="grid-photo">
+        <RecipeImage categories={r.categories} path={r.image_path} style={moving ? { viewTransitionName: "photo" } : undefined} />
+        <EntryMark recipeId={r.id} />
+      </span>
       <span className="grid-title">{r.title}</span>
       <span className="grid-meta">
         {note ?? (

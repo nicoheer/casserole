@@ -36,7 +36,7 @@ const SLIDES: { title: string; text: string; color: string; picture: ReactNode }
   },
   {
     title: "Schnell finden", color: "#f0b008",
-    text: "Such nach einem Rezept oder einer Zutat. Filtere nach Gang, Jahreszeit, Zeit und Sternen oder zeig nur Vegetarisches.",
+    text: "Such nach einem Rezept oder einer Zutat. Filtere nach Gang, Jahreszeit, Zeit und Sternen oder zeig nur Vegetarisches oder Veganes.",
     picture: (
       <div className="tour-find">
         <span className="tour-search"><IconSearch size={20} /> Kürbis</span>

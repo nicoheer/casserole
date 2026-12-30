@@ -56,7 +56,7 @@ function Random() {
   const draw = useCallback(() => setShown((s) => ({ id: drawMain(recipes, s?.id ?? undefined), n: s ? s.n : Date.now() })), [recipes]);
   useEffect(() => onRandom(draw), [draw]);
   useShake(() => {
-    if (document.querySelector("dialog.camera[open], dialog.viewer[open], dialog.tour[open], .day-list")) return;
+    if (document.querySelector("dialog.camera[open], dialog.viewer[open], dialog.tour[open], dialog.imprint[open], .day-list")) return;
     navigator.vibrate?.(60);
     draw();
   });

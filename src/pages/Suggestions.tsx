@@ -1,5 +1,6 @@
 import { type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
+import { EntryMark } from "../components/EntryMark.tsx";
 import { IconBack, IconDice, IconDown, IconUndo, IconUp } from "../components/Icons.tsx";
 import { Facts, NOT_SHARED, usePlan } from "../components/Planning.tsx";
 import { RecipeImage } from "../components/RecipeImage.tsx";
@@ -74,6 +75,7 @@ function Card({ recipe: r, note, rating, target, leaving, onDecide }: {
       onClickCapture={(e) => e.detail > 0 && e.preventDefault()}
     >
       <RecipeImage large categories={r.categories} path={r.image_path} />
+      <EntryMark recipeId={r.id} />
       <div className="swipe-text">
         <h2><Link to={`/rezept/${r.id}`} draggable={false}>{r.title}</Link></h2>
         <span className="swipe-facts">{rating !== null && <StarBadge value={rating} />}<Facts recipe={r} /></span>

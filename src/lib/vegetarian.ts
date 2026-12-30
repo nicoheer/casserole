@@ -47,3 +47,35 @@ export function isVegetarian(r: Recipe): boolean {
   if (v === undefined) cache.set(r, v = r.vegetarian ?? detectVegetarian(r).value ?? false);
   return v;
 }
+
+// Vegan heisst: vegetarisch und dazu ohne Ei, Milchprodukte und Honig.
+
+/** Pflanzliches, das wie Milch, Butter oder Ei klingt */
+const PLANT = /(kokos(nuss)?|mandel|hafer|reis|cashew|haselnuss|erbsen|dinkel|pflanzen) ?-?(milch|rahm|sahne|creme|cuisine|jogh?urt|quark|drink)\w*|(coconut|almond|oat|rice|cashew) (milk|cream|yogh?urt)|(erdnuss|mandel|cashew|kakao|kokos|sesam|shea|peanut|almond) ?-?butter|(peanut|almond) butter|butternu(t|ss)\w*|butter-?(kuerbis|bohne|salat|kopf)\w*|milchreis|eierschw\w*|honigmelone\w*|cream of tartar/g;
+const ANIMAL = new RegExp([
+  "\\bei(er)?\\b|(huehner|wachtel|enten)-?ei(er)?\\b|\\beier(?!schw)|frischei|eigelb|eiweiss(?!pulver)|eidotter|mayonn?aise|\\baioli|hollandaise|loeffelbiskuit|meringue|baiser",
+  "milch|rahm|sahne|butter|jogh?urt|yogh?urt|quark|\\bskyr|kefir|molke|\\bghee|creme (fraiche|double)|schmand|\\bglace|\\bweisse schokolade",
+  "kaese|parmesan|parmigiano|sbrinz|gruyere|greyerzer|emmentaler|appenzeller|raclette|\\bfeta|halloumi|mozzarella|burrata|ricotta|mascarpone|gorgonzola|pecorino|\\bgrana\\b|\\bbrie\\b|camembert|tilsiter|fontina|tete de moine|vacherin|\\bziger|cheddar|paneer|philadelphia|stracciatella|roquefort|manchego|provolone|taleggio|\\bpesto",
+  "\\bhonig|marshmallow|\\beggs?\\b|\\bmilk|\\bcream|cheese|\\bhoney",
+].join("|"));
+
+function isAnimal(name: string): boolean {
+  const text = fold(name);
+  if (REPLACED.test(text)) return false;
+  // "Butter oder Margarine": Die pflanzliche Wahl genügt
+  return text.split(/\boder\b/).every((part) => ANIMAL.test(part.replace(PLANT, " ")));
+}
+
+/** Ohne Zutaten gilt nichts als vegan */
+export function detectVegan(r: { title: string; ingredients: Ingredient[] }): boolean {
+  if (/vegan/i.test(r.title)) return true;
+  const names = r.ingredients.flatMap((i) => ("group" in i ? [] : [i.name]));
+  return detectVegetarian(r).value === true && !names.some(isAnimal);
+}
+
+const veganCache = new WeakMap<Recipe, boolean>();
+export function isVegan(r: Recipe): boolean {
+  let v = veganCache.get(r);
+  if (v === undefined) veganCache.set(r, v = isVegetarian(r) && detectVegan(r));
+  return v;
+}

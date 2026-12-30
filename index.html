@@ -97,6 +97,7 @@
     <script>
       (function () {
         var s = document.getElementById("start"), weg = function () { s.remove(); };
+        window.casseroleStart = s.cloneNode(true); // das Impressum zeigt es nochmals
         try {
           // Nur beim Start der App, nicht nach jedem Neuladen und nicht, wenn ein Link hereingereicht wird
           if (sessionStorage.gestartet || /[?&]share_/.test(location.search)) return weg();
