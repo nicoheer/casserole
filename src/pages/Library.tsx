@@ -1,11 +1,13 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { IconAgain, IconCart, IconSearch } from "../components/Icons.tsx";
+import { turnShakeOn } from "../components/Planning.tsx";
 import { type Pick, RecipeGrid } from "../components/RecipeGrid.tsx";
 import { Empty } from "../components/ui.tsx";
 import { CATEGORIES } from "../lib/categories.ts";
 import { matches } from "../lib/format.ts";
 import { currentSeason, seasonInfo, SEASONS, seasonLabel, type Season } from "../lib/seasons.ts";
+import { switchShake, useShakeInvite } from "../lib/shake.ts";
 import { useShopping } from "../lib/shoppingList.ts";
 import { useRatings, useStore } from "../lib/store.tsx";
 import type { Recipe } from "../lib/types.ts";
@@ -147,14 +149,22 @@ export function RecipeBrowser({ recipes, empty }: { recipes: Recipe[]; empty: Re
 export function Library() {
   const { recipes } = useStore();
   const picking = usePicking();
+  const invite = useShakeInvite();
   return (
     <main className="page">
       {picking ? <h1 className="pick-title">Was kochst du?</h1> : <h1 className="visually-hidden">Alle Rezepte</h1>}
       {recipes.length > 0 && !picking && (
         <Link to="/vorschlaege" className="again-link">
           <IconAgain size={22} />
-          <span>Zeig mir 10 Rezepte, die ich lange nicht geöffnet habe</span>
+          <span>Was kochen wir? Rezepte durchwischen und einplanen</span>
         </Link>
+      )}
+      {invite && !picking && recipes.some((r) => r.categories.includes("hauptgang")) && (
+        <p className="note shake-hint">
+          <span>Keine Idee? Schüttle dein Handy, und Casserole lost einen Hauptgang aus.</span>
+          <button className="text-btn" onClick={turnShakeOn}>Einschalten</button>
+          <button className="text-btn" onClick={() => switchShake(false)}>Nein danke</button>
+        </p>
       )}
       <RecipeBrowser recipes={recipes} empty={
         <Empty title="Noch ist kein Topf auf dem Herd">

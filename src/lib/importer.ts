@@ -3,6 +3,9 @@ import { parseIngredients } from "./ingredients.ts";
 import { SUPABASE_KEY, SUPABASE_URL, supabase } from "./supabase.ts";
 import type { ImportDraft, RecipeFields } from "./types.ts";
 
+/** Wo der Import steht. done: gemessener Anteil von 0 bis 1, sonst unbekannt. */
+export type Stage = { step: "prepare" | "upload" | "read" | "image"; done?: number };
+type OnStage = (s: Stage) => void;
 export type Imported = { fields: RecipeFields; image: Blob | null };
 
 const MESSAGES: Record<string, string> = {
@@ -18,7 +21,7 @@ const MESSAGES: Record<string, string> = {
   no_recipe: "Hier ist kein Rezept zu erkennen.",
   no_gemini_key: "Die Fotoerkennung ist noch nicht eingerichtet. In Supabase fehlt der Schlüssel GEMINI_API_KEY.",
   gemini_key_rejected: "Google lehnt den Gemini-Schlüssel ab. Prüf GEMINI_API_KEY in Supabase.",
-  gemini_busy: "Gemini ist gerade ausgelastet oder das Kontingent ist aufgebraucht. Versuch es später nochmals.",
+  gemini_busy: "Die Texterkennung von Google ist gerade überlastet. Casserole hat es mehrmals versucht. Probier es in ein paar Minuten nochmals.",
   gemini_failed: "Das Rezept liess sich nicht lesen. Versuch es nochmals, bei Fotos mit mehr Licht und ohne Schatten.",
   image_unreadable: "Dieses Bild lässt sich nicht öffnen. Nimm ein JPG oder PNG.",
   instagram: "Instagram gibt den Text nicht an andere Apps weiter. Nimm Screenshots oder füg den Text des Beitrags ein.",
@@ -29,16 +32,29 @@ const MESSAGES: Record<string, string> = {
 export const importError = (e: unknown) =>
   MESSAGES[(e as Error)?.message] ?? "Der Import hat nicht geklappt. Versuch es nochmals.";
 
-async function call(body: unknown): Promise<Response> {
+/** Wie fetch, meldet aber, wie viel schon hochgeladen ist */
+function send(url: string, headers: Record<string, string>, body: string, onStage: OnStage): Promise<Response> {
+  return new Promise((ok, fail) => {
+    const x = new XMLHttpRequest();
+    x.open("POST", url);
+    x.responseType = "blob";
+    for (const [k, v] of Object.entries(headers)) x.setRequestHeader(k, v);
+    x.upload.onprogress = (e) => e.lengthComputable && onStage({ step: "upload", done: e.loaded / e.total });
+    x.upload.onload = () => onStage({ step: "read" });
+    x.onload = () => ok(new Response(x.response as Blob, { status: x.status }));
+    x.onerror = () => fail(new Error("offline"));
+    x.send(body);
+  });
+}
+
+async function call(body: unknown, onStage?: OnStage): Promise<Response> {
   const { data } = await supabase.auth.getSession();
   if (!data.session) throw new Error("not_signed_in");
   let res: Response;
   try {
-    res = await fetch(`${SUPABASE_URL}/functions/v1/import-recipe`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${data.session.access_token}`, apikey: SUPABASE_KEY, "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    const url = `${SUPABASE_URL}/functions/v1/import-recipe`;
+    const headers = { authorization: `Bearer ${data.session.access_token}`, apikey: SUPABASE_KEY, "content-type": "application/json" };
+    res = onStage ? await send(url, headers, JSON.stringify(body), onStage) : await fetch(url, { method: "POST", headers, body: JSON.stringify(body) });
   } catch {
     throw new Error("offline");
   }
@@ -90,18 +106,21 @@ const fromInstagram = (i: Imported, link: string): Imported => ({
   },
 });
 
-export async function importFromInstagram(input: { photos: Blob[]; text: string; link: string }): Promise<Imported> {
-  if (input.photos.length) return fromInstagram(await importFromPhotos(input.photos), input.link);
+export async function importFromInstagram(input: { photos: Blob[]; text: string; link: string }, onStage: OnStage): Promise<Imported> {
+  if (input.photos.length) return fromInstagram(await importFromPhotos(input.photos, onStage), input.link);
+  onStage({ step: "read" });
   const draft: ImportDraft = await (await call({ type: "text", text: input.text })).json();
   return fromInstagram({ fields: toFields(draft, "link"), image: null }, input.link);
 }
 
-export async function importFromUrl(text: string): Promise<Imported> {
+export async function importFromUrl(text: string, onStage: OnStage): Promise<Imported> {
   const url = findUrl(text);
   if (!url) throw new Error("bad_url");
+  onStage({ step: "read" });
   const draft: ImportDraft = await (await call({ type: "url", url })).json();
   let image: Blob | null = null;
   if (draft.imageUrl) {
+    onStage({ step: "image" });
     try {
       image = await (await call({ type: "image", url: draft.imageUrl })).blob();
     } catch (e) {
@@ -112,9 +131,11 @@ export async function importFromUrl(text: string): Promise<Imported> {
   return { fields: { ...toFields(draft, "link"), description: null }, image };
 }
 
-export async function importFromPhotos(files: Blob[]): Promise<Imported> {
+export async function importFromPhotos(files: Blob[], onStage: OnStage): Promise<Imported> {
+  onStage({ step: "prepare" });
   const images = await Promise.all(files.map(async (f) => ({ mimeType: "image/jpeg", data: await toBase64(await forReading(f)) })));
-  const draft: ImportDraft = await (await call({ type: "photo", images })).json();
+  const draft: ImportDraft = await (await call({ type: "photo", images }, onStage)).json();
+  onStage({ step: "image" });
   const dish = draft.dishPhoto;
   const image = dish && files[dish.image] ? await cropDish(files[dish.image], dish.box).catch(() => null) : null;
   return { fields: toFields(draft, "photo"), image };

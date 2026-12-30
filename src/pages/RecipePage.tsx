@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useViewTransitionState } from "react-router";
-import { IconBack, IconBook, IconCart, IconEdit, IconMinus, IconPlus, IconShare, IconSun, IconTrash } from "../components/Icons.tsx";
+import { IconBack, IconBook, IconCart, IconEdit, IconMinus, IconPlus, IconShare, IconSun, IconTrash, IconWeek } from "../components/Icons.tsx";
 import { Entries } from "../components/Entries.tsx";
+import { DaySheet } from "../components/Planning.tsx";
 import { RecipeImage } from "../components/RecipeImage.tsx";
 import { ShareSheet } from "../components/ShareSheet.tsx";
 import { StarInput } from "../components/Stars.tsx";
@@ -76,7 +77,7 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
   const rating = useRatings().get(r.id);
   const [servings, setServings] = useState(r.servings);
   const [done, setDone] = useState<ReadonlySet<number>>(new Set());
-  const [sheet, setSheet] = useState<"share" | "books" | "delete" | null>(null);
+  const [sheet, setSheet] = useState<"share" | "books" | "delete" | "plan" | null>(null);
   const wake = useWakeLock();
   const shopping = useShopping(me);
   const moving = useViewTransitionState(`/rezept/${r.id}`);
@@ -181,14 +182,17 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
           </ul>
         ) : <p className="muted">Keine Zutaten erfasst.</p>}
         {factor !== 1 && <p className="small muted">Umgerechnet von {r.servings} {r.servings_unit ?? "Portionen"}. Zeiten im Text bleiben gleich.</p>}
+        <div className="to-shop">
         {r.ingredients.length > 0 && (shopping.recipes[r.id]
-          ? <Link className="btn small-btn to-shop" to="/einkauf"><IconCart size={18} /> Zur Einkaufsliste</Link>
+          ? <Link className="btn small-btn" to="/einkauf"><IconCart size={18} /> Zur Einkaufsliste</Link>
           : (
-            <button className="btn small-btn to-shop" onClick={() => {
+            <button className="btn small-btn" onClick={() => {
               shopping.setFactor(r.id, factor);
               toast("Zutaten sind auf der Einkaufsliste");
             }}><IconCart size={18} /> Auf die Einkaufsliste</button>
           ))}
+          <button className="btn small-btn" onClick={() => setSheet("plan")}><IconWeek size={18} /> Einplanen</button>
+        </div>
       </section>
 
       <section className="method" aria-label="Zubereitung">
@@ -220,6 +224,7 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
         <Entries recipeId={r.id} />
       </section>
 
+      {sheet === "plan" && <DaySheet recipe={r} onClose={() => setSheet(null)} />}
       {sheet === "share" && <ShareSheet target={{ kind: "recipe", id: r.id, name: r.title }} onClose={() => setSheet(null)} />}
       {sheet === "books" && <BooksSheet recipe={r} onClose={() => setSheet(null)} />}
       {sheet === "delete" && <DeleteSheet recipe={r} onClose={() => setSheet(null)} />}

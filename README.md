@@ -32,13 +32,17 @@ Casserole leitet die Jahreszeiten aus den Zutaten ab (`src/lib/seasons.ts`), nac
 
 Das PDF entsteht im Browser (`src/lib/pdf.ts`), mit Titelseite, Inhaltsverzeichnis und Register nach Jahreszeit. Innerhalb der Jahreszeit gilt die Reihenfolge der Gänge. Jedes Rezept steht einmal im Buch, im Inhaltsverzeichnis aber unter jeder passenden Jahreszeit (`src/lib/cookbook.ts`). Die Schriften in `src/assets/pdf/` sind feste Schnitte der variablen Schriften der App (SIL Open Font License).
 
+### Wochenplan und Vorschläge
+
+Der Wochenplan ordnet jedem Tag ein Rezept zu (`src/lib/week.ts`, `src/lib/weekPlan.ts`) und liegt wie die Einkaufsliste auf dem Gerät. Daraus entsteht mit einem Tippen die Einkaufsliste der Woche (`src/lib/shoppingState.ts`). Vorschläge erscheinen einzeln, am längsten nicht geöffnete zuerst: rauf wischen plant für den nächsten freien Tag, runter wischen verwirft für diese Runde. Schütteln (`src/lib/shake.ts`) lost überall in der App einen Hauptgang aus.
+
 ### Einkaufsliste
 
 `src/lib/shopping.ts` zählt gleiche Zutaten mehrerer Rezepte zusammen, rundet auf Einkaufsmengen und sortiert nach Abteilung. Die Liste liegt auf dem Gerät und funktioniert ohne Empfang. Beim Abmelden wird sie gelöscht.
 
 ## Einrichten
 
-1. **Gemini-Schlüssel:** Supabase, Edge Functions, Secrets: `GEMINI_API_KEY`. Optional `GEMINI_MODEL`, Vorgabe ist `gemini-3.8-flash`.
+1. **Gemini-Schlüssel:** Supabase, Edge Functions, Secrets: `GEMINI_API_KEY`. Optional `GEMINI_MODEL`, Vorgabe ist `gemini-3.8-flash`. Ist es überlastet, springen andere Modelle ein.
 2. **Adresse der App:** Supabase, Authentication, URL Configuration: Site URL und Redirect URL auf die Adresse der App setzen.
 3. **E-Mail-Bestätigung:** Supabase verschickt ohne eigenen Mailserver nur an Mitglieder des eigenen Supabase-Teams. Entweder unter Authentication, Sign In / Providers, Email die Option «Confirm email» ausschalten oder einen eigenen SMTP-Server hinterlegen. Ohne SMTP funktioniert auch «Passwort vergessen» nur für Team-Mitglieder.
 4. **GitHub Pages:** Settings, Pages, Source: GitHub Actions.

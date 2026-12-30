@@ -1,11 +1,11 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { IconCamera, IconLink, IconPen, IconPost } from "../components/Icons.tsx";
+import { ImportProgress } from "../components/ImportProgress.tsx";
 import { PhotoPicker } from "../components/PhotoPicker.tsx";
-import { Pot } from "../components/Pot.tsx";
 import { ErrorNote } from "../components/ui.tsx";
 import {
-  type Imported, importError, importFromInstagram, importFromPhotos, importFromUrl, instagramUrl, setHandover,
+  type Imported, importError, importFromInstagram, importFromPhotos, importFromUrl, instagramUrl, setHandover, type Stage,
 } from "../lib/importer.ts";
 
 type From = "link" | "photo" | "insta";
@@ -33,6 +33,7 @@ export function Add() {
   const [caption, setCaption] = useState("");
   const [hint, setHint] = useState(false);
   const [busy, setBusy] = useState<From | null>(null);
+  const [stage, setStage] = useState<Stage>({ step: "prepare" });
   const [error, setError] = useState<{ way: From; text: string } | null>(null);
   const alive = useRef(true);
   useEffect(() => {
@@ -42,17 +43,22 @@ export function Add() {
     };
   }, []);
 
-  const start = async (way: From, job: () => Promise<Imported>) => {
+  const start = async (way: From, job: (onStage: (s: Stage) => void) => Promise<Imported>) => {
     setBusy(way);
+    setStage({ step: "prepare" });
     setError(null);
     try {
-      const result = await job();
+      const result = await job(setStage);
       if (!alive.current) return; // inzwischen weggegangen
       setHandover(result);
       navigate("/neu/pruefen");
     } catch (e) {
       console.warn(e);
-      if (alive.current) setError({ way, text: importError(e) });
+      if (alive.current) {
+        setError({ way, text: importError(e) });
+        // Unter den Fotos wäre die Meldung sonst leicht zu übersehen
+        setTimeout(() => document.querySelector(".error-note")?.scrollIntoView({ block: "center" }));
+      }
     } finally {
       if (alive.current) setBusy(null);
     }
@@ -60,7 +66,7 @@ export function Add() {
 
   const fetchLink = (text: string) => {
     const insta = instagramUrl(text);
-    if (!insta) return void start("link", () => importFromUrl(text));
+    if (!insta) return void start("link", (on) => importFromUrl(text, on));
     // Instagram-Links gehören in den Abschnitt darunter
     setPost(insta);
     setUrl("");
@@ -79,23 +85,17 @@ export function Add() {
   });
 
   if (busy) {
-    return (
-      <main className="page working" aria-live="polite">
-        <Pot categories={["hauptgang"]} className="pot-simmer" />
-        <h1>{busy === "link" ? "Rezept wird geholt" : "Rezept wird gelesen"}</h1>
-        <p className="muted">{busy === "link" ? "Das dauert ein paar Sekunden." : "Das dauert bis zu einer Minute."}</p>
-      </main>
-    );
+    return <ImportProgress stage={stage} link={busy === "link"} />;
   }
 
-  const readPost = () => start("insta", () => importFromInstagram({ photos: shots, text: caption, link: post }));
+  const readPost = (photos: File[] = shots) => start("insta", (on) => importFromInstagram({ photos, text: caption, link: post }, on));
   return (
     <main className="page narrow">
       <div className="page-head"><h1>Rezept erfassen</h1></div>
 
       <Way icon={<IconCamera />} title="Vom Foto" text="Kochbuch, Zeitschrift oder handgeschriebener Zettel. Mehrere Seiten gehören zum selben Rezept.">
         <PhotoPicker camera photos={photos} onChange={setPhotos} pick="Aus Galerie wählen" action="Rezept lesen"
-          onSubmit={() => start("photo", () => importFromPhotos(photos))} />
+          onSubmit={(all) => start("photo", (on) => importFromPhotos(all, on))} />
         <ErrorNote>{error?.way === "photo" && error.text}</ErrorNote>
       </Way>
 

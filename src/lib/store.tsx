@@ -3,6 +3,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import { forgetImages, removeImages, uploadImage } from "./images.ts";
 import { forgetShopping } from "./shoppingList.ts";
 import { supabase } from "./supabase.ts";
+import { forgetPlan } from "./weekPlan.ts";
 import type {
   CollectionShare, Cookbook, CookbookMember, CookbookRecipe, Entry, Rating, Recipe, RecipeFields, RecipeShare,
 } from "./types.ts";
@@ -79,6 +80,7 @@ export function clearDevice() {
   } catch { /* egal */ }
   forgetImages();
   forgetShopping();
+  forgetPlan();
 }
 
 export class ConflictError extends Error {}

@@ -1,12 +1,15 @@
 import type { Session } from "@supabase/supabase-js";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createHashRouter, Link, NavLink, Outlet, ScrollRestoration, useLocation, useRouteError } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { IconAgain, IconBook, IconCart, IconFile, IconPot, IconShare, IconUser } from "./components/Icons.tsx";
+import { IconAgain, IconBook, IconCart, IconFile, IconPot, IconShare, IconUser, IconWeek } from "./components/Icons.tsx";
 import { AddPot, Logo } from "./components/Logo.tsx";
 import { PdfSheet } from "./components/PdfSheet.tsx";
+import { drawMain, RandomSheet } from "./components/Planning.tsx";
 import { ShareSheet } from "./components/ShareSheet.tsx";
 import { Empty, Toaster } from "./components/ui.tsx";
+import { onRandom } from "./lib/random.ts";
+import { useShake } from "./lib/shake.ts";
 import { useShopping } from "./lib/shoppingList.ts";
 import { clearDevice, StoreProvider, useStore } from "./lib/store.tsx";
 import { supabase } from "./lib/supabase.ts";
@@ -20,25 +23,42 @@ import { EditRecipe, NewRecipe } from "./pages/RecipeForm.tsx";
 import { RecipePage } from "./pages/RecipePage.tsx";
 import { Shopping } from "./pages/Shopping.tsx";
 import { Suggestions } from "./pages/Suggestions.tsx";
+import { Week } from "./pages/Week.tsx";
 
-/** Oben fest, was alle Rezepte betrifft. Gleich gebaut wie die Navigation unten. */
+/** Oben fest, was alle Rezepte betrifft, und das Konto. Gleich gebaut wie die Navigation unten. */
 function Quick() {
   const { recipes, people, me } = useStore();
   const { empty } = useShopping(me);
   const shopping = useLocation().pathname === "/einkauf";
   const [sheet, setSheet] = useState<"share" | "pdf" | null>(null);
-  if (!recipes.length) return null;
   return (
     <>
-      <div className="quick" role="group" aria-label="Alle Rezepte">
+      <div className="quick">
+        {recipes.length > 0 && <>
         <button type="button" onClick={() => setSheet("share")} title="Alle teilen"><IconShare /><span>Alle teilen</span></button>
         <button type="button" onClick={() => setSheet("pdf")} title="Als PDF"><IconFile /><span>Als PDF</span></button>
         <Link to={empty ? "/?wahl=1" : "/einkauf"} className={shopping ? "on" : ""} aria-current={shopping ? "page" : undefined} title="Einkaufsliste"><IconCart /><span>Einkaufsliste</span></Link>
+        </>}
+        <NavLink to="/konto" className={({ isActive }) => (isActive ? "on" : "")} title="Konto"><IconUser /><span>Konto</span></NavLink>
       </div>
       {sheet === "share" && <ShareSheet target={{ kind: "collection" }} onClose={() => setSheet(null)} />}
       {sheet === "pdf" && <PdfSheet recipes={recipes} name={`Rezepte von ${people[me] ?? "mir"}`} onClose={() => setSheet(null)} />}
     </>
   );
+}
+
+/** Schütteln, überall in der App: ein zufälliger Hauptgang. Nochmals schütteln bringt den nächsten. */
+function Random() {
+  const { recipes } = useStore();
+  const [shown, setShown] = useState<{ id: string | null; n: number } | null>(null);
+  const draw = useCallback(() => setShown((s) => ({ id: drawMain(recipes, s?.id ?? undefined), n: s ? s.n : Date.now() })), [recipes]);
+  useEffect(() => onRandom(draw), [draw]);
+  useShake(() => {
+    if (document.querySelector("dialog.camera[open], dialog.viewer[open], .day-list")) return;
+    navigator.vibrate?.(60);
+    draw();
+  });
+  return shown && <RandomSheet key={shown.n} id={shown.id} onAgain={draw} onClose={() => setShown(null)} />;
 }
 
 function Layout() {
@@ -55,11 +75,12 @@ function Layout() {
           <NavLink to="/kochbuecher"><IconBook /><span>Kochbücher</span></NavLink>
           <NavLink to="/neu" className="nav-add"><AddPot /><span>Erfassen</span></NavLink>
           <NavLink to="/vorschlaege"><IconAgain /><span>Vorschläge</span></NavLink>
-          <NavLink to="/konto"><IconUser /><span>Konto</span></NavLink>
+          <NavLink to="/woche"><IconWeek /><span>Woche</span></NavLink>
         </nav>
       </header>
       {offline && <p className="offline" role="status">Keine Verbindung. Du siehst den letzten Stand.</p>}
       {ready ? <Outlet /> : <main className="page" aria-busy="true"><p className="visually-hidden">Wird geladen</p></main>}
+      <Random />
       <ScrollRestoration getKey={(l) => (l.pathname === "/" ? "rezepte" : l.key)} />
     </div>
   );
@@ -92,6 +113,7 @@ const router = createHashRouter([
       { path: "/kochbuecher", element: <Cookbooks /> },
       { path: "/kochbuch/:id", element: <CookbookPage /> },
       { path: "/vorschlaege", element: <Suggestions /> },
+      { path: "/woche", element: <Week /> },
       { path: "/einkauf", element: <Shopping /> },
       { path: "/einladung/:token", element: <Invite /> },
       { path: "/konto", element: <Account /> },

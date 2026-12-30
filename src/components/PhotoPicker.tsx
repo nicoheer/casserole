@@ -17,7 +17,11 @@ function Thumb({ file, onRemove }: { file: Blob; onRemove: () => void }) {
 }
 
 /** Knopf, der die Kamera öffnet. Ohne Kamerazugriff hilft die Kamera-App des Geräts aus. */
-export function CameraButton({ label, max, className, onPhotos }: { label: string; max: number; className: string; onPhotos: (f: File[]) => void }) {
+export function CameraButton({ label, max, className, onPhotos, use = "Foto verwenden", more = "Noch ein Foto", onUse = onPhotos }: {
+  label: string; max: number; className: string; onPhotos: (f: File[]) => void;
+  /** Beschriftung und Wirkung des Hauptknopfs nach dem Auslösen */
+  use?: string; more?: string; onUse?: (f: File[]) => void;
+}) {
   const native = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   return (
@@ -31,7 +35,10 @@ export function CameraButton({ label, max, className, onPhotos }: { label: strin
         <IconCamera size={20} /> {label}
       </button>
       {open && (
-        <Camera max={max} onDone={(files) => {
+        <Camera max={max} use={use} more={more} onDone={(files) => {
+          setOpen(false);
+          onUse(files);
+        }} onClose={(files) => {
           setOpen(false);
           if (files.length) onPhotos(files);
         }} onFail={() => {
@@ -47,7 +54,7 @@ export function CameraButton({ label, max, className, onPhotos }: { label: strin
 /** Bilder sammeln: mit der Kamera oder aus der Galerie */
 export function PhotoPicker({ photos, onChange, camera, pick, more = "Weitere Seite", max = MAX_PHOTOS, action, onSubmit }: {
   photos: File[]; onChange: Dispatch<SetStateAction<File[]>>; camera?: boolean; pick: string; more?: string; max?: number;
-  action?: string; onSubmit?: () => void;
+  action?: string; onSubmit?: (photos: File[]) => void;
 }) {
   const gallery = useRef<HTMLInputElement>(null);
   const add = (files: File[]) => onChange((p) => [...p, ...files].slice(0, max));
@@ -67,11 +74,18 @@ export function PhotoPicker({ photos, onChange, camera, pick, more = "Weitere Se
       )}
       {photos.length < max && (
         <div className="photo-actions">
-          {camera && <CameraButton label={some ? more : "Foto aufnehmen"} max={max - photos.length} className={`${quiet}${some || !action ? "" : " primary"}`} onPhotos={add} />}
+          {camera && <CameraButton label={some ? more : "Foto aufnehmen"} max={max - photos.length} className={`${quiet}${some || !action ? "" : " primary"}`}
+            onPhotos={add} {...(action && onSubmit ? {
+              use: action, more: "Weitere Seite", onUse: (files: File[]) => {
+                const all = [...photos, ...files].slice(0, max);
+                onChange(all);
+                onSubmit(all);
+              },
+            } : {})} />}
           <button type="button" className={quiet} onClick={() => gallery.current?.click()}><IconImages size={20} /> {pick}</button>
         </div>
       )}
-      {some && action && <button type="button" className="btn primary" onClick={onSubmit}>{action}</button>}
+      {some && action && <button type="button" className="btn primary" onClick={() => onSubmit?.(photos)}>{action}</button>}
     </>
   );
 }

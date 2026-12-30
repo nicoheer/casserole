@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { ShareSheet } from "../components/ShareSheet.tsx";
+import { turnShakeOn } from "../components/Planning.tsx";
 import { ErrorNote, toast, useAction } from "../components/ui.tsx";
 import { clearDevice, useStore } from "../lib/store.tsx";
+import { canShake, switchShake, useShakeSetting } from "../lib/shake.ts";
 import { supabase } from "../lib/supabase.ts";
 
 export function Account() {
@@ -9,6 +11,7 @@ export function Account() {
   const [sharing, setSharing] = useState(false);
   const name = useAction();
   const leave = useAction();
+  const shakes = useShakeSetting();
   const fromOthers = collectionShares.filter((s) => s.member_id === me).map((s) => s.owner_id);
   const withOthers = collectionShares.filter((s) => s.owner_id === me).map((s) => people[s.member_id] ?? "Unbekannt");
   const single = recipeShares.filter((s) => s.user_id === me)
@@ -74,6 +77,16 @@ export function Account() {
         </form>
         <ErrorNote>{name.error}</ErrorNote>
       </section>
+
+      {canShake && (
+        <section className="block">
+          <h2>Schütteln</h2>
+          <label className="check">
+            <input type="checkbox" checked={shakes} onChange={() => (shakes ? void switchShake(false) : void turnShakeOn())} />
+            <span>Schütteln bringt einen zufälligen Hauptgang</span>
+          </label>
+        </section>
+      )}
 
       <section className="block">
         <h2>Anmeldung</h2>

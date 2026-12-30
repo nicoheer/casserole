@@ -43,6 +43,7 @@ export function Shopping() {
         <Empty title="Die Einkaufsliste ist leer">
           <p>Wähl die Rezepte, die du kochen willst. Casserole zählt die Zutaten zusammen.</p>
           <Link className="btn primary" to="/?wahl=1">Rezepte wählen</Link>
+          <Link className="btn" to="/woche">Aus dem Wochenplan</Link>
         </Empty>
       </main>
     );

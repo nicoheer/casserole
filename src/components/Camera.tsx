@@ -1,18 +1,31 @@
 import { useEffect, useRef, useState } from "react";
 import { IconClose } from "./Icons.tsx";
+import { toast } from "./ui.tsx";
 
 export const hasCamera = () => Boolean(navigator.mediaDevices?.getUserMedia);
 
-/** Kamera in der App: ein oder mehrere Fotos hintereinander aufnehmen */
-export function Camera({ max, onDone, onFail }: { max: number; onDone: (photos: File[]) => void; onFail: () => void }) {
+/** Mehr braucht es zum Lesen nicht, und ältere Handys kämen mit der vollen Auflösung an ihre Grenze */
+const MAX_EDGE = 2600;
+
+/**
+ * Kamera in der App. Nach dem Auslösen bleibt das Foto stehen: verwenden, nochmals oder eine weitere Seite.
+ * Schliessen behält, was schon aufgenommen ist.
+ */
+export function Camera({ max, use, more, onDone, onClose, onFail }: {
+  max: number; use: string; more: string; onDone: (photos: File[]) => void; onClose: (photos: File[]) => void; onFail: () => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const video = useRef<HTMLVideoElement>(null);
+  const still = useRef<HTMLCanvasElement>(null);
   const fail = useRef(onFail);
   fail.current = onFail;
   const [ready, setReady] = useState(false);
   const [shots, setShots] = useState<File[]>([]);
-  const [flash, setFlash] = useState(0);
-  const busy = useRef(false);
+  const [showing, setShowing] = useState(false);
+  /** Das stehende Foto liegt in der Liste. Bis dahin sind die Knöpfe kurz gesperrt. */
+  const [saved, setSaved] = useState(false);
+  /** Zählt mit, damit ein spät fertiges Bild nach "Nochmals" nicht doch noch dazukommt */
+  const turn = useRef(0);
 
   useEffect(() => {
     const d = dialog.current!;
@@ -38,37 +51,67 @@ export function Camera({ max, onDone, onFail }: { max: number; onDone: (photos: 
     };
   }, []);
 
+  const failed = (e?: unknown) => {
+    console.warn("Foto", e);
+    setShowing(false);
+    toast("Das Foto hat nicht geklappt. Versuch es nochmals.");
+  };
+
   const shoot = () => {
     const v = video.current!;
-    if (busy.current || !v.videoWidth || shots.length >= max) return;
-    busy.current = true;
-    const canvas = document.createElement("canvas");
-    canvas.width = v.videoWidth;
-    canvas.height = v.videoHeight;
-    canvas.getContext("2d")!.drawImage(v, 0, 0);
-    setFlash((n) => n + 1);
-    canvas.toBlob((b) => {
-      busy.current = false;
-      if (!b) return;
-      const file = new File([b], `foto-${Date.now()}.jpg`, { type: "image/jpeg" });
-      if (max === 1) onDone([file]);
-      else setShots((l) => [...l, file]);
-    }, "image/jpeg", 0.92);
+    const c = still.current!;
+    if (showing || !v.videoWidth || shots.length >= max) return;
+    const mine = ++turn.current;
+    try {
+      const scale = Math.min(1, MAX_EDGE / Math.max(v.videoWidth, v.videoHeight));
+      c.width = Math.round(v.videoWidth * scale);
+      c.height = Math.round(v.videoHeight * scale);
+      c.getContext("2d")!.drawImage(v, 0, 0, c.width, c.height);
+      setShowing(true);
+      c.toBlob((b) => {
+        if (mine !== turn.current) return;
+        if (!b) return failed("leer");
+        setShots((l) => [...l, new File([b], `foto-${Date.now()}.jpg`, { type: "image/jpeg" })]);
+        setSaved(true);
+      }, "image/jpeg", 0.9);
+    } catch (e) {
+      failed(e);
+    }
+  };
+  const live = () => {
+    turn.current++;
+    setShowing(false);
+    setSaved(false);
+    void video.current!.play().catch(() => {});
+  };
+  const again = () => {
+    if (saved) setShots((l) => l.slice(0, -1));
+    live();
   };
 
   return (
     <dialog ref={dialog} className="camera" aria-label="Kamera" onCancel={(e) => {
       e.preventDefault();
-      onDone(shots);
+      onClose(shots);
     }}>
-      <video ref={video} playsInline muted autoPlay onLoadedMetadata={() => setReady(true)} />
-      {flash > 0 && <span key={flash} className="camera-flash" />}
-      <button type="button" className="icon-btn camera-close" onClick={() => onDone([])} aria-label="Kamera schliessen"><IconClose /></button>
-      <div className="camera-bar">
-        <span className="camera-count" role="status">{shots.length ? `${shots.length} ${shots.length === 1 ? "Foto" : "Fotos"}` : ""}</span>
-        <button type="button" className="shutter" onClick={shoot} disabled={!ready || shots.length >= max} aria-label="Auslösen" />
-        <span>{shots.length > 0 && <button type="button" className="btn primary" onClick={() => onDone(shots)}>Fertig</button>}</span>
-      </div>
+      <video ref={video} playsInline muted autoPlay onLoadedMetadata={() => setReady(true)} onPlaying={() => setReady(true)} />
+      <canvas ref={still} hidden={!showing} />
+      {showing && <span className="camera-flash" />}
+      <button type="button" className="icon-btn camera-close" onClick={() => onClose(shots)} aria-label="Kamera schliessen"><IconClose /></button>
+      {showing ? (
+        <div className="camera-bar camera-check">
+          <p role="status">{shots.length > 1 ? `${shots.length} Fotos. ` : ""}Ist alles scharf und lesbar?</p>
+          <button type="button" className="btn primary" disabled={!saved} onClick={() => onDone(shots)}>{use}</button>
+          <button type="button" className="btn" onClick={again}>Nochmals</button>
+          {max > 1 && <button type="button" className="btn" disabled={!saved || shots.length >= max} onClick={live}>{more}</button>}
+        </div>
+      ) : (
+        <div className="camera-bar">
+          <span className="camera-count" role="status">{shots.length ? `${shots.length} ${shots.length === 1 ? "Foto" : "Fotos"}` : ""}</span>
+          <button type="button" className="shutter" onClick={shoot} disabled={!ready || shots.length >= max} aria-label="Auslösen" />
+          <span>{shots.length > 0 && <button type="button" className="btn primary" onClick={() => onDone(shots)}>{use}</button>}</span>
+        </div>
+      )}
     </dialog>
   );
 }
