@@ -4,7 +4,7 @@ import { IconCart, IconSearch } from "../components/Icons.tsx";
 import { turnShakeOn } from "../components/Planning.tsx";
 import { type Pick, RecipeGrid } from "../components/RecipeGrid.tsx";
 import { Empty } from "../components/ui.tsx";
-import { CATEGORIES } from "../lib/categories.ts";
+import { CATEGORIES, categoryLabel } from "../lib/categories.ts";
 import { matches, queryWords } from "../lib/format.ts";
 import { seasonInfo, SEASONS, seasonLabel, type Season } from "../lib/seasons.ts";
 import { switchShake, useShakeInvite } from "../lib/shake.ts";
@@ -81,11 +81,6 @@ export function RecipeBrowser({ recipes, empty }: { recipes: Recipe[]; empty: Re
       return p;
     }, { replace: true });
 
-  const used = useMemo(() => {
-    const ids = new Set(recipes.flatMap((r) => r.categories));
-    return CATEGORIES.filter((c) => ids.has(c.id));
-  }, [recipes]);
-
   const shown = useMemo(() => {
     const list = recipes.filter((r) => (!cat || r.categories.includes(cat)) && (!query || matches(text(r), query)));
     const rated = (r: Recipe) => ratings.get(r.id)?.average ?? 0;
@@ -118,17 +113,15 @@ export function RecipeBrowser({ recipes, empty }: { recipes: Recipe[]; empty: Re
           <option value="az">A bis Z</option>
         </select>
       </div>
-      {used.length > 1 && (
-        <div className="chips" role="group" aria-label="Kategorie">
-          <button className="chip" aria-pressed={!cat} onClick={() => set("k", "")}>Alle</button>
-          {used.map((c) => (
-            <button key={c.id} className="chip" aria-pressed={cat === c.id} style={{ "--c": c.color } as React.CSSProperties}
-              onClick={() => set("k", cat === c.id ? "" : c.id)}>
-              {c.label}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="chips" role="group" aria-label="Kategorie">
+        <button className="chip" aria-pressed={!cat} onClick={() => set("k", "")}>Alle</button>
+        {CATEGORIES.map((c) => (
+          <button key={c.id} className="chip" aria-pressed={cat === c.id} style={{ "--c": c.color } as React.CSSProperties}
+            onClick={() => set("k", cat === c.id ? "" : c.id)}>
+            {c.label}
+          </button>
+        ))}
+      </div>
       <div className="chips seasons" role="group" aria-label="Jahreszeit">
         {SEASONS.map((s) => (
           <button key={s.id} className="chip" aria-pressed={season === s.id} style={{ "--c": s.color } as React.CSSProperties}
@@ -146,8 +139,8 @@ export function RecipeBrowser({ recipes, empty }: { recipes: Recipe[]; empty: Re
         </section>
       )}
       {!inSeason.length && !always.length && (
-        <Empty title="Nichts gefunden">
-          <button className="btn" onClick={() => setParams(picking ? { wahl: "1" } : {}, { replace: true })}>Suche zurücksetzen</button>
+        <Empty title={cat && !recipes.some((r) => r.categories.includes(cat)) ? `Noch kein Rezept unter ${categoryLabel(cat)}` : "Nichts gefunden"}>
+          <button className="btn" onClick={() => setParams(picking ? { wahl: "1" } : {}, { replace: true })}>Alle Rezepte zeigen</button>
         </Empty>
       )}
       {picking && <PickBar picked={picked} />}
