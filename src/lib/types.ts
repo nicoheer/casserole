@@ -44,7 +44,8 @@ export type RecipeShare = { recipe_id: string; user_id: string };
 export type ShareTarget =
   | { kind: "cookbook"; id: string; name: string }
   | { kind: "recipe"; id: string; name: string }
-  | { kind: "collection" };
+  | { kind: "collection" }
+  | { kind: "plan"; id: string };
 
 /** Antwort der Import-Funktion, siehe supabase/functions/import-recipe/parse.ts */
 export type ImportDraft = {

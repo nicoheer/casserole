@@ -4,6 +4,7 @@ import { IconClose, IconMinus, IconPlus, IconShare } from "../components/Icons.t
 import { Empty, Sheet, toast } from "../components/ui.tsx";
 import { byAisle, shoppingItems } from "../lib/shopping.ts";
 import { useShopping } from "../lib/shoppingList.ts";
+import { usePlanState } from "../lib/plan.ts";
 import { useStore } from "../lib/store.tsx";
 import type { Recipe } from "../lib/types.ts";
 
@@ -22,13 +23,16 @@ function Portions({ recipe: r, factor, onChange }: { recipe: Recipe; factor: num
 }
 
 export function Shopping() {
-  const { recipes: all, me } = useStore();
+  const { recipes: all, me, offline } = useStore();
+  const plan = usePlanState(me);
+  const others = plan.members.filter((m) => m.id !== me).map((m) => m.name);
   const list = useShopping(me);
   const recipes = useMemo(() => all.filter((r) => list.recipes[r.id]).sort((a, b) => a.title.localeCompare(b.title, "de-CH")), [all, list.recipes]);
   const items = useMemo(
     () => shoppingItems(recipes.map((r) => ({ title: r.title, factor: list.recipes[r.id], ingredients: r.ingredients }))),
     [recipes, list.recipes],
   );
+  const missing = Object.keys(list.recipes).length - recipes.length;
   const aisles = byAisle(items);
   const isDone = (i: (typeof items)[number]) => list.done[i.key] === i.amount;
   const open = items.filter((i) => !isDone(i)).length + list.extra.filter((e) => !e.done).length;
@@ -37,7 +41,7 @@ export function Shopping() {
   const [showRecipes] = useState(open === total);
   const [clearing, setClearing] = useState(false);
 
-  if (!recipes.length && !list.extra.length) {
+  if (!recipes.length && !list.extra.length && !missing) {
     return (
       <main className="page">
         <Empty title="Die Einkaufsliste ist leer">
@@ -74,12 +78,15 @@ export function Shopping() {
       <div className="page-head">
         <h1>Einkaufsliste</h1>
         <p className="lead" role="status">{open ? `Noch ${open} von ${total}` : "Alles im Korb"}</p>
+        {others.length > 0 && <p className="muted">Gemeinsam mit <b>{others.join(", ")}</b></p>}
+        {offline && plan.waiting > 0 && <p className="small muted">Du kannst weiter abhaken. Abgeglichen wird, sobald du wieder Empfang hast.</p>}
         <div className="actions">
           <button className="btn" onClick={send} disabled={!open}><IconShare size={18} /> Liste verschicken</button>
           <button className="text-btn" onClick={() => setClearing(true)}>Liste leeren</button>
         </div>
       </div>
 
+      {missing > 0 && <p className="note">Die Zutaten von {missing === 1 ? "einem Rezept" : `${missing} Rezepten`} fehlen hier. {missing === 1 ? "Es ist" : "Sie sind"} nicht mit dir geteilt.</p>}
       {recipes.length > 0 ? (
         <details className="shop-recipes" open={showRecipes}>
           <summary>{recipes.length === 1 ? "Für 1 Rezept" : `Für ${recipes.length} Rezepte`}</summary>
@@ -142,7 +149,7 @@ export function Shopping() {
 
       {clearing && (
         <Sheet title="Liste leeren?" onClose={() => setClearing(false)}>
-          <p>Alle Rezepte, Haken und eigenen Einträge verschwinden von der Einkaufsliste. Die Rezepte selbst bleiben.</p>
+          <p>Alle Rezepte, Haken und eigenen Einträge verschwinden von der Einkaufsliste{others.length > 0 && `, auch bei ${others.join(", ")}`}. Die Rezepte selbst bleiben.</p>
           <button className="btn danger wide" onClick={() => {
             list.clear();
             setClearing(false);

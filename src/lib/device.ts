@@ -11,9 +11,7 @@ export function deviceStore<T>(key: string, empty: T, valid: (v: Partial<T>) => 
   const read = (): Saved | null => {
     try {
       const s = JSON.parse(localStorage.getItem(key) ?? "null");
-      // Bis zur ersten Fassung mit Wochenplan hiess das Feld "list"
-      const value = s?.value ?? s?.list;
-      return s?.userId && value && valid(value) ? { userId: s.userId, value } : null;
+      return s?.userId && s.value && valid(s.value) ? s : null;
     } catch {
       return null;
     }

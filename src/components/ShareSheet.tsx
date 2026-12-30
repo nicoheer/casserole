@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { dateText } from "../lib/format.ts";
+import { leavePlan, usePlanState } from "../lib/plan.ts";
 import { useStore } from "../lib/store.tsx";
 import { appUrl, errorText, supabase } from "../lib/supabase.ts";
 import type { ShareTarget } from "../lib/types.ts";
@@ -11,17 +12,24 @@ const EXPLAIN = {
   cookbook: "Alle im Kochbuch sehen den aktuellen Stand, können Rezepte bearbeiten und eigene hineinlegen.",
   recipe: "Wer eingeladen ist, sieht dieses Rezept immer aktuell und kann es bearbeiten.",
   collection: "Wer eingeladen ist, sieht alle deine Rezepte, auch künftige, und kann sie bearbeiten.",
+  plan: "Ihr führt danach denselben Wochenplan und dieselbe Einkaufsliste. Beide können einplanen, ändern und abhaken. Eingeplante Rezepte sehen und bearbeiten beide.",
 };
+const TITLE = { collection: "Ganze Sammlung teilen", plan: "Wochenplan teilen" };
+const TEXT = { collection: "Ich teile meine Rezeptsammlung mit dir:", plan: "Planst du mit mir, was wir kochen? Hier ist mein Wochenplan:" };
 
 export function ShareSheet({ target, onClose }: { target: ShareTarget; onClose: () => void }) {
   const store = useStore();
   const { me, people, members, recipeShares, collectionShares, refresh, removeMember } = store;
   const [link, setLink] = useState<Link | null | undefined>(undefined);
   const { busy, error, run, setError } = useAction();
+  const plan = usePlanState(me);
   const targetId = target.kind === "collection" ? null : target.id;
+  // Zum Plan einladen und entfernen darf nur, wem er gehört
+  const guest = target.kind === "plan" && plan.owner !== me;
 
   const current = target.kind === "cookbook"
     ? members.filter((m) => m.cookbook_id === target.id && m.user_id !== me).map((m) => m.user_id)
+    : target.kind === "plan" ? plan.members.filter((m) => m.id !== me).map((m) => m.id)
     : target.kind === "recipe"
     ? recipeShares.filter((s) => s.recipe_id === target.id).map((s) => s.user_id)
     : collectionShares.filter((s) => s.owner_id === me).map((s) => s.member_id);
@@ -31,20 +39,23 @@ export function ShareSheet({ target, onClose }: { target: ShareTarget; onClose: 
       .gt("expires_at", new Date(Date.now() + 86400000).toISOString());
     if (target.kind === "cookbook") q = q.eq("cookbook_id", targetId!);
     if (target.kind === "recipe") q = q.eq("recipe_id", targetId!);
+    if (target.kind === "plan") q = q.eq("plan_id", targetId!);
     const { data, error } = await q.order("expires_at", { ascending: false }).limit(1);
     if (error) throw error;
     setLink(data[0] ?? null);
   }, [target.kind, targetId]);
 
   useEffect(() => {
+    if (guest) return;
     findLink().catch((e) => setError(errorText(e)));
-  }, [findLink, setError]);
+  }, [findLink, setError, guest]);
 
   const create = () => run(async () => {
     const { data, error } = await supabase.from("share_links").insert({
       kind: target.kind,
       ...(target.kind === "cookbook" ? { cookbook_id: target.id } : {}),
       ...(target.kind === "recipe" ? { recipe_id: target.id } : {}),
+      ...(target.kind === "plan" ? { plan_id: target.id } : {}),
     }).select("token,expires_at").single();
     if (error) throw error;
     setLink(data);
@@ -52,8 +63,7 @@ export function ShareSheet({ target, onClose }: { target: ShareTarget; onClose: 
 
   const url = link ? `${appUrl()}#/einladung/${link.token}` : "";
   const send = async () => {
-    const text = target.kind === "collection"
-      ? "Ich teile meine Rezeptsammlung mit dir:"
+    const text = target.kind === "collection" || target.kind === "plan" ? TEXT[target.kind]
       : target.kind === "cookbook" ? `Komm in mein Kochbuch «${target.name}»:` : `Ich teile das Rezept «${target.name}» mit dir:`;
     if (navigator.share) {
       try {
@@ -70,9 +80,13 @@ export function ShareSheet({ target, onClose }: { target: ShareTarget; onClose: 
     }
   };
 
+  const nameOf = (id: string) => people[id] ?? plan.members.find((m) => m.id === id)?.name ?? "Unbekannt";
   const remove = (userId: string) => run(async () => {
     if (target.kind === "cookbook") {
       await removeMember(target.id, userId);
+    } else if (target.kind === "plan") {
+      await leavePlan(me, userId);
+      setLink(null); // Der alte Link gilt danach nicht mehr
     } else {
       const { error } = target.kind === "recipe"
         ? await supabase.from("recipe_shares").delete().eq("recipe_id", target.id).eq("user_id", userId)
@@ -80,11 +94,28 @@ export function ShareSheet({ target, onClose }: { target: ShareTarget; onClose: 
       if (error) throw error;
     }
     await refresh();
-    toast(`${people[userId] ?? "Person"} hat keinen Zugriff mehr`);
+    toast(`${nameOf(userId)} hat keinen Zugriff mehr`);
   });
 
+  if (guest) {
+    return (
+      <Sheet title="Gemeinsamer Wochenplan" onClose={onClose}>
+        <p className="muted">{EXPLAIN.plan.replace("danach ", "")}</p>
+        <p>Mit dabei: {current.map(nameOf).join(", ")}. Einladen kann nur {nameOf(plan.owner)}.</p>
+        <p className="small muted">Verlässt du den Plan, bekommst du eine eigene Kopie vom jetzigen Stand. Eure Änderungen gehen danach getrennte Wege.</p>
+        <ErrorNote>{error}</ErrorNote>
+        <button className="btn danger wide" disabled={busy} onClick={() => run(async () => {
+          await leavePlan(me);
+          await refresh();
+          toast("Du planst jetzt wieder für dich");
+          onClose();
+        })}>Plan verlassen</button>
+      </Sheet>
+    );
+  }
+
   return (
-    <Sheet title={target.kind === "collection" ? "Ganze Sammlung teilen" : `«${target.name}» teilen`} onClose={onClose}>
+    <Sheet title={target.kind === "collection" || target.kind === "plan" ? TITLE[target.kind] : `«${target.name}» teilen`} onClose={onClose}>
       <p className="muted">{EXPLAIN[target.kind]}</p>
       {link === null && <button className="btn primary wide" onClick={create} disabled={busy}>Einladungslink erstellen</button>}
       {link && (
@@ -102,6 +133,7 @@ export function ShareSheet({ target, onClose }: { target: ShareTarget; onClose: 
           </p>
         </div>
       )}
+      {target.kind === "plan" && <p className="small muted">Damit ihr auch aus allen Rezepten des anderen wählen könnt, teilt zusätzlich eure Sammlungen: oben mit «Alle teilen».</p>}
       <ErrorNote>{error}</ErrorNote>
       {current.length > 0 && (
         <>
@@ -109,7 +141,7 @@ export function ShareSheet({ target, onClose }: { target: ShareTarget; onClose: 
           <ul className="rows">
             {current.map((id) => (
               <li key={id}>
-                <span>{people[id] ?? "Unbekannt"}</span>
+                <span>{nameOf(id)}</span>
                 <button className="text-btn" disabled={busy} onClick={() => remove(id)}>Entfernen</button>
               </li>
             ))}

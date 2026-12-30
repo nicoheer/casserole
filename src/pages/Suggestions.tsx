@@ -1,7 +1,7 @@
 import { type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { IconBack, IconDice, IconDown, IconUndo, IconUp } from "../components/Icons.tsx";
-import { Facts, usePlan } from "../components/Planning.tsx";
+import { Facts, NOT_SHARED, usePlan } from "../components/Planning.tsx";
 import { RecipeImage } from "../components/RecipeImage.tsx";
 import { StarBadge } from "../components/Stars.tsx";
 import { Empty, toast } from "../components/ui.tsx";
@@ -86,7 +86,7 @@ function Card({ recipe: r, note, rating, target, leaving, onDecide }: {
 
 export function Suggestions() {
   const { recipes, opens, me } = useStore();
-  const { on, setDay, days: plan } = usePlan();
+  const { on, taken, setDay, days: plan } = usePlan();
   const ratings = useRatings();
   const [params, setParams] = useSearchParams();
   const [, redraw] = useState(0);
@@ -110,8 +110,8 @@ export function Suggestions() {
   let monday = mondayOf(isDay(asked) && asked >= mondayOf(today) ? asked : today);
   const chosen = picked && picked >= today && mondayOf(picked) === monday ? picked : null;
   const wanted = monday;
-  while (!chosen && !freeDay(monday, (d) => !!on(d), today)) monday = addDays(monday, 7);
-  const target = chosen ?? freeDay(monday, (d) => !!on(d), today)!;
+  while (!chosen && !freeDay(monday, taken, today)) monday = addDays(monday, 7);
+  const target = chosen ?? freeDay(monday, taken, today)!;
 
   const courses = useMemo(() => CATEGORIES.filter((c) => recipes.some((r) => r.categories.includes(c.id))), [recipes]);
   const planned = new Set(Object.entries(plan).filter(([d]) => d >= today).map(([, id]) => id));
@@ -128,13 +128,13 @@ export function Suggestions() {
         steps.push({ id: card.id, day: target, before: plan[target] });
         setDay(target, card.id);
         setPicked(null);
-        const full = !freeDay(monday, (d) => d === target || !!on(d), today);
+        const full = !freeDay(monday, (d) => d === target || taken(d), today);
         if (full && !picked) toast(`${weekName(monday, today)} ist voll geplant. Weiter mit der nächsten.`);
       } else steps.push({ id: card.id });
       setLeaving(null);
       redraw((n) => n + 1);
     }, OUT);
-  }, [card, leaving, steps, target, plan, setDay, monday, on, picked, today]);
+  }, [card, leaving, steps, target, plan, setDay, monday, taken, picked, today]);
 
   const undo = () => {
     const last = steps.pop();
@@ -186,16 +186,16 @@ export function Suggestions() {
           set("w", addDays(monday, -7));
           // Eine volle Woche hat keinen freien Tag: Dann gilt ihr letzter, sonst käme man nicht zurück
           const back = addDays(monday, -7);
-          if (!freeDay(back, (d) => !!on(d), today)) setPicked(addDays(back, 6));
+          if (!freeDay(back, taken, today)) setPicked(addDays(back, 6));
         }}><IconBack size={20} /></button>
         {daysFrom(monday).map((d) => (
           <button key={d} className="strip-day" disabled={d < today} aria-pressed={d === target}
-            aria-label={`${weekday(d)}, ${on(d) ? on(d)!.title : "frei"}`} onClick={() => {
+            aria-label={`${weekday(d)}, ${on(d)?.title ?? (taken(d) ? NOT_SHARED : "frei")}`} onClick={() => {
               if (monday !== wanted) set("w", monday);
               setPicked(d);
             }}>
             <span>{weekday(d).slice(0, 2)}</span>
-            {on(d) ? <RecipeImage categories={on(d)!.categories} path={on(d)!.image_path} /> : <b>{dayNumber(d)}</b>}
+            {on(d) ? <RecipeImage categories={on(d)!.categories} path={on(d)!.image_path} /> : <b className={taken(d) ? "strip-taken" : undefined}>{dayNumber(d)}</b>}
           </button>
         ))}
         <button className="icon-btn flip" aria-label="Woche danach" onClick={() => {

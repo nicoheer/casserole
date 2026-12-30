@@ -1,9 +1,8 @@
 import type { Session } from "@supabase/supabase-js";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { forgetImages, removeImages, uploadImage } from "./images.ts";
-import { forgetShopping } from "./shoppingList.ts";
+import { forgetPlan, syncPlan, usePlanState } from "./plan.ts";
 import { supabase } from "./supabase.ts";
-import { forgetPlan } from "./weekPlan.ts";
 import type {
   CollectionShare, Cookbook, CookbookMember, CookbookRecipe, Entry, Rating, Recipe, RecipeFields, RecipeShare,
 } from "./types.ts";
@@ -79,7 +78,6 @@ export function clearDevice() {
     localStorage.removeItem(SNAPSHOT);
   } catch { /* egal */ }
   forgetImages();
-  forgetShopping();
   forgetPlan();
 }
 
@@ -146,14 +144,24 @@ export function StoreProvider({ session, children }: { session: Session; childre
   // Live-Abgleich: Jede Änderung von anderen löst ein Nachladen aus.
   useEffect(() => {
     void refresh();
+    void syncPlan(me);
     let debounce: ReturnType<typeof setTimeout> | undefined;
+    let debouncePlan: ReturnType<typeof setTimeout> | undefined;
+    const soonPlan = () => {
+      clearTimeout(debouncePlan);
+      debouncePlan = setTimeout(() => void syncPlan(me), 150);
+    };
     const soon = () => {
       clearTimeout(debounce);
       debounce = setTimeout(() => void refresh(), 250);
+      soonPlan();
     };
     let live = false;
     let channel = supabase.channel("casserole");
     for (const table of TABLES) channel = channel.on("postgres_changes", { event: "*", schema: "public", table }, soon);
+    channel = channel.on("postgres_changes", { event: "*", schema: "public", table: "plans" }, soonPlan)
+      // Wer dazukommt oder geht, ändert auch, welche Rezepte man sieht
+      .on("postgres_changes", { event: "*", schema: "public", table: "plan_members" }, soon);
     channel.subscribe((status) => {
       const was = live;
       live = status === "SUBSCRIBED";
@@ -168,13 +176,26 @@ export function StoreProvider({ session, children }: { session: Session; childre
     const poll = setInterval(() => !live && document.visibilityState === "visible" && soon(), 30000);
     return () => {
       clearTimeout(debounce);
+      clearTimeout(debouncePlan);
       clearInterval(poll);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", soon);
       window.removeEventListener("offline", onOffline);
       void supabase.removeChannel(channel);
     };
-  }, [refresh]);
+  }, [refresh, me]);
+
+  // Hat jemand ein Rezept eingeplant, das wir noch nicht kennen, die Rezepte einmal nachladen.
+  // Eines, das nicht mit uns geteilt ist, bleibt unbekannt. Danach also nicht weiter fragen.
+  const plan = usePlanState(me);
+  const asked = useRef("");
+  useEffect(() => {
+    if (!ready) return;
+    const known = new Set(data.recipes.map((r) => r.id));
+    const unknown = [...new Set([...Object.values(plan.days), ...Object.keys(plan.recipes)])].filter((id) => !known.has(id)).sort().join();
+    if (unknown && unknown !== asked.current) void refresh();
+    asked.current = unknown;
+  }, [plan, data.recipes, ready, refresh]);
 
   const actions = useMemo(() => {
     const check = ({ error }: { error: unknown }) => {

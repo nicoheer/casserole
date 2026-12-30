@@ -12,13 +12,23 @@ import { IconSearch } from "./Icons.tsx";
 import { RecipeImage } from "./RecipeImage.tsx";
 import { Sheet, toast } from "./ui.tsx";
 
-/** Der Plan mit echten Rezepten. Gelöschte oder nicht mehr geteilte gelten als freier Tag. */
+/**
+ * Der Plan mit echten Rezepten. taken: Der Tag ist vergeben, auch wenn man das Rezept nicht sieht. Das kommt im
+ * gemeinsamen Plan vor, wenn jemand ein Rezept einer dritten Person einplant.
+ */
 export function usePlan() {
   const { me, recipes } = useStore();
   const plan = useWeekPlan(me);
   const byId = useMemo(() => new Map(recipes.map((r) => [r.id, r])), [recipes]);
-  return { ...plan, on: (day: string): Recipe | undefined => byId.get(plan.days[day]) };
+  return {
+    ...plan,
+    on: (day: string): Recipe | undefined => byId.get(plan.days[day]),
+    taken: (day: string) => !!plan.days[day],
+    others: plan.members.filter((m) => m.id !== me),
+  };
 }
+
+export const NOT_SHARED = "Nicht mit dir geteiltes Rezept";
 
 /** Kurze Angaben unter dem Titel */
 export function Facts({ recipe: r }: { recipe: Recipe }) {
@@ -33,7 +43,7 @@ export function Facts({ recipe: r }: { recipe: Recipe }) {
 
 /** Wann kochst du dieses Rezept? Die nächsten zwei Wochen zur Auswahl. */
 export function DaySheet({ recipe, onClose }: { recipe: Recipe; onClose: () => void }) {
-  const { on, setDay } = usePlan();
+  const { on, taken, setDay } = usePlan();
   return (
     <Sheet title="Wann kochst du es?" onClose={onClose}>
       <ul className="day-list">
@@ -47,7 +57,7 @@ export function DaySheet({ recipe, onClose }: { recipe: Recipe; onClose: () => v
                 onClose();
               }}>
                 <b>{nearText(day)}</b>
-                <span className="small muted">{planned ? planned.title : "frei"}</span>
+                <span className="small muted">{planned ? planned.title : taken(day) ? NOT_SHARED : "frei"}</span>
               </button>
             </li>
           );

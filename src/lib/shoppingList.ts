@@ -1,16 +1,12 @@
 import { useMemo } from "react";
-import { deviceStore } from "./device.ts";
+import { changePlan, usePlanState } from "./plan.ts";
 import { type ShoppingState, withWeek } from "./shoppingState.ts";
 
-const EMPTY: ShoppingState = { recipes: {}, done: {}, extra: [] };
-/** Die Liste bleibt auf dem Gerät. So geht sie auch im Laden ohne Empfang. */
-const store = deviceStore<ShoppingState>("casserole.einkauf", EMPTY, (v) => !!v.recipes && !!v.done && Array.isArray(v.extra));
-export const forgetShopping = store.forget;
-
 export function useShopping(userId: string) {
-  const list = store.use(userId);
+  const { recipes, done, extra, week } = usePlanState(userId);
   const actions = useMemo(() => {
-    const change = (fn: (s: ShoppingState) => ShoppingState) => store.change(userId, fn);
+    const change = (fn: (s: ShoppingState) => ShoppingState) =>
+      changePlan(userId, ({ days, ...s }) => ({ ...fn(s), days }));
     return {
       /** Neue kommen mit der ursprünglichen Menge dazu, bestehende behalten ihre */
       setRecipes: (ids: Iterable<string>) =>
@@ -24,8 +20,8 @@ export function useShopping(userId: string) {
       }),
       addExtra: (text: string) => change((s) => ({ ...s, extra: [...s.extra, { id: crypto.randomUUID(), text, done: false }] })),
       toggleExtra: (id: string) => change((s) => ({ ...s, extra: s.extra.map((e) => (e.id === id ? { ...e, done: !e.done } : e)) })),
-      clear: () => change(() => EMPTY),
+      clear: () => change(() => ({ recipes: {}, done: {}, extra: [] })),
     };
   }, [userId]);
-  return { ...list, ...actions, empty: !Object.keys(list.recipes).length && !list.extra.length };
+  return { recipes, done, extra, week, ...actions, empty: !Object.keys(recipes).length && !extra.length };
 }

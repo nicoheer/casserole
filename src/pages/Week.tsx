@@ -1,21 +1,23 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { IconBack, IconCart, IconEdit, IconPlus } from "../components/Icons.tsx";
-import { Facts, RecipeSearch, usePlan } from "../components/Planning.tsx";
+import { IconBack, IconCart, IconEdit, IconPlus, IconShare } from "../components/Icons.tsx";
+import { Facts, NOT_SHARED, RecipeSearch, usePlan } from "../components/Planning.tsx";
 import { RecipeImage } from "../components/RecipeImage.tsx";
+import { ShareSheet } from "../components/ShareSheet.tsx";
 import { Sheet } from "../components/ui.tsx";
 import { useShopping } from "../lib/shoppingList.ts";
 import { useStore } from "../lib/store.tsx";
 import { addDays, dayNumber, daysFrom, dayText, isDay, isoDay, mondayOf, weekday, weekName, weekText } from "../lib/week.ts";
 
 export function Week() {
-  const { me } = useStore();
-  const { on, setDay, swap } = usePlan();
+  const { me, offline } = useStore();
+  const { planId, on, taken, others, waiting, setDay, swap } = usePlan();
   const shopping = useShopping(me);
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const [editing, setEditing] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const today = isoDay();
   const asked = params.get("w");
   const monday = mondayOf(isDay(asked) ? asked : today);
@@ -46,6 +48,14 @@ export function Week() {
         <button className="icon-btn flip" aria-label="Woche danach" onClick={() => go(addDays(monday, 7))}><IconBack /></button>
       </div>
 
+      <div className="week-share">
+        <p className="muted">
+          {others.length ? <>Gemeinsam mit <b>{others.map((m) => m.name).join(", ")}</b></> : "Nur du siehst diesen Plan."}
+          {offline && waiting > 0 && " Änderungen gehen hinaus, sobald du wieder Empfang hast."}
+        </p>
+        <button className="btn small-btn" disabled={!planId} onClick={() => setSharing(true)}><IconShare size={18} /> Plan teilen</button>
+      </div>
+
       <ol className="week">
         {days.map((day) => {
           const r = on(day);
@@ -58,6 +68,11 @@ export function Week() {
                     <RecipeImage categories={r.categories} path={r.image_path} />
                     <span><span className="grid-title">{r.title}</span><Facts recipe={r} /></span>
                   </Link>
+                  <button className="icon-btn" aria-label={`${weekday(day)} ändern`} onClick={() => setEditing(day)}><IconEdit size={20} /></button>
+                </>
+              ) : taken(day) ? (
+                <>
+                  <span className="week-hidden muted">{NOT_SHARED}</span>
                   <button className="icon-btn" aria-label={`${weekday(day)} ändern`} onClick={() => setEditing(day)}><IconEdit size={20} /></button>
                 </>
               ) : (
@@ -80,9 +95,9 @@ export function Week() {
 
       {editing && (
         <Sheet title={dayText(editing)} onClose={() => setEditing(null)}>
-          {current && (
+          {taken(editing) && (
             <section className="week-edit">
-              <p>Geplant ist «{current.title}».</p>
+              <p>{current ? `Geplant ist «${current.title}».` : "Geplant ist ein Rezept, das nicht mit dir geteilt ist."}</p>
               <div className="chips wrap" role="group" aria-label="Auf einen anderen Tag legen">
                 {days.filter((d) => d !== editing).map((d) => (
                   <button key={d} type="button" className="chip" aria-label={`Auf ${weekday(d)} legen`} onClick={() => {
@@ -104,6 +119,7 @@ export function Week() {
           }} />
         </Sheet>
       )}
+      {sharing && <ShareSheet target={{ kind: "plan", id: planId }} onClose={() => setSharing(false)} />}
       {asking && (
         <Sheet title="Es gibt schon eine Einkaufsliste" onClose={() => setAsking(false)}>
           <p>Darauf {Object.keys(shopping.recipes).length === 1 ? "steht ein Rezept" : `stehen ${Object.keys(shopping.recipes).length} Rezepte`}, die nicht aus dieser Woche sind.</p>

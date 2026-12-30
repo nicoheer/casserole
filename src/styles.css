@@ -273,6 +273,11 @@ textarea.field { resize: none; line-height: 1.6; }
 .flip svg { rotate: 180deg; }
 .week-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.5rem; margin: 0 -0.7rem 1rem; text-align: center; }
 .week-head h1 { font-size: 1.9rem; }
+.week-share { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; line-height: 1.35; }
+.week-share .btn { flex: none; }
+.week-share b { color: var(--ink); }
+.week-hidden { min-width: 0; }
+.strip-day > .strip-taken { background: var(--field); border-style: dashed; }
 .week > li { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; min-height: 5rem; padding: 0.55rem 0; border-top: 1px solid var(--line); }
 .week > li:first-child { border-top: 0; }
 .week-day { display: grid; justify-items: center; line-height: 1.25; color: var(--muted); }

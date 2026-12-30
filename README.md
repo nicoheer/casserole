@@ -15,7 +15,7 @@ Casserole ist eine Web-App. Auf dem Handy im Browser öffnen und «Zum Home-Bild
 
 ### Wer sieht was
 
-Ein Rezept gehört genau einer Person. Andere sehen es über ein gemeinsames Kochbuch, eine geteilte Sammlung oder eine Einzelfreigabe. Es gibt keine Kopien, alle arbeiten am selben Eintrag. Wer ein Rezept sieht, darf es bearbeiten. Löschen darf nur, wem es gehört. Durchgesetzt wird das in der Datenbank (Row Level Security), nicht in der Oberfläche.
+Ein Rezept gehört genau einer Person. Andere sehen es über ein gemeinsames Kochbuch, eine geteilte Sammlung, eine Einzelfreigabe oder den gemeinsamen Wochenplan. Es gibt keine Kopien, alle arbeiten am selben Eintrag. Wer ein Rezept sieht, darf es bearbeiten. Löschen darf nur, wem es gehört. Durchgesetzt wird das in der Datenbank (Row Level Security), nicht in der Oberfläche.
 
 ### Import
 
@@ -34,11 +34,15 @@ Das PDF entsteht im Browser (`src/lib/pdf.ts`), mit Titelseite, Inhaltsverzeichn
 
 ### Wochenplan und Vorschläge
 
-Der Wochenplan ordnet jedem Tag ein Rezept zu (`src/lib/week.ts`, `src/lib/weekPlan.ts`) und liegt wie die Einkaufsliste auf dem Gerät. Daraus entsteht mit einem Tippen die Einkaufsliste der Woche (`src/lib/shoppingState.ts`). Vorschläge erscheinen einzeln, am längsten nicht geöffnete zuerst: rauf wischen plant für den nächsten freien Tag, runter wischen verwirft für diese Runde. Schütteln (`src/lib/shake.ts`) lost überall in der App einen Hauptgang aus.
+Der Wochenplan ordnet jedem Tag ein Rezept zu (`src/lib/week.ts`, `src/lib/weekPlan.ts`) und lässt sich teilen. Daraus entsteht mit einem Tippen die Einkaufsliste der Woche (`src/lib/shoppingState.ts`). Vorschläge erscheinen einzeln, am längsten nicht geöffnete zuerst: rauf wischen plant für den nächsten freien Tag, runter wischen verwirft für diese Runde. Schütteln (`src/lib/shake.ts`) lost überall in der App einen Hauptgang aus.
 
 ### Einkaufsliste
 
-`src/lib/shopping.ts` zählt gleiche Zutaten mehrerer Rezepte zusammen, rundet auf Einkaufsmengen und sortiert nach Abteilung. Die Liste liegt auf dem Gerät und funktioniert ohne Empfang. Beim Abmelden wird sie gelöscht.
+`src/lib/shopping.ts` zählt gleiche Zutaten mehrerer Rezepte zusammen, rundet auf Einkaufsmengen und sortiert nach Abteilung. Abhaken geht auch ohne Empfang.
+
+### Gemeinsam planen
+
+Wochenplan und Einkaufsliste gehören zusammen (`src/lib/plan.ts`). Jede Person ist in genau einem Plan. Wer eine Einladung annimmt, wechselt in den Plan der anderen Person, und beide sind darin gleichberechtigt. Eingeplante Rezepte werden für alle im Plan sichtbar, Rezepte von Dritten nicht. Änderungen gelten sofort auf dem Gerät, warten dort und gehen einzeln an die Datenbank. So überschreibt niemand die andere Person.
 
 ## Einrichten
 
