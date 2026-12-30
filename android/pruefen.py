@@ -73,9 +73,9 @@ for a, t in (("SEND", "text/plain"), ("SEND", "image/png"), ("SEND", "image/jpeg
 def log(n=70):
     lines = [l for l in adb("logcat", "-d", "-v", "brief").splitlines() if re.search(r"nicoheer|FATAL|Caused by|Exception|CustomTab|TWALaunch|TrustedWeb|ActivityTaskManager: (START|Displayed)|cr_(Chrome|Launch|Twa|Verif|Origin|First)", l) and "uiautomator" not in l]
     print("PROTOKOLL\n" + "\n".join("L " + l[:230] for l in lines[:n]), flush=True)
-adb("logcat", "-c"); print(sh(f"am start -W -n {P}/.MainActivity")); time.sleep(20); log(); time.sleep(20); shot("1-start"); print("Fenster", focus(), texts()[:15])
+adb("logcat", "-c"); print(sh(f"am start -W -n {P}/.MainActivity")); time.sleep(25); shot("1-start"); time.sleep(10); shot("1-start"); print("Fenster", focus(), texts()[:15])
 good, u = wait_for(r"/casserole/", 40); report("App startet und zeigt Casserole", good, u or f"{why} {focus()} {texts()[:12]}")
-if not good: raise SystemExit("App startet nicht")
+if not good: log(); raise SystemExit("App startet nicht")
 print(cached())
 print("Anschlüsse", sh("cat /proc/net/unix | grep -i devtools"))
 
@@ -95,8 +95,9 @@ print(cached())
 # Chrome: Menü, Teilen
 clear(); sh(f"am start -a android.intent.action.VIEW -d {REZEPT} -n com.android.chrome/com.google.android.apps.chrome.Main"); time.sleep(12); tap("(?i)no thanks", 2)
 tap("(?i)(customize and control google chrome|more options).*", 3); shot("chrome-menu")
-if tap("(?i)share.*", 3):
-    time.sleep(2); shot("chrome-teilen")
+print("Chrome-Menü", [t for t in texts() if len(t) < 30][:40])
+if tap("(?i)share(…|\\.\\.\\.)", 3):
+    time.sleep(2); shot("chrome-teilen"); print("Chrome-Teilen", [t for t in texts() if len(t) < 30][:40])
     if not any(n.get("text") == "Casserole" for n in nodes()): tap("(?i)more|mehr", 3, last=True)
     choose("Chrome auf fooby.ch", r"teilen=.*fooby")
 else: report("Chrome auf fooby.ch", False, texts())
@@ -105,7 +106,7 @@ def browser(name, pkg, apk):
     if not os.path.exists(apk): return report(name, False, "APK nicht geladen")
     print(adb("install", "-r", apk, t=300)[-80:]); clear(); sh(f"am start -a android.intent.action.VIEW -d {REZEPT} -p {pkg}"); time.sleep(30); shot(name + "-1")
     for _ in range(6):
-        if not tap("(?i)not now|skip|no thanks|maybe later|accept & continue|continue|agree and continue|later|dismiss|got it|close", 1): break
+        if not tap("(?i)not now|skip|sign in later|start browsing|no thanks|maybe later|accept & continue|continue|agree and continue|later|dismiss|got it|close", 1): break
     sh(f"am start -a android.intent.action.VIEW -d {REZEPT} -p {pkg}"); time.sleep(20); shot(name + "-2")
     tap("(?i)(menu|more options|customize and control.*|more)", 4); shot(name + "-3")
     if tap("(?i)share.*", 4):

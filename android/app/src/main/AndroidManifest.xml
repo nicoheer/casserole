@@ -7,6 +7,7 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
         android:supportsRtl="false">
 
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
@@ -46,6 +47,10 @@
             </intent-filter>
         </activity>
 
+        <!-- Muss angemeldet sein, sonst stürzt Version 2.7.4 der Bibliothek beim Start ab -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity" android:exported="false">
+            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="https://nicoheer.github.io/casserole/" />
+        </activity>
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
 
         <service
