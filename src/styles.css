@@ -201,7 +201,7 @@ textarea.field { resize: none; line-height: 1.6; }
 .star-filter[data-on] { border-color: var(--butter); box-shadow: inset 0 0 0 1.5px var(--butter); font-weight: 650; }
 .star-filter .stars-input { width: 7.5rem; margin: 0; padding: 0.45rem 0; }
 .star-filter > span { min-width: 2.6rem; font-variant-numeric: tabular-nums; }
-.star-filter button { display: grid; place-items: center; width: 1.75rem; height: 2.25rem; margin-right: -0.5rem; padding: 0; border: 0; background: none; }
+.star-filter button { display: grid; place-items: center; width: 1.75rem; height: 2.25rem; margin-block: -0.25rem; margin-right: -0.5rem; padding: 0; border: 0; background: none; }
 @media (max-width: 51.99rem) { .star-filter { min-height: 2.25rem; gap: 0.4rem; padding-inline: 0.65rem; font-size: 0.9688rem; } .star-filter .stars-input { width: 6.5rem; padding: 0.4rem 0; } }
 /* Filter: am Handy füllen die Zeilen die ganze Breite, breit stehen alle hintereinander */
 .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -212,13 +212,16 @@ textarea.field { resize: none; line-height: 1.6; }
   .filters { display: grid; gap: 0.35rem; }
   .filters > div { display: flex; flex-wrap: wrap; gap: 0.35rem; }
   .filters .chip { flex: 1 1 auto; padding-inline: 0.5rem; }
-  .filters .star-filter { flex: 1 1 auto; justify-content: center; }
+  /* Feste Anteile: Sonst rutschten die Sterne beim Antippen unter dem Finger weg */
+  .filters > div:last-child { display: grid; grid-template-columns: 1fr 2fr; }
+  .filters .star-filter > span { margin-left: auto; text-align: right; }
 }
 @media (max-width: 23.4rem) {
   .filters, .filters > div { gap: 0.3rem; }
   .filters .chip { padding-inline: 0.25rem; font-size: 0.9375rem; }
   .filters .star-filter { gap: 0.3rem; padding-inline: 0.4rem; font-size: 0.9375rem; }
   .filters .star-filter .stars-input { width: 5.9rem; }
+  .filters .star-filter button { margin-right: -0.25rem; }
 }
 .always { margin-top: 2.75rem; }
 .always .grid { margin-top: 1.1rem; }
