@@ -32,7 +32,7 @@ Casserole leitet die Jahreszeiten aus den Zutaten ab (`src/lib/seasons.ts`), nac
 
 Das PDF entsteht im Browser (`src/lib/pdf.ts`), mit Titelseite, Inhaltsverzeichnis und Register nach Gängen: Apéro zu Beginn, Desserts zum Schluss (`src/lib/cookbook.ts`). Jedes Rezept steht einmal im Buch, auf A4 hoch und möglichst auf einer Seite. Dafür passen sich Foto und Schrift an, nur sehr lange Rezepte bekommen zwei Seiten. Die Schriften in `src/assets/pdf/` sind feste Schnitte der variablen Schriften der App (SIL Open Font License).
 
-### Wochenplan und Vorschläge
+### Wochenplaner
 
 Der Wochenplan ordnet jedem Tag ein Rezept zu (`src/lib/week.ts`, `src/lib/weekPlan.ts`) und lässt sich teilen. Daraus entsteht mit einem Tippen die Einkaufsliste der Woche (`src/lib/shoppingState.ts`). Vorschläge erscheinen einzeln, am längsten nicht geöffnete zuerst: rauf wischen plant für den nächsten freien Tag, runter wischen bringt das nächste Rezept. Schütteln (`src/lib/shake.ts`) lost überall in der App einen Hauptgang aus.
 

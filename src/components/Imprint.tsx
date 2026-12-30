@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { IconClose } from "./Icons.tsx";
-import { Logo } from "./Logo.tsx";
+import { Logo } from "./Pot.tsx";
 
 declare global {
   interface Window {

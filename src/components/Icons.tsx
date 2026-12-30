@@ -8,7 +8,6 @@ const make = (children: ReactNode) => ({ size = 24 }: { size?: number }) => (
 export const IconPot = make(<><circle cx="12" cy="12" r="6.5" /><path d="M5.6 9.5C2 9 2 15 5.6 14.5M18.4 9.5C22 9 22 15 18.4 14.5" /></>);
 export const IconBook = make(<path d="M5 4.5h11.5A2.5 2.5 0 0 1 19 7v13H7a2 2 0 0 1-2-2V4.5ZM5 18a2 2 0 0 1 2-2h12" />);
 export const IconPlus = make(<path d="M12 5v14M5 12h14" />);
-export const IconAgain = make(<><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5" /><path d="M4 4v4.5h4.5M12 8v4.5l3 1.8" /></>);
 export const IconUser = make(<><circle cx="12" cy="8" r="3.8" /><path d="M4.5 20c.8-3.8 3.8-5.5 7.500-5.500s6.700 1.700 7.500 5.500" /></>);
 export const IconSearch = make(<><circle cx="11" cy="11" r="6.500" /><path d="m16 16 4.500 4.500" /></>);
 export const IconBack = make(<path d="M19 12H5M11 6l-6 6 6 6" />);

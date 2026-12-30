@@ -15,7 +15,7 @@ const W = 595.28, H = 841.89;
 const LEFT = 51, RIGHT = 51, TOP = 54, BOTTOM = H - 62;
 const WIDE = W - LEFT - RIGHT;
 const SIDE = 178, GAP = 26, MAIN = WIDE - SIDE - GAP;
-const INK = "#2a1916", MUTED = "#6d5c59", LINE = "#e5dcda", RED = "#b3141d", BUTTER = "#f0b008";
+const INK = "#2a1916", MUTED = "#6d5c59", LINE = "#e5dcda", RED = "#b3141d", KNOB = "#f7941d";
 
 /** Höhe des Fotos und Grösse der Schrift. Kurze Rezepte bekommen ein grosses Foto, lange rücken zusammen. */
 type Size = { photo: number; type: number };
@@ -100,7 +100,7 @@ export async function cookbookPdf({ title, recipes, color = RED, photo, onProgre
     doc.setDrawColor(darker(color));
     doc.setLineWidth(20);
     doc.circle(x, y, r * 0.79, "S");
-    doc.setFillColor(color === "#e39a0b" ? "#ffffff" : BUTTER); // Gold auf Gelb sähe man nicht
+    doc.setFillColor(["#e39a0b", "#de6426"].includes(color) ? "#ffffff" : KNOB); // Orange auf Gelb oder Orange sähe man nicht
     doc.circle(x, y, r * 0.229, "F");
     // Glanzlicht wie im Logo: ein Achtelkreis links oben
     const a = r * 0.583, k = 0.2652 * a, p = (deg: number, d = 0) => {

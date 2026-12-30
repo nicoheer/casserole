@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { EntryMark } from "../components/EntryMark.tsx";
 import { IconBack, IconDice, IconDown, IconUndo, IconUp } from "../components/Icons.tsx";
 import { Facts, NOT_SHARED, usePlan } from "../components/Planning.tsx";
+import { PlannerTabs } from "../components/PlannerTabs.tsx";
 import { RecipeImage } from "../components/RecipeImage.tsx";
 import { StarBadge } from "../components/Stars.tsx";
 import { Empty } from "../components/ui.tsx";
@@ -93,7 +94,8 @@ export function Suggestions() {
   const ratings = useRatings();
   const [params, setParams] = useSearchParams();
   const [, redraw] = useState(0);
-  const [picked, setPicked] = useState<string | null>(null);
+  // Aus dem Plan heraus kommt der Tag gleich mit
+  const [picked, setPicked] = useState<string | null>(isDay(params.get("d")) ? params.get("d") : null);
   const [leaving, setLeaving] = useState<"up" | "down" | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -148,6 +150,11 @@ export function Suggestions() {
     redraw((n) => n + 1);
   };
 
+  // Der mitgebrachte Tag gilt nur für das erste Rezept, nicht nochmals nach dem Neuladen
+  useEffect(() => {
+    if (params.has("d")) set("d", "");
+  });
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (document.querySelector("dialog[open]") || (e.target as HTMLElement).closest("input, select, textarea")) return;
@@ -173,7 +180,8 @@ export function Suggestions() {
   return (
     <main className="page swipe-page">
       <div className="swipe-head">
-        <h1>Was kochen wir?</h1>
+        <h1 className="visually-hidden">Vorschläge</h1>
+        <PlannerTabs monday={monday} />
         <button className="icon-btn" aria-label="Zufälliger Hauptgang" title="Zufälliger Hauptgang" onClick={openRandom}><IconDice /></button>
         <select className="sort" value={course} onChange={(e) => set("k", e.target.value)} aria-label="Gang">
           <option value="">Alle Gänge</option>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { IconBack, IconCart, IconEdit, IconPlus, IconShare } from "../components/Icons.tsx";
 import { Facts, NOT_SHARED, RecipeSearch, usePlan } from "../components/Planning.tsx";
+import { PlannerTabs } from "../components/PlannerTabs.tsx";
 import { RecipeImage } from "../components/RecipeImage.tsx";
 import { ShareSheet } from "../components/ShareSheet.tsx";
 import { Sheet } from "../components/ui.tsx";
@@ -38,7 +39,8 @@ export function Week() {
 
   const current = editing ? on(editing) : undefined;
   return (
-    <main className="page narrow">
+    <main className="page narrow planner">
+      <PlannerTabs monday={monday} />
       <div className="week-head">
         <button className="icon-btn" aria-label="Woche davor" onClick={() => go(addDays(monday, -7))}><IconBack /></button>
         <div>
@@ -89,7 +91,6 @@ export function Week() {
           if (other) setAsking(true);
           else makeList(true);
         }}><IconCart size={20} /> Einkaufsliste für die Woche</button>
-        <Link className="btn" to={`/vorschlaege?w=${monday < mondayOf(today) ? mondayOf(today) : monday}`}>Vorschläge durchsehen</Link>
       </div>
       {skipped > 0 && toBuy.length > 0 && <p className="small muted center week-note">Vergangene Tage kommen nicht auf die Liste.</p>}
 
@@ -113,6 +114,7 @@ export function Week() {
               }}>Aus dem Plan nehmen</button>
             </section>
           )}
+          {editing >= today && <Link className="btn wide" to={`/woche/vorschlaege?w=${monday}&d=${editing}`}>Vorschläge für {weekday(editing)}</Link>}
           <RecipeSearch onPick={(r) => {
             setDay(editing, r.id);
             setEditing(null);

@@ -1,10 +1,10 @@
 import type { Session } from "@supabase/supabase-js";
 import { useCallback, useEffect, useState } from "react";
-import { createHashRouter, Link, NavLink, Outlet, ScrollRestoration, useLocation, useRouteError } from "react-router";
+import { createHashRouter, Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useRouteError } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { IconAgain, IconBook, IconCart, IconFile, IconPot, IconShare, IconUser, IconWeek } from "./components/Icons.tsx";
+import { IconBook, IconCart, IconFile, IconPot, IconShare, IconUser, IconWeek } from "./components/Icons.tsx";
 import { Imprint } from "./components/Imprint.tsx";
-import { AddPot, Logo } from "./components/Logo.tsx";
+import { AddPot, Logo } from "./components/Pot.tsx";
 import { PdfSheet } from "./components/PdfSheet.tsx";
 import { drawMain, RandomSheet } from "./components/Planning.tsx";
 import { ShareSheet } from "./components/ShareSheet.tsx";
@@ -12,7 +12,6 @@ import { Tour } from "./components/Tour.tsx";
 import { Empty, Toaster } from "./components/ui.tsx";
 import { onRandom } from "./lib/random.ts";
 import { useShake } from "./lib/shake.ts";
-import { useShopping } from "./lib/shoppingList.ts";
 import { clearDevice, StoreProvider, useStore } from "./lib/store.tsx";
 import { supabase } from "./lib/supabase.ts";
 import { Account } from "./pages/Account.tsx";
@@ -30,8 +29,6 @@ import { Week } from "./pages/Week.tsx";
 /** Oben fest, was alle Rezepte betrifft, und das Konto. Gleich gebaut wie die Navigation unten. */
 function Quick() {
   const { recipes, people, me } = useStore();
-  const { empty } = useShopping(me);
-  const shopping = useLocation().pathname === "/einkauf";
   const [sheet, setSheet] = useState<"share" | "pdf" | null>(null);
   return (
     <>
@@ -39,7 +36,6 @@ function Quick() {
         {recipes.length > 0 && <>
         <button type="button" onClick={() => setSheet("share")} title="Alle teilen"><IconShare /><span>Alle teilen</span></button>
         <button type="button" onClick={() => setSheet("pdf")} title="Als PDF"><IconFile /><span>Als PDF</span></button>
-        <Link to={empty ? "/?wahl=1" : "/einkauf"} className={shopping ? "on" : ""} aria-current={shopping ? "page" : undefined} title="Einkaufsliste"><IconCart /><span>Einkaufsliste</span></Link>
         </>}
         <NavLink to="/konto" className={({ isActive }) => (isActive ? "on" : "")} title="Konto"><IconUser /><span>Konto</span></NavLink>
       </div>
@@ -77,8 +73,8 @@ function Layout() {
           <NavLink to="/" end><IconPot /><span>Rezepte</span></NavLink>
           <NavLink to="/kochbuecher"><IconBook /><span>Kochbücher</span></NavLink>
           <NavLink to="/neu" className="nav-add"><AddPot /><span>Erfassen</span></NavLink>
-          <NavLink to="/vorschlaege"><IconAgain /><span>Vorschläge</span></NavLink>
-          <NavLink to="/woche"><IconWeek /><span>Woche</span></NavLink>
+          <NavLink to="/woche"><IconWeek /><span>Wochenplaner</span></NavLink>
+          <NavLink to="/einkauf"><IconCart /><span>Einkaufsliste</span></NavLink>
         </nav>
       </header>
       {offline && <p className="offline" role="status">Keine Verbindung. Du siehst den letzten Stand.</p>}
@@ -105,6 +101,9 @@ function Crash() {
   );
 }
 
+/** Die Vorschläge waren früher ein eigener Menüpunkt */
+const OldSuggestions = () => <Navigate to={{ pathname: "/woche/vorschlaege", search: useLocation().search }} replace />;
+
 const router = createHashRouter([
   {
     element: <Layout />,
@@ -117,8 +116,9 @@ const router = createHashRouter([
       { path: "/neu/pruefen", element: <NewRecipe /> },
       { path: "/kochbuecher", element: <Cookbooks /> },
       { path: "/kochbuch/:id", element: <CookbookPage /> },
-      { path: "/vorschlaege", element: <Suggestions /> },
       { path: "/woche", element: <Week /> },
+      { path: "/woche/vorschlaege", element: <Suggestions /> },
+      { path: "/vorschlaege", element: <OldSuggestions /> },
       { path: "/einkauf", element: <Shopping /> },
       { path: "/einladung/:token", element: <Invite /> },
       { path: "/konto", element: <Account /> },

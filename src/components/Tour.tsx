@@ -3,9 +3,9 @@ import { useLocation } from "react-router";
 import { categoryColor } from "../lib/categories.ts";
 import { BookCover } from "./BookCover.tsx";
 import {
-  IconBook, IconCamera, IconCart, IconCheck, IconDice, IconDown, IconFile, IconLink, IconMinus, IconPen, IconPlus, IconPost, IconSearch, IconShare, IconUp, IconUser,
+  IconBook, IconCamera, IconCheck, IconDice, IconDown, IconFile, IconLink, IconMinus, IconPen, IconPlus, IconPost, IconSearch, IconShare, IconUp, IconUser,
 } from "./Icons.tsx";
-import { Logo } from "./Logo.tsx";
+import { Logo } from "./Pot.tsx";
 import { RecipeImage } from "./RecipeImage.tsx";
 
 const STORE = "casserole.einfuehrung";
@@ -58,8 +58,19 @@ const SLIDES: { title: string; text: string; color: string; picture: ReactNode }
     ),
   },
   {
+    title: "Woche planen", color: categoryColor(["salat"]),
+    text: "Gib im Wochenplaner jedem Tag ein Rezept. Teilst du den Plan, könnt ihr ihn zu zweit bearbeiten.",
+    picture: (
+      <ul className="tour-week">
+        {[["Mo", "hauptgang"], ["Di", "suppe"], ["Mi", "salat"], ["Do", ""], ["Fr", "gebaeck"]].map(([day, kind]) => (
+          <li key={day}><b>{day}</b>{kind ? <RecipeImage categories={[kind]} /> : <span className="tour-free"><IconPlus size={18} /></span>}</li>
+        ))}
+      </ul>
+    ),
+  },
+  {
     title: "Vorschläge durchwischen", color: categoryColor(["dessert"]),
-    text: "Nach oben plant ein Rezept für den gewählten Tag ein, nach unten zeigt das nächste. Ganz ohne Idee? Der Würfel lost einen Hauptgang aus, auf dem Handy auch Schütteln.",
+    text: "Im Wochenplaner unter «Vorschläge»: Nach oben plant das Rezept ein, nach unten zeigt das nächste. Ohne Idee? Der Würfel lost einen Hauptgang aus, auf dem Handy auch Schütteln.",
     picture: (
       <div className="tour-swipe">
         <span><IconUp size={20} /> Einplanen</span>
@@ -67,17 +78,6 @@ const SLIDES: { title: string; text: string; color: string; picture: ReactNode }
         <span><IconDown size={20} /> Nächstes</span>
         <IconDice />
       </div>
-    ),
-  },
-  {
-    title: "Woche planen", color: categoryColor(["salat"]),
-    text: "Gib jedem Tag ein Rezept. Teilst du den Plan, könnt ihr ihn zu zweit bearbeiten.",
-    picture: (
-      <ul className="tour-week">
-        {[["Mo", "hauptgang"], ["Di", "suppe"], ["Mi", "salat"], ["Do", ""], ["Fr", "gebaeck"]].map(([day, kind]) => (
-          <li key={day}><b>{day}</b>{kind ? <RecipeImage categories={[kind]} /> : <span className="tour-free"><IconPlus size={18} /></span>}</li>
-        ))}
-      </ul>
     ),
   },
   {
@@ -107,8 +107,8 @@ const SLIDES: { title: string; text: string; color: string; picture: ReactNode }
     text: "Unten wechselst du den Bereich, der Topf in der Mitte erfasst ein neues Rezept. Diese Einführung findest du jederzeit wieder im Konto.",
     picture: (
       <ul className="tour-rows">
-        <Row icon={<IconBook />}>Unten: Rezepte, Kochbücher, Vorschläge, Woche</Row>
-        <Row icon={<IconCart />}>Oben: Teilen, PDF, Einkaufsliste</Row>
+        <Row icon={<IconBook />}>Unten: Rezepte, Kochbücher, Wochenplaner, Einkaufsliste</Row>
+        <Row icon={<IconShare />}>Oben: Alle teilen, als PDF</Row>
         <Row icon={<IconUser />}>Oben rechts: dein Konto</Row>
       </ul>
     ),

@@ -13,7 +13,6 @@
   --butter: #f0b008;
   --star-off: #e8e0de;
   --danger: #8f1a12;
-  --lid-light: rgb(255 255 255 / 0.22);
   --display: "Gabarito Variable", system-ui, sans-serif;
   --text: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
   --gutter: clamp(1rem, 4vw, 2.5rem);
@@ -104,14 +103,16 @@ textarea.field { resize: none; line-height: 1.6; }
 @media (max-width: 51.99rem) { .chips { gap: 0.4rem; } .chip { min-height: 2.25rem; padding: 0.2rem 0.75rem; font-size: 0.9688rem; } }
 
 /* ---------------------------------------------------------------- Der Topf */
-.pot { --pot: #b3141d; position: relative; display: block; width: 100%; aspect-ratio: 120 / 100; }
+.pot { position: relative; display: block; width: 100%; aspect-ratio: 128 / 108; }
 .pot svg { width: 100%; height: 100%; }
-.pot-handle { fill: none; stroke: var(--pot); stroke-width: 6; stroke-linecap: round; }
-.pot-body, .pot-lid { fill: var(--pot); }
-.pot-lid { stroke: rgb(0 0 0 / 0.16); stroke-width: 1.2; }
-.pot-lid-ring { fill: none; stroke: var(--lid-light); stroke-width: 1.5; }
-.pot-knob { fill: color-mix(in oklab, var(--pot), white 30%); stroke: rgb(0 0 0 / 0.14); stroke-width: 1.2; }
-.pot-shine { fill: none; stroke: rgb(255 255 255 / 0.55); stroke-width: 3; stroke-linecap: round; }
+.pot, .pot-art { --pot: #b3141d; --pot-dark: color-mix(in srgb, var(--pot), #000 23%); --knob: color-mix(in oklab, var(--pot), #fff 45%); }
+.pot[data-red], .pot-art[data-red] { --knob: #f7941d; }
+.pot-handle { fill: none; stroke: var(--pot); stroke-width: 8; stroke-linecap: round; }
+.pot-body { fill: var(--pot); }
+.pot-ring { fill: none; stroke: var(--pot-dark); stroke-width: 3; }
+.pot-shine { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; }
+.pot-knob { fill: var(--knob); }
+.pot-plus { fill: none; stroke: var(--knob); stroke-width: 9; stroke-linecap: round; }
 
 /* ---------------------------------------------------------------- Rezeptfoto */
 .photo { display: block; position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 0.625rem; background: var(--field); }
@@ -140,18 +141,16 @@ textarea.field { resize: none; line-height: 1.6; }
   .quick > * { padding-inline: 0.25rem; font-size: 0.75rem; }
 }
 .nav {
-  position: fixed; z-index: 10; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end;
+  position: fixed; z-index: 10; inset: auto 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) 3.4rem repeat(2, minmax(0, 1fr)); align-items: end;
   padding: 0.35rem 0.25rem calc(env(safe-area-inset-bottom) + 0.4rem); background: var(--bg); border-top: 1px solid var(--line);
 }
-.nav a { display: grid; justify-items: center; gap: 0.15rem; padding: 0.35rem 0.1rem; border-radius: 0.75rem; font-size: 0.8125rem; line-height: 1.2; text-decoration: none; color: var(--muted); }
-.nav a[aria-current="page"] { color: var(--accent); font-weight: 650; }
+.nav a { display: grid; justify-items: center; gap: 0.15rem; padding: 0.35rem 0; border-radius: 0.75rem; font-size: clamp(0.64rem, 3.15vw, 0.8125rem); line-height: 1.2; text-decoration: none; white-space: nowrap; color: var(--muted); }
+/* Kräftiger ohne breiter zu werden, die Beschriftungen stehen eng */
+.nav a[aria-current="page"] { color: var(--accent); -webkit-text-stroke: 0.035em currentColor; }
+.nav a[aria-current="page"] svg { -webkit-text-stroke: 0; }
 .nav .nav-add .add-pot { width: 4.4rem; height: 3.6rem; margin: -1.9rem -0.6rem 0; overflow: visible; }
 .add-pot-edge { fill: var(--bg); stroke: var(--bg); stroke-width: 18; }
 .add-pot-edge path { fill: none; stroke-width: 26; }
-.add-pot-handles { fill: none; stroke: var(--accent-fill); stroke-width: 8; stroke-linecap: round; }
-.add-pot-lid { fill: var(--accent-fill); }
-.add-pot-ring { fill: none; stroke: var(--accent-hover); stroke-width: 3; }
-.add-pot-plus { fill: none; stroke: var(--on-accent); stroke-width: 9; stroke-linecap: round; }
 .offline { margin: 0.75rem var(--gutter) 0; padding: 0.55rem 0.9rem; border-radius: 0.75rem; background: color-mix(in srgb, var(--butter) 22%, transparent); }
 
 .page { max-width: 78rem; margin-inline: auto; padding: 1.1rem var(--gutter) 2rem; }
@@ -291,6 +290,13 @@ textarea.field { resize: none; line-height: 1.6; }
 
 /* ---------------------------------------------------------------- Woche */
 .flip svg { rotate: 180deg; }
+.planner-tabs { display: inline-flex; padding: 0.2rem; border-radius: var(--btn-radius); background: var(--field); }
+.planner-tabs a { display: grid; place-items: center; min-height: 2.25rem; padding: 0 0.9rem; border-radius: calc(var(--btn-radius) - 0.15rem); color: var(--muted); text-decoration: none; }
+.planner-tabs [aria-current="page"] { background: var(--bg); color: var(--ink); font-weight: 650; box-shadow: 0 1px 3px rgb(40 20 10 / 0.18); }
+.planner > .planner-tabs { display: flex; margin-bottom: 1rem; }
+.planner > .planner-tabs a { flex: 1; }
+@media (min-width: 40rem) { .planner > .planner-tabs { max-width: 20rem; margin-inline: auto; } }
+@media (max-width: 23.4rem) { .swipe-head .planner-tabs a { padding-inline: 0.4rem; font-size: 0.9375rem; } .swipe-head .icon-btn { width: 2.25rem; } .swipe-head .sort { flex: 0 1 auto; min-width: 0; padding: 0 0.2rem 0 0.6rem; font-size: 0.9375rem; } }
 .week-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.5rem; margin: 0 -0.7rem 1rem; text-align: center; }
 .week-head h1 { font-size: 1.9rem; }
 .week-dates { font-size: 1.125rem; font-weight: 600; }
@@ -336,7 +342,7 @@ html:has(.swipe-page) { overscroll-behavior: none; }
 .app:has(.swipe-page) { overflow-x: clip; }
 .swipe-page > .empty { grid-row: 3 / -1; align-content: center; margin: 0 auto; }
 .swipe-head { display: flex; align-items: center; gap: 0.25rem; }
-.swipe-head h1 { flex: 1; font-size: clamp(1.0625rem, 5.6vw, 1.5rem); white-space: nowrap; }
+.swipe-head .planner-tabs { margin-right: auto; }
 .swipe-head .sort { max-width: min(9rem, 34vw); }
 .strip { display: grid; grid-template-columns: 1.75rem repeat(7, minmax(0, 1fr)) 1.75rem; align-items: end; gap: 0.3rem; }
 .strip-month { grid-column: 1 / -1; font-weight: 650; font-size: 0.9375rem; line-height: 1.2; text-align: center; }
@@ -497,7 +503,7 @@ textarea.note-paper::placeholder { color: var(--muted); opacity: 0.85; }
 .working .pot { width: 10rem; }
 .progress { width: min(100%, 20rem); height: 0.75rem; overflow: hidden; border-radius: 99rem; background: var(--field); }
 .progress span { display: block; height: 100%; border-radius: inherit; background: var(--accent-fill); transform-origin: left; transition: transform 0.25s linear; }
-.pot-simmer .pot-knob, .pot-simmer .pot-lid, .pot-simmer .pot-lid-ring, .pot-simmer .pot-shine { transform-origin: 60px 50px; animation: simmer 0.9s ease-in-out infinite; }
+.pot-simmer .pot-lid { transform-origin: 60px 60px; animation: simmer 0.9s ease-in-out infinite; }
 @keyframes simmer { 0%, 100% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(-1.2px, 0.8px) rotate(-3deg); } 75% { transform: translate(1.2px, -0.8px) rotate(3deg); } }
 
 .form { display: grid; gap: 1.5rem; }
