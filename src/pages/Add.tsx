@@ -1,12 +1,15 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
-import { IconBack, IconCamera, IconLink, IconPen, IconPost } from "../components/Icons.tsx";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
+import { IconBack, IconCamera, IconLink, IconPen, IconPost, IconShare } from "../components/Icons.tsx";
 import { ImportProgress } from "../components/ImportProgress.tsx";
 import { PhotoPicker } from "../components/PhotoPicker.tsx";
+import { ShareHelp } from "../components/ShareHelp.tsx";
 import { ErrorNote, Sheet } from "../components/ui.tsx";
 import {
-  type Imported, importError, importFromInstagram, importFromPhotos, importFromUrl, instagramUrl, setHandover, type Stage,
+  type Imported, importError, importFromInstagram, importFromPhotos, importFromText, importFromUrl, setHandover, type Stage,
 } from "../lib/importer.ts";
+import { instagramUrl } from "../lib/links.ts";
+import { type Shared, sharedFromSearch, sortShared, takeShared } from "../lib/shared.ts";
 
 type From = "link" | "photo" | "insta";
 
@@ -21,14 +24,16 @@ function Way({ icon, title, children }: { icon: ReactNode; title: string; childr
 
 export function Add() {
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
-  const [url, setUrl] = useState(params.get("url") ?? "");
+  const { search } = useLocation();
+  const [, setParams] = useSearchParams();
+  const [url, setUrl] = useState("");
   const [photos, setPhotos] = useState<File[]>([]);
   const [post, setPost] = useState("");
   const [shots, setShots] = useState<File[]>([]);
   const [caption, setCaption] = useState("");
   const [hint, setHint] = useState(false);
   const [insta, setInsta] = useState(false);
+  const [help, setHelp] = useState(false);
   const [busy, setBusy] = useState<From | null>(null);
   const [stage, setStage] = useState<Stage>({ step: "prepare" });
   const [error, setError] = useState<{ way: From; text: string } | null>(null);
@@ -72,13 +77,33 @@ export function Add() {
     setInsta(true);
   };
 
+  const receive = ({ text: all, photos: shared }: Shared, marked = false) => {
+    const text = all.slice(0, 20000);
+    const { way, link } = sortShared(text, marked);
+    if (shared.length) {
+      // Gelingt das Lesen nicht, sind die Bilder noch da
+      if (instagramUrl(link)) return void start("photo", (on) => importFromInstagram({ photos: shared, text: "", link }, on));
+      setPhotos(shared);
+      return void start("photo", (on) => importFromPhotos(shared, on));
+    }
+    if (way === "text") {
+      return void start("link", (on) => (instagramUrl(link) ? importFromInstagram({ photos: [], text, link }, on) : importFromText(text, link, on)));
+    }
+    if (way === "none") return setError({ way: "link", text: "Es ist nichts angekommen. Teile einen Link, Text oder Bilder." });
+    setUrl(link);
+    fetchLink(link);
+  };
+
   // Aus einer anderen App geteilt: gleich loslegen
-  const autostart = useRef(params.has("url"));
+  const waiting = useRef(true);
   useEffect(() => {
-    if (!autostart.current) return;
-    autostart.current = false;
+    if (!waiting.current) return;
+    waiting.current = false;
+    const text = sharedFromSearch(search);
+    if (text === null && !/[?&]geteilt/.test(search)) return;
     setParams({}, { replace: true });
-    fetchLink(url);
+    if (text !== null) return receive({ text, photos: [] }, search.startsWith("?markiert"));
+    takeShared().catch(() => null).then((s) => alive.current && receive(s ?? { text: "", photos: [] }));
   });
 
   if (busy) {
@@ -114,12 +139,16 @@ export function Add() {
           <button type="button" className="way way-row" onClick={() => setInsta(true)}>
             <IconPost /><span><b>Von Instagram</b><span className="small muted">Mit Screenshots oder dem Text</span></span><IconBack size={20} />
           </button>
+          <button type="button" className="way way-row" onClick={() => setHelp(true)}>
+            <IconShare /><span><b>Aus anderen Apps</b><span className="small muted">Casserole im Teilen-Menü einrichten</span></span><IconBack size={20} />
+          </button>
           <Link className="way way-row" to="/neu/pruefen" onClick={() => setHandover(null)}>
             <IconPen /><span><b>Rezept schreiben</b><span className="small muted">Für alles, was du im Kopf hast</span></span><IconBack size={20} />
           </Link>
         </>
       )}
 
+      {help && <ShareHelp onClose={() => setHelp(false)} />}
       {insta && (
         <Sheet title="Von Instagram" onClose={() => {
           setInsta(false);

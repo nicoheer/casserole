@@ -9,6 +9,7 @@ import { Sheet } from "../components/ui.tsx";
 import { useShopping } from "../lib/shoppingList.ts";
 import { useStore } from "../lib/store.tsx";
 import { addDays, dayNumber, daysFrom, dayText, isDay, isoDay, mondayOf, weekday, weekName, weekText } from "../lib/week.ts";
+import { useSwipe } from "../lib/useSwipe.ts";
 
 export function Week() {
   const { me, offline } = useStore();
@@ -24,6 +25,7 @@ export function Week() {
   const monday = mondayOf(isDay(asked) ? asked : today);
   const days = daysFrom(monday);
   const go = (week: string) => setParams(week === mondayOf(today) ? {} : { w: week }, { replace: true });
+  const swipe = useSwipe(monday, (step) => go(addDays(monday, step * 7)));
 
   // Vergangenes nur, wenn es schon auf der Liste dieser Woche steht. Sonst änderten sich bereits gekaufte Mengen.
   const onList = shopping.week?.monday === monday;
@@ -44,6 +46,7 @@ export function Week() {
         <PlannerTabs monday={monday} />
         <button className="btn small-btn" disabled={!planId} onClick={() => setSharing(true)}><IconShare size={18} /> Plan teilen</button>
       </div>
+      <div className="week-page" {...swipe}>
       <div className="week-head">
         <button className="icon-btn" aria-label="Woche davor" onClick={() => go(addDays(monday, -7))}><IconBack /></button>
         <div>
@@ -84,6 +87,7 @@ export function Week() {
           );
         })}
       </ol>
+      </div>
 
       <div className="week-actions">
         <button className="btn primary" disabled={!toBuy.length} onClick={() => {

@@ -4,10 +4,13 @@ import "@fontsource-variable/gabarito";
 import "./styles.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { findUrl } from "./lib/importer.ts";
+import "./lib/install.ts";
+import { findUrl } from "./lib/links.ts";
 
-// Aus einer anderen App geteilt (Android): Der Link kommt als ?share_url=... oder im Text an.
+// Aus einer anderen App geteilt (Android): sw.js hat es entgegengenommen, die Seite «Erfassen» holt es ab.
+// Früher installierte Fassungen schicken den Link noch als ?share_url=... oder im Text.
 const params = new URLSearchParams(location.search);
+if (params.has("geteilt")) history.replaceState(null, "", `${location.pathname}#/neu?geteilt`);
 if (["share_url", "share_text", "share_title"].some((k) => params.has(k))) {
   const url = ["share_url", "share_text", "share_title"].map((k) => findUrl(params.get(k) ?? "")).find(Boolean);
   history.replaceState(null, "", `${location.pathname}#/neu${url ? `?url=${encodeURIComponent(url)}` : ""}`);

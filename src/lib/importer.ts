@@ -1,5 +1,6 @@
 import { cropDish, forReading, toBase64 } from "./images.ts";
 import { parseIngredients } from "./ingredients.ts";
+import { findUrl, instagramUrl } from "./links.ts";
 import { SUPABASE_KEY, SUPABASE_URL, supabase } from "./supabase.ts";
 import type { ImportDraft, RecipeFields } from "./types.ts";
 
@@ -26,7 +27,7 @@ const MESSAGES: Record<string, string> = {
   gemini_too_close: "Google gibt diesen gedruckten Text nicht heraus. Versuch es nochmals oder fotografier nur die Zutaten und ergänz die Schritte von Hand.",
   image_unreadable: "Dieses Bild lässt sich nicht öffnen. Nimm ein JPG oder PNG.",
   instagram: "Instagram gibt den Text nicht an andere Apps weiter. Nimm Screenshots oder füg den Text des Beitrags ein.",
-  bad_text: "Füg den ganzen Text des Beitrags ein, mit Zutaten und Zubereitung.",
+  bad_text: "Das ist zu wenig Text. Es braucht den ganzen Text mit Zutaten und Zubereitung.",
   offline: "Keine Verbindung. Prüf dein Internet und versuch es nochmals.",
 };
 
@@ -83,22 +84,6 @@ function toFields(d: ImportDraft, source_type: "photo" | "link"): RecipeFields {
   };
 }
 
-/** Findet den Link auch in geteiltem Text wie "Schau mal: https://..." */
-export function findUrl(text: string): string | null {
-  const m = text.match(/https?:\/\/[^\s<>"']+/i)?.[0]?.replace(/[).,;!]+$/, "");
-  if (m) return m;
-  const bare = text.trim();
-  return /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(bare) ? `https://${bare}` : null;
-}
-
-export const isInstagram = (url: string) => /^https?:\/\/([\w-]+\.)*(instagram\.com|instagr\.am)(\/|$|\?)/i.test(url);
-
-/** Link zum Beitrag ohne die angehängten Kennungen, mit denen Instagram das Teilen verfolgt */
-export function instagramUrl(text: string): string | null {
-  const url = findUrl(text);
-  return url && isInstagram(url) ? url.replace(/[?#].*$/, "") : null;
-}
-
 const fromInstagram = (i: Imported, link: string): Imported => ({
   ...i,
   fields: {
@@ -113,6 +98,15 @@ export async function importFromInstagram(input: { photos: Blob[]; text: string;
   onStage({ step: "read" });
   const draft: ImportDraft = await (await call({ type: "text", text: input.text })).json();
   return fromInstagram({ fields: toFields(draft, "link"), image: null }, input.link);
+}
+
+/** Kopierter oder markierter Text, wenn bekannt mit dem Link zur Seite */
+export async function importFromText(text: string, link: string, onStage: OnStage): Promise<Imported> {
+  onStage({ step: "read" });
+  const draft: ImportDraft = await (await call({ type: "text", text: text.slice(0, 20000) })).json();
+  const site = link && new URL(link).hostname.replace(/^www\./, "");
+  const fields = toFields(draft, "link");
+  return { fields: { ...fields, source_url: link || null, source_name: fields.source_name ?? (site || null) }, image: null };
 }
 
 export async function importFromUrl(text: string, onStage: OnStage): Promise<Imported> {

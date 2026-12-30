@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { IconClose, IconMinus, IconPlus, IconShare } from "../components/Icons.tsx";
+import { IconClose, IconFold, IconMinus, IconPlus, IconShare } from "../components/Icons.tsx";
 import { Empty, Sheet, toast } from "../components/ui.tsx";
 import { byAisle, shoppingItems } from "../lib/shopping.ts";
 import { useShopping } from "../lib/shoppingList.ts";
@@ -19,6 +19,33 @@ function Portions({ recipe: r, factor, onChange }: { recipe: Recipe; factor: num
       <span aria-live="polite">{label}</span>
       <button className="round-btn" aria-label={`${r.title}: mehr`} onClick={() => set(Math.floor(now + step))}><IconPlus size={18} /></button>
     </div>
+  );
+}
+
+const CLOSED = "casserole.zugeklappt";
+const readClosed = (): string[] => {
+  try {
+    return JSON.parse(localStorage.getItem(CLOSED) ?? "[]");
+  } catch {
+    return [];
+  }
+};
+
+/** Zuklappbare Abteilung. Was zu ist, bleibt auf diesem Gerät zu. */
+function Aisle({ id, label, open: left, children }: { id: string; label: string; open: number; children: ReactNode }) {
+  const [open, setOpen] = useState(() => !readClosed().includes(id));
+  return (
+    <details className="aisle" open={open} onToggle={(e) => {
+      const now = e.currentTarget.open;
+      if (now === open) return;
+      setOpen(now);
+      try {
+        localStorage.setItem(CLOSED, JSON.stringify([...readClosed().filter((c) => c !== id), ...(now ? [] : [id])]));
+      } catch { /* gesperrt: gilt dann bis zum Verlassen */ }
+    }}>
+      <summary><h2>{label}</h2>{!open && <span className="small muted">{left ? `Noch ${left}` : "Alles im Korb"}</span>}<IconFold size={20} /></summary>
+      {children}
+    </details>
   );
 }
 
@@ -104,8 +131,7 @@ export function Shopping() {
       ) : <p className="center"><Link className="btn" to="/?wahl=1">Rezepte wählen</Link></p>}
 
       {aisles.map((a) => (
-        <section key={a.id} className="aisle">
-          <h2>{a.label}</h2>
+        <Aisle key={a.id} id={a.id} label={a.label} open={a.items.filter((i) => !isDone(i)).length}>
           <ul>
             {a.items.map((i) => {
               const done = isDone(i);
@@ -120,11 +146,10 @@ export function Shopping() {
               );
             })}
           </ul>
-        </section>
+        </Aisle>
       ))}
 
-      <section className="aisle">
-        <h2>Ausserdem</h2>
+      <Aisle id="extra" label="Ausserdem" open={list.extra.filter((e) => !e.done).length}>
         <ul>
           {list.extra.map((e) => (
             <li key={e.id}>
@@ -145,7 +170,7 @@ export function Shopping() {
           <input className="field" name="text" maxLength={120} placeholder="Servietten" aria-label="Weiteres für den Einkauf" autoComplete="off" enterKeyHint="done" />
           <button className="btn">Hinzufügen</button>
         </form>
-      </section>
+      </Aisle>
 
       {clearing && (
         <Sheet title="Liste leeren?" onClose={() => setClearing(false)}>

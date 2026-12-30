@@ -128,7 +128,7 @@
         window.casseroleStart = s.cloneNode(true); // das Impressum zeigt es nochmals
         try {
           // Nur beim Start der App, nicht nach jedem Neuladen und nicht, wenn ein Link hereingereicht wird
-          if (sessionStorage.gestartet || /[?&]share_/.test(location.search)) return weg();
+          if (sessionStorage.gestartet || /[?&](share_|geteilt)/.test(location.search) || location.hash.includes("teilen=")) return weg();
           sessionStorage.gestartet = 1;
         } catch (e) { /* ohne Speicher zeigt es sich jedes Mal */ }
         s.addEventListener("click", weg);
