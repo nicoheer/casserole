@@ -14,7 +14,7 @@ import type { Recipe } from "../lib/types.ts";
 import { addDays, dayNumber, daysFrom, freeDay, isDay, isoDay, mondayOf, weekday, weekName } from "../lib/week.ts";
 
 // Eine Runde durch die Rezepte. Sie bleibt bestehen, wenn man zwischendurch eines öffnet und zurückkommt.
-// Verworfen heisst nur: in dieser Runde nicht mehr zeigen.
+// Rauf plant ein, runter bringt das nächste. Übersprungenes kommt in dieser Runde nicht mehr.
 type Step = { id: string; day?: string; before?: string };
 let round: { userId: string; opens: Record<string, string>; steps: Step[] } | null = null;
 
@@ -78,8 +78,8 @@ function Card({ recipe: r, note, rating, target, leaving, onDecide }: {
         <span className="swipe-facts">{rating !== null && <StarBadge value={rating} />}<Facts recipe={r} /></span>
         <span className="small muted">Saison: {seasonsText(seasonInfo(r).seasons)}. {note}.</span>
       </div>
-      <span className="swipe-stamp up" aria-hidden="true">{target}</span>
-      <span className="swipe-stamp down" aria-hidden="true">Verwerfen</span>
+      <span className="swipe-stamp up" aria-hidden="true">Für {target} einplanen</span>
+      <span className="swipe-stamp down" aria-hidden="true">Nächstes Rezept</span>
     </div>
   );
 }
@@ -218,9 +218,9 @@ export function Suggestions() {
               note={frozen[card.id] ? `Zuletzt geöffnet ${agoText(frozen[card.id])}` : "Noch nie geöffnet"} />
           </div>
           <div className="swipe-actions">
-            <button className="btn" onClick={() => decide("down")}><IconDown size={20} /> Verwerfen</button>
+            <button className="btn" onClick={() => decide("down")}><IconDown size={20} /> <span>Nächstes Rezept</span></button>
             <button className="icon-btn" onClick={undo} disabled={!steps.length} aria-label="Rückgängig" title="Rückgängig"><IconUndo /></button>
-            <button className="btn primary" onClick={() => decide("up")} aria-label={`Für ${weekday(target)} einplanen`}><IconUp size={20} /> {weekday(target)}</button>
+            <button className="btn primary" onClick={() => decide("up")} aria-label={`Für ${weekday(target)} einplanen`}><IconUp size={20} /> <span>Für {weekday(target)} einplanen</span></button>
           </div>
         </>
       ) : (

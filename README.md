@@ -34,7 +34,7 @@ Das PDF entsteht im Browser (`src/lib/pdf.ts`), mit Titelseite, Inhaltsverzeichn
 
 ### Wochenplan und Vorschläge
 
-Der Wochenplan ordnet jedem Tag ein Rezept zu (`src/lib/week.ts`, `src/lib/weekPlan.ts`) und lässt sich teilen. Daraus entsteht mit einem Tippen die Einkaufsliste der Woche (`src/lib/shoppingState.ts`). Vorschläge erscheinen einzeln, am längsten nicht geöffnete zuerst: rauf wischen plant für den nächsten freien Tag, runter wischen verwirft für diese Runde. Schütteln (`src/lib/shake.ts`) lost überall in der App einen Hauptgang aus.
+Der Wochenplan ordnet jedem Tag ein Rezept zu (`src/lib/week.ts`, `src/lib/weekPlan.ts`) und lässt sich teilen. Daraus entsteht mit einem Tippen die Einkaufsliste der Woche (`src/lib/shoppingState.ts`). Vorschläge erscheinen einzeln, am längsten nicht geöffnete zuerst: rauf wischen plant für den nächsten freien Tag, runter wischen bringt das nächste Rezept. Schütteln (`src/lib/shake.ts`) lost überall in der App einen Hauptgang aus.
 
 ### Einkaufsliste
 
