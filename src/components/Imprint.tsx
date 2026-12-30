@@ -7,7 +7,7 @@ export const Imprint = ({ onClose }: { onClose: () => void }) => (
       <p className="imprint-name"><Logo size={56} /> <b>Casserole</b></p>
       <p>Eine private Web-App für Rezepte, Wochenplan und Einkaufsliste.</p>
       <h3>Verantwortlich und Kontakt</h3>
-      <p><a href="https://github.com/nicoheer" target="_blank" rel="noopener noreferrer">nicoheer auf GitHub</a></p>
+      <p>Nico Heer<br /><a href="mailto:nico.heer@gmx.ch">nico.heer@gmx.ch</a></p>
       <h3>Deine Daten</h3>
       <p>Konto, Rezepte und Fotos liegen bei Supabase in Zürich. Sehen können sie nur du und die Personen, mit denen du teilst.</p>
       <p>Lässt du ein Rezept einlesen, gehen das Foto oder der Text zum Erkennen an Google Gemini.</p>
