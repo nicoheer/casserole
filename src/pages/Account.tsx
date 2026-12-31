@@ -101,7 +101,7 @@ export function Account() {
       {canShake && (
         <section>
           <label className="check" htmlFor="shake">
-            <span><b>Schütteln</b><span className="small muted">Lost einen Hauptgang aus</span></span>
+            <span><b>Schütteln</b><span className="small muted">Schlägt ein Rezept vor</span></span>
           </label>
           <input id="shake" type="checkbox" className="switch" checked={shakes} onChange={() => (shakes ? void switchShake(false) : void turnShakeOn())} />
         </section>

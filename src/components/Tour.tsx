@@ -70,7 +70,7 @@ const SLIDES: { title: string; text: string; color: string; picture: ReactNode }
   },
   {
     title: "Vorschläge durchwischen", color: categoryColor(["dessert"]),
-    text: "Im Wochenplaner unter «Vorschläge»: Nach oben plant das Rezept ein, nach unten zeigt das nächste. Ohne Idee? Schüttle dein Handy, dann lost Casserole einen Hauptgang aus.",
+    text: "Im Wochenplaner unter «Vorschläge»: Nach oben plant das Rezept ein, nach unten zeigt das nächste. Ohne Idee? Schüttle dein Handy, dann schlägt Casserole ein Rezept vor.",
     picture: (
       <div className="tour-swipe">
         <span><IconUp size={20} /> Einplanen</span>

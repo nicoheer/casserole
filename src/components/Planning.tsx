@@ -150,7 +150,7 @@ export function RandomSheet({ id, onAgain, onClose }: { id: string | null; onAga
             </p>
           )}
         </>
-      ) : <p>Gib einem Rezept die Kategorie Hauptgang, dann wird hier eines ausgelost.</p>}
+      ) : <p>Gib einem Rezept die Kategorie Hauptgang, dann erscheint es hier als Vorschlag.</p>}
     </Sheet>
   );
 }
