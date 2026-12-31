@@ -7,6 +7,7 @@ import { RecipeImage } from "../components/RecipeImage.tsx";
 import { ShareSheet } from "../components/ShareSheet.tsx";
 import { StarInput } from "../components/Stars.tsx";
 import { Empty, ErrorNote, Sheet, toast, useAction } from "../components/ui.tsx";
+import { androidApp } from "../lib/androidApp.ts";
 import { categoryColor, categoryLabel } from "../lib/categories.ts";
 import { agoText, minutesText, starsText } from "../lib/format.ts";
 import { amountText } from "../lib/ingredients.ts";
@@ -19,9 +20,13 @@ import type { Recipe } from "../lib/types.ts";
 /** Hält den Bildschirm wach, solange der Schalter an ist */
 function useWakeLock() {
   const [on, setOn] = useState(false);
-  const supported = "wakeLock" in navigator;
+  const supported = !!androidApp || "wakeLock" in navigator;
   useEffect(() => {
     if (!on || !supported) return;
+    if (androidApp) {
+      androidApp.awake(true);
+      return () => androidApp!.awake(false);
+    }
     let lock: WakeLockSentinel | null = null;
     let gone = false;
     const get = async () => {

@@ -57,9 +57,9 @@ Die Werte in `.env` sind öffentlich und dürfen im Repo stehen. Der Gemini-Schl
 
 ## Android-App
 
-`android/` ist eine dünne Hülle (Trusted Web Activity): Casserole läuft in Chrome, steht aber fest im Teilen-Menü. Der Inhalt aktualisiert sich mit der Webseite, ein neues APK braucht es nur bei Änderungen in `android/`. `deploy.yml` baut und unterschreibt es mit dem Secret `ANDROID_KEY` (Form `passwort:base64` einer PKCS12-Datei, Alias `casserole`) und legt es als `casserole.apk` neben die App. Ohne Secret gibt es keinen Download-Knopf.
+`android/` ist eine schlanke Hülle (WebView, ab Android 10), die die veröffentlichte Web-App lädt und fest im Teilen-Menü steht. Änderungen an der Web-App erscheinen darin ohne neue APK. `android/build.sh` baut und unterschreibt `public/casserole.apk`, die mit der App veröffentlicht wird. Der Schlüssel liegt ausserhalb des Repos. Für eine neue APK `versionCode` erhöhen und denselben Schlüssel verwenden, sonst lässt sie sich nicht über die alte installieren. Was die Seite von der Hülle braucht, steht in `src/lib/androidApp.ts`.
 
-Damit Chrome die Adresszeile weglässt und Bilder annimmt, muss `https://nicoheer.github.io/.well-known/assetlinks.json` (Repo `nicoheer.github.io`) den Fingerabdruck dieses Schlüssels nennen. `android.yml` prüft auf dem Zweig `android-app` das Teilen aus echten Apps auf einem simulierten Handy.
+`android.yml` baut eine Testfassung und teilt auf einem simulierten Handy aus Chrome, Firefox, Google Fotos und mit echten Screenshots.
 
 ## Entwickeln
 

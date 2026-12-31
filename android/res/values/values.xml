@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="weiss">#ffffff</color>
+  <color name="leiste">#ffffff</color>
+  <color name="butter">#f0b008</color>
+  <!-- Butter wie das Intro der Web-App, damit der Start ohne Farbwechsel beginnt -->
+  <style name="App" parent="android:Theme.Material.Light.NoActionBar">
+    <item name="android:statusBarColor">@color/leiste</item>
+    <item name="android:navigationBarColor">@color/leiste</item>
+    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:windowBackground">@color/butter</item>
+  </style>
+</resources>

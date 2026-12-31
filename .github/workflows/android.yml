@@ -1,36 +1,31 @@
-name: Android-App
+name: Android-App prüfen
 
+# Baut eine Testfassung und teilt auf einem simulierten Handy aus echten Apps heraus. Die richtige App
+# (public/casserole.apk) entsteht mit android/build.sh und dem Schlüssel, der nicht bei GitHub liegt.
 on:
   workflow_dispatch:
   push:
-    branches: [android-app]
+    branches: [app-huelle]
     paths: ["android/**", ".github/workflows/android.yml"]
 
 permissions:
   contents: read
 
 jobs:
-  apk:
-    runs-on: ubuntu-latest
+  teilen:
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     defaults:
       run:
         working-directory: android
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 17
-      - uses: gradle/actions/setup-gradle@v5
-        with:
-          gradle-version: 8.11.1
-      - run: gradle --no-daemon assembleProbe
-      - name: Unterschreiben mit Wegwerfschlüssel prüfen
+      - run: sudo apt-get update -q && sudo apt-get install -yq aapt apksigner zipalign dalvik-exchange android-sdk-platform-23
+      - name: Testfassung bauen
         run: |
           keytool -genkeypair -storetype PKCS12 -keystore /tmp/k.p12 -storepass test1234 -alias casserole -keyalg RSA -keysize 2048 -validity 1 -dname CN=Test
-          ANDROID_KEY="test1234:$(base64 -w0 /tmp/k.p12)" bash bauen.sh /tmp/casserole.apk
-          ls -la /tmp/casserole.apk
+          echo "test1234:$(base64 -w0 /tmp/k.p12)" > /tmp/key.txt
+          PROBE=1 ANDROID_KEY_FILE=/tmp/key.txt ./build.sh probe.apk
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -51,7 +46,8 @@ jobs:
           profile: pixel_6
           cores: 4
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -no-snapshot
           working-directory: android
           disable-animations: true
           script: python3 pruefen.py

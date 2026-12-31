@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="leiste">#1d1311</color>
+  <style name="App" parent="android:Theme.Material.NoActionBar">
+    <item name="android:statusBarColor">@color/leiste</item>
+    <item name="android:navigationBarColor">@color/leiste</item>
+    <item name="android:windowBackground">@color/butter</item>
+  </style>
+</resources>

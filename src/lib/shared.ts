@@ -1,3 +1,4 @@
+import { androidApp, takeFromApp } from "./androidApp.ts";
 import { findUrl, instagramUrl } from "./links.ts";
 
 /** Was eine andere App an Casserole weitergibt. Den Zwischenspeicher füllt sw.js. */
@@ -21,6 +22,7 @@ export function sharedFromSearch(search: string): string | null {
 
 /** Holt Geteiltes einmal ab und räumt es weg */
 export async function takeShared(): Promise<Shared | null> {
+  if (androidApp) return takeFromApp(androidApp);
   const cache = await caches.open(CACHE);
   const answer = await cache.match("text");
   if (!answer) return null;

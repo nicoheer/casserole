@@ -3,5 +3,5 @@ dist
 .env*.local
 *.log
 .DS_Store
-android/.gradle
-android/**/build
+android/probe.apk
+android/shots

@@ -10,6 +10,7 @@ import { drawMain, RandomSheet } from "./components/Planning.tsx";
 import { ShareSheet } from "./components/ShareSheet.tsx";
 import { Tour } from "./components/Tour.tsx";
 import { Empty, Toaster } from "./components/ui.tsx";
+import { androidApp } from "./lib/androidApp.ts";
 import { useShake } from "./lib/shake.ts";
 import { clearDevice, StoreProvider, useStore } from "./lib/store.tsx";
 import { supabase } from "./lib/supabase.ts";
@@ -127,6 +128,8 @@ const router = createHashRouter([
     ],
   },
 ]);
+
+if (androidApp) window.androidShared = () => void router.navigate(`/neu?geteilt=${Date.now()}`); // die Zahl macht jede Adresse neu
 
 export function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);

@@ -1,12 +1,15 @@
 import { useState } from "react";
+import { androidApp } from "../lib/androidApp.ts";
 import { IconDown } from "./Icons.tsx";
 import { Sheet } from "./ui.tsx";
 
-const FILE: string | undefined = import.meta.env.VITE_APK;
+const FILE = `${import.meta.env.BASE_URL}casserole.apk`;
 const installed = matchMedia("(display-mode: standalone)").matches;
 const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 /** Nur wo es etwas bringt: nicht auf dem iPhone und nicht in der App selbst */
-export const hasApk = !!FILE && !installed && !iphone;
+/** Erst nach bestandener Prüfung auf dem simulierten Handy */
+const READY = false;
+export const hasApk = READY && !androidApp && !installed && !iphone;
 
 export const ApkLink = () => <a className="btn primary" href={FILE} download="Casserole.apk"><IconDown size={20} /> App herunterladen</a>;
 
@@ -30,7 +33,7 @@ export function ApkButton({ className = "btn small-btn", label = "Herunterladen"
           <div className="stack-s">
             <p>Mit der App steht Casserole im Teilen-Menü von Instagram, Browser und Galerie.</p>
             <ApkSteps />
-            <p className="small muted">Die App kommt nicht aus dem Play Store. Android warnt darum vor der Installation. Eine schon installierte Verknüpfung kannst du danach entfernen.</p>
+            <p className="small muted">Die App kommt nicht aus dem Play Store, darum warnt Android vor der Installation. Ein altes Casserole-Symbol kannst du danach entfernen.</p>
           </div>
         </Sheet>
       )}

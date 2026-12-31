@@ -1,7 +1,8 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { printPhoto, useObjectUrl } from "../lib/images.ts";
 import type { Recipe } from "../lib/types.ts";
-import { ErrorNote, Sheet } from "./ui.tsx";
+import { androidApp, canSendFile, saveFile, sendFile } from "../lib/androidApp.ts";
+import { ErrorNote, Sheet, toast } from "./ui.tsx";
 
 const fileName = (title: string) =>
   `${title.replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/[^\p{L}\p{N} _-]/gu, "").trim() || "Kochbuch"}.pdf`;
@@ -52,10 +53,10 @@ export function PdfSheet({ recipes, name, color, onClose }: { recipes: Recipe[];
     setDone(null);
   };
 
-  const canShare = result !== null && !!navigator.canShare?.({ files: [result.file] });
+  const canShare = result !== null && canSendFile(result.file);
   const share = async () => {
     try {
-      await navigator.share({ files: [result!.file] });
+      await sendFile(result!.file);
     } catch (err) {
       if ((err as Error).name !== "AbortError") setError("Verschicken geht hier nicht. Speichere das PDF stattdessen.");
     }
@@ -68,7 +69,9 @@ export function PdfSheet({ recipes, name, color, onClose }: { recipes: Recipe[];
         <>
           <p>Dein Kochbuch ist fertig: {count} auf {result.pages} Seiten.</p>
           {result.missing > 0 && <p className="note">{result.missing === 1 ? "Ein Foto liess" : `${result.missing} Fotos liessen`} sich nicht laden und {result.missing === 1 ? "fehlt" : "fehlen"} im PDF.</p>}
-          <a className="btn primary wide" href={url ?? undefined} download={result.file.name}>PDF speichern</a>
+          {androidApp
+            ? <button className="btn primary wide" onClick={() => saveFile(result.file).then(() => toast("In «Downloads» gespeichert"), () => setError("Das Speichern hat nicht geklappt. Versuch es nochmals."))}>PDF speichern</button>
+            : <a className="btn primary wide" href={url ?? undefined} download={result.file.name}>PDF speichern</a>}
           {canShare && <button className="btn wide" onClick={share}>PDF verschicken</button>}
           <ErrorNote>{error}</ErrorNote>
         </>

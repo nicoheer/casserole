@@ -2,6 +2,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { IconClose, IconFold, IconMinus, IconPlus, IconShare } from "../components/Icons.tsx";
 import { Empty, Sheet, toast } from "../components/ui.tsx";
+import { sendText } from "../lib/androidApp.ts";
 import { byAisle, shoppingItems } from "../lib/shopping.ts";
 import { useShopping } from "../lib/shoppingList.ts";
 import { usePlanState } from "../lib/plan.ts";
@@ -85,13 +86,7 @@ export function Shopping() {
     const blocks = aisles.map((a) => [a.label, ...a.items.filter((i) => !isDone(i)).map((i) => line(i.amount, i.name))]);
     blocks.push(["Ausserdem", ...list.extra.filter((e) => !e.done).map((e) => line("", e.text))]);
     const text = ["Einkaufsliste", ...blocks.filter((b) => b.length > 1).map((b) => b.join("\n"))].join("\n\n");
-    if (navigator.share) {
-      try {
-        return await navigator.share({ text });
-      } catch (e) {
-        if ((e as Error).name === "AbortError") return;
-      }
-    }
+    if (await sendText(text)) return;
     try {
       await navigator.clipboard.writeText(text);
       toast("Liste kopiert");

@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <color name="bar">#ffffff</color>
-    <color name="bar_dark">#1d1311</color>
-    <color name="icon_background">#ffffff</color>
-    <style name="Start" parent="@android:style/Theme.Translucent.NoTitleBar" />
-</resources>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { sendText } from "../lib/androidApp.ts";
 import { dateText } from "../lib/format.ts";
 import { leavePlan, usePlanState } from "../lib/plan.ts";
 import { useStore } from "../lib/store.tsx";
@@ -65,13 +66,7 @@ export function ShareSheet({ target, onClose }: { target: ShareTarget; onClose: 
   const send = async () => {
     const text = target.kind === "collection" || target.kind === "plan" ? TEXT[target.kind]
       : target.kind === "cookbook" ? `Komm in mein Kochbuch «${target.name}»:` : `Ich teile das Rezept «${target.name}» mit dir:`;
-    if (navigator.share) {
-      try {
-        return await navigator.share({ title: "Casserole", text, url });
-      } catch (e) {
-        if ((e as Error).name === "AbortError") return;
-      }
-    }
+    if (await sendText(text, { title: "Casserole", url })) return;
     try {
       await navigator.clipboard.writeText(url);
       toast("Link kopiert");
