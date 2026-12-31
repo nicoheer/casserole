@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { sendText } from "../lib/androidApp.ts";
 import { dateText } from "../lib/format.ts";
+import { guest as noAccount } from "../lib/guest.ts";
 import { leavePlan, usePlanState } from "../lib/plan.ts";
 import { useStore } from "../lib/store.tsx";
 import { appUrl, errorText, supabase } from "../lib/supabase.ts";
 import type { ShareTarget } from "../lib/types.ts";
+import { NeedAccountSheet } from "./NeedAccount.tsx";
 import { ErrorNote, Sheet, toast, useAction } from "./ui.tsx";
 
 type Link = { token: string; expires_at: string };
@@ -18,7 +20,12 @@ const EXPLAIN = {
 const TITLE = { collection: "Ganze Sammlung teilen", plan: "Wochenplan teilen" };
 const TEXT = { collection: "Ich teile meine Rezeptsammlung mit dir:", plan: "Planst du mit mir, was wir kochen? Hier ist mein Wochenplan:" };
 
-export function ShareSheet({ target, onClose }: { target: ShareTarget; onClose: () => void }) {
+export function ShareSheet(props: { target: ShareTarget; onClose: () => void }) {
+  if (!noAccount) return <Share {...props} />;
+  return <NeedAccountSheet title="Teilen geht nur mit Konto" onClose={props.onClose}>Zurzeit liegt alles nur auf diesem Gerät. Damit andere es sehen, braucht es ein Konto.</NeedAccountSheet>;
+}
+
+function Share({ target, onClose }: { target: ShareTarget; onClose: () => void }) {
   const store = useStore();
   const { me, people, members, recipeShares, collectionShares, refresh, removeMember } = store;
   const [link, setLink] = useState<Link | null | undefined>(undefined);

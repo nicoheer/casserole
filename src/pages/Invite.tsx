@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Pot } from "../components/Pot.tsx";
 import { Empty, ErrorNote, useAction } from "../components/ui.tsx";
+import { guest } from "../lib/guest.ts";
 import { syncPlan, usePlanState } from "../lib/plan.ts";
 import { forgetInvite } from "../lib/invite.ts";
 import { useStore } from "../lib/store.tsx";
@@ -10,6 +11,15 @@ import { errorText, supabase } from "../lib/supabase.ts";
 type Peek = { kind: "cookbook" | "collection" | "recipe" | "plan"; inviter: string; name: string | null; own: boolean; can_edit?: boolean };
 
 export function Invite() {
+  // Ohne Konto geöffnet: Beim Neuladen führt der Link zur Anmeldung, siehe guest.ts
+  if (guest) {
+    location.reload();
+    return null;
+  }
+  return <Invitation />;
+}
+
+function Invitation() {
   const { token = "" } = useParams();
   const { refresh, me } = useStore();
   const plan = usePlanState(me);

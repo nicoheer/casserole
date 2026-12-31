@@ -5,7 +5,10 @@ import { ShareSheet } from "../components/ShareSheet.tsx";
 import { turnShakeOn } from "../components/Planning.tsx";
 import { openTour } from "../components/Tour.tsx";
 import { ErrorNote, Sheet, toast, useAction } from "../components/ui.tsx";
+import { TakeOverSheet, useLocalRecipes } from "../components/TakeOver.tsx";
 import { agoText } from "../lib/format.ts";
+import { endGuest, forgetGuest, guest } from "../lib/guest.ts";
+import { wipeLocal } from "../lib/localBackend.ts";
 import { outbox } from "../lib/outbox.ts";
 import { clearDevice, useStore } from "../lib/store.tsx";
 import { canShake, switchShake, useShakeSetting } from "../lib/shake.ts";
@@ -19,12 +22,13 @@ export function Account() {
     await supabase.auth.signOut({ scope: "local" });
   };
   const [sharing, setSharing] = useState(false);
-  const [sheet, setSheet] = useState<"backup" | "leave" | "delete" | null>(null);
+  const [sheet, setSheet] = useState<"backup" | "leave" | "delete" | "takeover" | null>(null);
   const [listing, setListing] = useState(false);
   const name = useAction();
   const leave = useAction();
   const shakes = useShakeSetting();
   const saved = lastBackup();
+  const [local, lookLocal] = useLocalRecipes();
   const fromOthers = collectionShares.filter((s) => s.member_id === me).map((s) => s.owner_id);
   const withOthers = collectionShares.filter((s) => s.owner_id === me).map((s) => people[s.member_id] ?? "Unbekannt");
   const single = recipeShares.filter((s) => s.user_id === me)
@@ -38,12 +42,14 @@ export function Account() {
     <main className="page narrow account">
       <header>
         <div>
-          <h1>Konto</h1>
-          <p className="small muted">{email}</p>
+          <h1>{guest ? "Ohne Konto" : "Konto"}</h1>
+          <p className="small muted">{guest ? "Alles liegt nur auf diesem Gerät" : email}</p>
         </div>
-        <button className="btn small-btn" onClick={() => (waiting ? setSheet("leave") : void signOut())}>Abmelden</button>
+        {guest ? <button className="btn primary small-btn" onClick={endGuest}>Anmelden</button>
+          : <button className="btn small-btn" onClick={() => (waiting ? setSheet("leave") : void signOut())}>Abmelden</button>}
       </header>
 
+      {guest ? <p className="note account-note">Gehen die Daten von Browser oder App verloren, sind auch die Rezepte weg. Mach ab und zu eine Sicherung oder melde dich an.</p> : <>
       <form onSubmit={(e) => {
         e.preventDefault();
         const display_name = String(new FormData(e.currentTarget).get("name")).trim();
@@ -70,6 +76,17 @@ export function Account() {
         </div>
         <button className="btn small-btn" onClick={() => setSharing(true)} aria-label="Ganze Sammlung teilen">Teilen</button>
       </section>
+      </>}
+
+      {!guest && local > 0 && (
+        <section>
+          <div>
+            <h2>Rezepte von diesem Gerät</h2>
+            <p className="small muted">{local === 1 ? "Ein Rezept" : `${local} Rezepte`} ohne Konto erfasst</p>
+          </div>
+          <button className="btn small-btn" onClick={() => setSheet("takeover")}>Übernehmen</button>
+        </section>
+      )}
 
       {shared > 0 && (
         <section>
@@ -116,9 +133,13 @@ export function Account() {
         <button className="btn small-btn" onClick={() => setSheet("backup")} aria-label="Rezepte sichern">Sichern</button>
       </section>
 
-      <p className="account-end"><button className="text-btn" onClick={() => setSheet("delete")}>Konto löschen</button></p>
+      <p className="account-end"><button className="text-btn" onClick={() => setSheet("delete")}>{guest ? "Alles auf diesem Gerät löschen" : "Konto löschen"}</button></p>
 
       {sheet === "backup" && <BackupSheet onClose={() => setSheet(null)} />}
+      {sheet === "takeover" && <TakeOverSheet count={local} onClose={() => {
+        setSheet(null);
+        lookLocal();
+      }} />}
       {sheet === "delete" && <DeleteAccount onClose={() => setSheet(null)} onBackup={() => setSheet("backup")} />}
       {sheet === "leave" && (
         <Sheet title="Noch nicht alles übertragen" onClose={() => setSheet(null)}>
@@ -159,6 +180,14 @@ export function Account() {
   );
 }
 
+async function deleteLocal() {
+  await wipeLocal();
+  clearDevice();
+  forgetGuest();
+  location.hash = "";
+  location.reload();
+}
+
 function DeleteAccount({ onClose, onBackup }: { onClose: () => void; onBackup: () => void }) {
   const { me, recipes, cookbooks, collectionShares, recipeShares, deleteAccount } = useStore();
   const [sure, setSure] = useState(false);
@@ -167,15 +196,15 @@ function DeleteAccount({ onClose, onBackup }: { onClose: () => void; onBackup: (
   const books = cookbooks.filter((c) => c.owner_id === me).length;
   const shared = collectionShares.some((s) => s.owner_id === me) || recipeShares.some((s) => s.user_id !== me);
   return (
-    <Sheet title="Konto löschen?" onClose={() => !busy && onClose()}>
+    <Sheet title={guest ? "Alles löschen?" : "Konto löschen?"} onClose={() => !busy && onClose()}>
       <p>
-        Endgültig weg sind dein Konto, {own === 1 ? "dein Rezept" : `deine ${own} Rezepte`} mit allen Bildern{books > 0 && (books === 1 ? ", dein Kochbuch" : `, deine ${books} Kochbücher`)} und
-        alles, was du bewertet oder geschrieben hast.{shared && " Auch wer deine Rezepte mitbenutzt, sieht sie danach nicht mehr."} Rezepte anderer bleiben, wo sie sind.
+        Endgültig weg sind {!guest && "dein Konto, "}{own === 1 ? "dein Rezept" : `deine ${own} Rezepte`} mit allen Bildern{books > 0 && (books === 1 ? ", dein Kochbuch" : `, deine ${books} Kochbücher`)} und
+        alles, was du bewertet oder geschrieben hast.{shared && " Auch wer deine Rezepte mitbenutzt, sieht sie danach nicht mehr."} {!guest && "Rezepte anderer bleiben, wo sie sind."}
       </p>
       {own > 0 && <button className="btn wide" disabled={busy} onClick={onBackup}>Zuerst alle Rezepte sichern</button>}
       <label className="check"><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} /><span>Ich weiss, dass sich das nicht rückgängig machen lässt.</span></label>
       <ErrorNote>{error}</ErrorNote>
-      <button className="btn danger wide" disabled={busy || !sure} onClick={() => run(deleteAccount)}>{busy ? "Wird gelöscht" : "Konto endgültig löschen"}</button>
+      <button className="btn danger wide" disabled={busy || !sure} onClick={() => run(guest ? deleteLocal : deleteAccount)}>{busy ? "Wird gelöscht" : guest ? "Endgültig löschen" : "Konto endgültig löschen"}</button>
     </Sheet>
   );
 }

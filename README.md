@@ -23,6 +23,10 @@ Vor jeder Änderung hebt die Datenbank die bisherige Fassung auf, höchstens 20 
 
 Neue Konten gehen nur mit einem gültigen Einladungslink (Trigger `require_invite`), das erste ausgenommen. «Konto löschen» entfernt alle eigenen Rezepte, Bilder und Bemerkungen.
 
+### Ohne Konto
+
+«Ohne Konto starten» auf der Anmeldeseite legt alles nur auf dem Gerät ab. `src/lib/localBackend.ts` beantwortet dann dieselben Aufrufe wie Supabase aus IndexedDB, der Rest der App merkt davon nichts. Teilen und das automatische Lesen von Fotos und Webseiten brauchen ein Konto. Nach der Anmeldung lassen sich die Rezepte vom Gerät übernehmen.
+
 ### Ohne Empfang
 
 Rezepte bleiben lesbar. Neue und geänderte Rezepte samt Bild und Bewertungen warten auf dem Gerät (`src/lib/outbox.ts`) und gehen hinaus, sobald es wieder Empfang gibt. Hat inzwischen jemand anderes dasselbe Rezept geändert, steht jene Fassung unter «Frühere Fassungen».

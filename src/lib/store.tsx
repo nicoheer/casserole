@@ -4,6 +4,7 @@ import type { Backup } from "./backup.ts";
 import { BOOK_COLORS, bookColors } from "./bookColors.ts";
 import { forgetImages, localImage, removeImages, uploadImage } from "./images.ts";
 import { toast } from "../components/ui.tsx";
+import { guest, online } from "../lib/guest.ts";
 import { outbox, type RecipeSave, type Waiting } from "./outbox.ts";
 import { forgetPlan, syncPlan, usePlanState } from "./plan.ts";
 import { isNetworkError, supabase } from "./supabase.ts";
@@ -135,7 +136,7 @@ async function sendRating(me: string, recipe_id: string, value: number | null) {
 
 /** Überträgt, was ohne Empfang liegen blieb. Bricht ab, sobald die Verbindung wieder fehlt. */
 async function sendWaiting(me: string) {
-  if (!navigator.onLine || !(await outbox.list(me)).length) return;
+  if (!online() || !(await outbox.list(me)).length) return;
   const run = async () => {
     for (const w of await outbox.list(me)) {
       try {
@@ -232,12 +233,12 @@ export function StoreProvider({ session, children }: { session: Session; childre
   const me = session.user.id;
   const [data, setData] = useState<Data>(() => readSnapshot(me) ?? EMPTY);
   const [ready, setReady] = useState(() => readSnapshot(me) !== null);
-  const [offline, setOffline] = useState(() => !navigator.onLine);
+  const [offline, setOffline] = useState(() => !online());
   const running = useRef<Promise<void> | null>(null);
   const again = useRef(false);
 
   const refresh = useCallback(async () => {
-    if (!navigator.onLine) {
+    if (!online()) {
       setOffline(true);
       return setReady(true);
     }
@@ -296,7 +297,7 @@ export function StoreProvider({ session, children }: { session: Session; childre
     const onVisible = () => document.visibilityState === "visible" && soon();
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("online", soon);
-    const onOffline = () => setOffline(true);
+    const onOffline = () => !guest && setOffline(true);
     window.addEventListener("offline", onOffline);
     // Sicherheitsnetz, falls die Live-Verbindung nicht zustande kommt
     const poll = setInterval(() => !live && document.visibilityState === "visible" && soon(), 30000);
@@ -348,14 +349,14 @@ export function StoreProvider({ session, children }: { session: Session; childre
         if (queued) await later(save);
         else {
           try {
-            if (!navigator.onLine) throw new Error("failed to fetch"); // sonst versucht es supabase-js erst noch mehrmals
+            if (!online()) throw new Error("failed to fetch"); // sonst versucht es supabase-js erst noch mehrmals
             await sendRecipe(save);
           } catch (e) {
             if (isNetworkError(e)) {
               await later(save).catch(() => {
                 throw e; // keine Warteliste möglich
               });
-              setOffline(!navigator.onLine);
+              setOffline(!online());
               toast("Auf dem Gerät gespeichert. Wird übertragen, sobald du Empfang hast.");
               return rid;
             }
@@ -389,7 +390,7 @@ export function StoreProvider({ session, children }: { session: Session; childre
           return void refresh();
         }
         try {
-          if (!navigator.onLine) return await wait();
+          if (!online()) return await wait();
           await sendRating(me, recipe_id, value);
         } catch (e) {
           if (isNetworkError(e)) return wait();

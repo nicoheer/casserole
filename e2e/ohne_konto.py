@@ -1,0 +1,41 @@
+import re
+from umgebung import *
+logs=[]
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path=CHROME,args=["--no-sandbox"]); c=b.new_context(viewport={"width":390,"height":844},device_scale_factor=2,is_mobile=True,has_touch=True,locale="de-CH",accept_downloads=True)
+    a=c.new_page(); a.set_default_timeout(9000); a.on("pageerror",lambda e:logs.append(str(e))); a.on("console",lambda m:logs.append(m.text) if m.type=="error" and "ERR_INTERNET" not in m.text else None)
+    netz=[]; a.on("request",lambda r:netz.append(r.url) if ":3010" in r.url else None)
+    def bild_da():
+        expect(a.locator(".photo img").first).to_be_visible(); a.wait_for_timeout(300); assert a.locator(".photo img").first.evaluate("i=>i.naturalWidth")>0
+    def schreibe(titel,zutaten,bild=None):
+        a.goto(U+"#/neu"); a.get_by_role("link",name="Rezept schreiben").click(); a.get_by_label("Name",exact=True).fill(titel); a.get_by_role("button",name="Hauptgang",exact=True).click()
+        if bild: a.locator("[data-way=image]").set_input_files(I+bild)
+        a.get_by_role("tab",name="Zutaten").click(); a.locator("#ingredients").fill(zutaten); a.get_by_role("tab",name="Zubereitung").click(); a.locator("#steps").fill("Mischen.\nKochen."); a.get_by_role("button",name="Rezept speichern").click(); expect(a.locator(".recipe-head h1")).to_have_text(titel)
+    a.goto(U); a.wait_for_selector("form"); a.wait_for_timeout(4500); a.screenshot(path=S+"o-anmeldung.png"); netz.clear(); a.get_by_role("button",name="Ohne Konto starten").click()
+    expect(a.get_by_text("Noch ist kein Topf")).to_be_visible(); ok("Gestartet ohne Konto")
+    a.goto(U+"#/neu"); a.wait_for_timeout(300); a.screenshot(path=S+"o-erfassen.png"); schreibe("Älplermagronen","300 g Magronen\n2 Zwiebeln\n2 dl Rahm","suppe.jpg"); bild_da(); schreibe("Rösti","1 kg Kartoffeln\n1 Zwiebel"); ok("Zwei Rezepte erfasst, eines mit Bild")
+    a.locator(".rating input, .rating [role=slider]").first.focus(); a.keyboard.press("End"); expect(a.locator(".rating-text")).to_contain_text("10")
+    a.get_by_role("button",name="Hinzufügen").click(); a.locator("dialog textarea").fill("Mit Speck."); a.locator("dialog input[type=file]").last.set_input_files(I+"waehe.jpg"); a.get_by_role("button",name="Eintrag speichern").click(); expect(a.locator(".entry-photo img")).to_have_count(1)
+    a.wait_for_timeout(5000); a.get_by_role("link",name="Bearbeiten").click(); a.get_by_label("Name",exact=True).fill("Berner Rösti"); a.get_by_role("button",name="Rezept speichern").click(); expect(a.locator(".recipe-head h1")).to_have_text("Berner Rösti"); a.get_by_role("button",name="Frühere Fassungen").click(); expect(a.locator(".rows li")).to_have_count(1); a.get_by_role("button",name="Schliessen").click(); ok("Bewertet, kommentiert, geändert, frühere Fassung da")
+    a.goto(U+"#/kochbuecher"); a.locator("main").get_by_role("button",name="Kochbuch anlegen").click(); a.locator("dialog").get_by_label("Name").fill("Hütte"); a.locator("dialog").get_by_role("button",name="Kochbuch anlegen").click(); expect(a.get_by_role("heading",name="Hütte")).to_be_visible()
+    a.goto(U+"#/"); a.get_by_role("link",name="Älplermagronen").click(); a.get_by_role("button",name="In Kochbuch legen").click(); a.locator("dialog").get_by_text("Hütte").click(); a.wait_for_timeout(300); a.keyboard.press("Escape")
+    a.goto(U+"#/woche"); a.get_by_role("button",name="Freitag: Rezept wählen").click(); a.locator(".pick-list button",has_text="Rösti").click(); a.get_by_role("button",name="Samstag: Rezept wählen").click(); a.locator(".pick-list button",has_text="Magronen").click(); a.get_by_role("button",name="Einkaufsliste für die Woche").click(); expect(a.locator(".nav-count")).to_contain_text("4"); a.get_by_label("Kartoffeln").check(); expect(a.locator(".nav-count")).to_contain_text("3"); ok("Kochbuch, Wochenplan und Einkaufsliste")
+    c.set_offline(True); a.evaluate("dispatchEvent(new Event('offline'))"); a.evaluate("location.hash='#/'"); a.get_by_role("link",name="Berner Rösti").click(); a.get_by_role("link",name="Bearbeiten").click(); a.get_by_label("Name",exact=True).fill("Zürcher Rösti"); a.get_by_role("button",name="Rezept speichern").click(); expect(a.locator(".recipe-head h1")).to_have_text("Zürcher Rösti"); expect(a.locator(".offline")).to_have_count(0); c.set_offline(False); ok("Empfang spielt keine Rolle")
+    a.goto("about:blank"); a.goto(U); expect(a.locator(".grid a")).to_have_count(2); bild_da(); a.goto(U+"#/einkauf"); expect(a.locator(".nav-count")).to_contain_text("3"); ok("Nach dem Neustart ist alles da")
+    a.goto(U+"#/"); a.get_by_role("button",name="Alle teilen").click(); expect(a.get_by_role("heading",name="Teilen geht nur mit Konto")).to_be_visible(); a.wait_for_timeout(300); a.screenshot(path=S+"o-teilen.png"); a.get_by_role("button",name="Nicht jetzt").click()
+    a.goto(U+"#/neu?teilen=https://fooby.ch/geschnetzeltes"); expect(a.get_by_text("Automatisch lesen geht nur mit Konto")).to_be_visible(); a.get_by_role("tab",name="Mehr").click(); expect(a.get_by_label("Link zur Quelle")).to_have_value("https://fooby.ch/geschnetzeltes"); a.get_by_role("button",name="Abbrechen").click(); a.wait_for_timeout(300)
+    if a.get_by_role("button",name="Verwerfen").count(): a.get_by_role("button",name="Verwerfen").click()
+    ok("Teilen erklärt sich, ein geteilter Link landet im Formular")
+    a.goto(U+"#/konto"); a.wait_for_timeout(400); a.screenshot(path=S+"o-konto.png"); print("     Konto zu hoch um",[(a.set_viewport_size({"width":w,"height":h}),a.wait_for_timeout(120),a.evaluate("document.documentElement.scrollHeight-innerHeight"))[2] for w,h in ((320,568),(360,640),(390,664),(390,844))])
+    a.get_by_role("button",name="Rezepte sichern").click()
+    with a.expect_download() as d: a.get_by_role("button",name="Sicherung speichern").click()
+    assert d.value.suggested_filename.endswith(".zip"); assert not netz,netz[:5]; ok("Sicherung geht, und nichts ging an den Server")
+    # Anmelden und übernehmen
+    a.get_by_role("button",name="Anmelden",exact=True).click(); expect(a.get_by_role("button",name="Ohne Konto weiterfahren")).to_be_visible(); a.get_by_role("button",name="Neues Konto erstellen").click(); a.get_by_label("Name").fill("Rosa"); a.get_by_label("E-Mail").fill("rosa@example.invalid"); a.get_by_label("Passwort").fill("Test-1234!"); a.get_by_role("button",name="Konto erstellen").click()
+    expect(a.get_by_role("dialog",name="Rezepte von diesem Gerät")).to_be_visible(); a.wait_for_timeout(300); a.screenshot(path=S+"o-uebernehmen.png"); a.get_by_role("button",name="Nicht jetzt").click(); a.reload(); a.wait_for_selector(".nav"); a.goto(U+"#/konto"); a.get_by_role("button",name="Übernehmen").click(); a.get_by_role("button",name="Ins Konto übernehmen").click(); expect(a.get_by_text("2 Rezepte übernommen")).to_be_visible()
+    a.goto(U+"#/"); expect(a.locator(".grid a")).to_have_count(2); a.wait_for_timeout(600)
+    assert sql("select string_agg(title,',' order by title) from recipes")=="Zürcher Rösti,Älplermagronen" or sql("select count(*) from recipes")=="2"; assert sql("select count(*) from recipes where image_path is not null")=="1"; assert sql("select body||cardinality(photos) from recipe_entries")=="Mit Speck.1",sql("select * from recipe_entries"); assert sql("select value from ratings")=="10"; assert sql("select count(*) from cookbook_recipes")=="1"; assert sql("select count(*) from private.plan_days")=="2",sql("select * from private.plan_days"); expect(a.locator(".nav-count")).to_contain_text("4")
+    a.goto(U+"#/konto"); a.wait_for_timeout(300); expect(a.get_by_role("button",name="Übernehmen")).to_have_count(0); ok("Ins Konto übernommen: Bild, Bewertung, Bemerkung, Kochbuch, Plan, Liste")
+    # Nochmals ohne Konto, dann alles löschen
+    a.get_by_role("button",name="Abmelden").click(); a.get_by_role("button",name="Ohne Konto starten").click(); expect(a.get_by_text("Noch ist kein Topf")).to_be_visible(); schreibe("Birchermüesli","100 g Haferflocken"); a.goto(U+"#/konto"); a.get_by_role("button",name="Alles auf diesem Gerät löschen").click(); a.get_by_role("dialog").get_by_role("checkbox").check(); a.get_by_role("button",name="Endgültig löschen").click(); expect(a.get_by_role("button",name="Ohne Konto starten")).to_be_visible(); ok("Alles auf dem Gerät gelöscht")
+    b.close(); fertig(logs)

@@ -4,11 +4,13 @@ import { IconBack, IconCamera, IconLink, IconPen, IconPost, IconShare } from "..
 import { ImportProgress } from "../components/ImportProgress.tsx";
 import { PhotoPicker } from "../components/PhotoPicker.tsx";
 import { ShareHelp } from "../components/ShareHelp.tsx";
-import { ErrorNote, Sheet } from "../components/ui.tsx";
+import { ErrorNote, Sheet, toast } from "../components/ui.tsx";
 import {
   type Imported, importError, importFromInstagram, importFromPhotos, importFromText, importFromUrl, setHandover, type Stage,
 } from "../lib/importer.ts";
+import { endGuest, guest } from "../lib/guest.ts";
 import { instagramUrl } from "../lib/links.ts";
+import { BLANK } from "./RecipeForm.tsx";
 import { type Shared, sharedFromSearch, sortShared, takeShared } from "../lib/shared.ts";
 
 type From = "link" | "photo" | "insta";
@@ -83,6 +85,12 @@ export function Add() {
   const receive = ({ text: all, photos: shared }: Shared, marked = false) => {
     const text = all.slice(0, 20000);
     const { way, link } = sortShared(text, marked);
+    if (guest) {
+      // Lesen kann es nur der Server. Was da ist, kommt ins Formular.
+      setHandover({ fields: { ...BLANK, source_url: link || null, notes: way === "text" ? text : null, source_type: "link" }, image: shared[0] ?? null });
+      toast("Automatisch lesen geht nur mit Konto. Schreib Zutaten und Schritte selbst dazu.");
+      return void navigate("/neu/pruefen", { replace: true });
+    }
     if (shared.length) {
       // Gelingt das Lesen nicht, sind die Bilder noch da
       if (instagramUrl(link)) return void start("photo", (on) => importFromInstagram({ photos: shared, text: "", link }, on));
@@ -111,6 +119,24 @@ export function Add() {
 
   if (busy) {
     return <ImportProgress stage={stage} link={busy === "link"} />;
+  }
+
+  const write = (
+    <Link className="way way-row" to="/neu/pruefen" onClick={() => setHandover(null)}>
+      <IconPen /><span><b>Rezept schreiben</b><span className="small muted">Für alles, was du im Kopf hast</span></span><IconBack size={20} />
+    </Link>
+  );
+  if (guest) {
+    return (
+      <main className="page narrow add">
+        <h1>Rezept erfassen</h1>
+        {write}
+        <div className="note need-account">
+          <p><b>Mit Konto liest Casserole Rezepte selbst:</b> vom Foto, von Webseiten, von Instagram und aus anderen Apps.</p>
+          <button className="btn small-btn" onClick={endGuest}>Anmelden</button>
+        </div>
+      </main>
+    );
   }
 
   const readPost = (photos: File[] = shots) => start("insta", (on) => importFromInstagram({ photos, text: caption, link: post }, on));
@@ -145,9 +171,7 @@ export function Add() {
           <button type="button" className="way way-row" onClick={() => setHelp(true)}>
             <IconShare /><span><b>Aus anderen Apps</b><span className="small muted">Casserole im Teilen-Menü einrichten</span></span><IconBack size={20} />
           </button>
-          <Link className="way way-row" to="/neu/pruefen" onClick={() => setHandover(null)}>
-            <IconPen /><span><b>Rezept schreiben</b><span className="small muted">Für alles, was du im Kopf hast</span></span><IconBack size={20} />
-          </Link>
+          {write}
         </>
       )}
 

@@ -11,4 +11,5 @@ trap './start.sh stop' EXIT
 ./start.sh && { lauf rezepte; lauf eintraege; lauf fotos; lauf woche; lauf wischen; } || rot=1
 ./start.sh && { lauf zu_zweit; lauf teilen; } || rot=1
 ./start.sh && lauf sicher || rot=1
+./start.sh && lauf ohne_konto || rot=1
 exit $rot

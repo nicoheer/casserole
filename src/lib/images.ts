@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { guest } from "./guest.ts";
 import { supabase } from "./supabase.ts";
 
 const BUCKET = "recipe-images";
@@ -98,7 +99,8 @@ type Signed = Record<string, { u: string; x: number }>;
 
 let signed: Signed = {};
 try {
-  signed = JSON.parse(localStorage.getItem(STORE) ?? "{}");
+  // Ohne Konto zeigen die Adressen auf das Gerät selbst und gelten nur bis zum Neuladen
+  if (!guest) signed = JSON.parse(localStorage.getItem(STORE) ?? "{}");
 } catch { /* Speicher nicht verfügbar */ }
 
 const listeners = new Set<() => void>();
@@ -117,7 +119,7 @@ async function flush() {
     if (d.path && d.signedUrl) signed[d.path] = { u: d.signedUrl, x: now + (DAYS - 1) * 86400000 };
   }
   try {
-    localStorage.setItem(STORE, JSON.stringify(signed));
+    if (!guest) localStorage.setItem(STORE, JSON.stringify(signed));
   } catch { /* voll oder gesperrt */ }
   listeners.forEach((l) => l());
   if (pending.size) timer ??= setTimeout(flush, 0);

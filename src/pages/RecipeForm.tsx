@@ -41,7 +41,7 @@ const Field = ({ id, label, hint, children }: { id: string; label: string; hint?
   </div>
 );
 
-const BLANK: RecipeFields = {
+export const BLANK: RecipeFields = {
   title: "", description: null, categories: [], seasons: null, vegetarian: null, vegan: null, servings: 4, servings_unit: "Personen", prep_minutes: null, total_minutes: null,
   ingredients: [], steps: [], notes: null, source_type: "manual", source_url: null, source_name: null,
 };

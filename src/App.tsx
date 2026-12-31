@@ -8,9 +8,11 @@ import { AddPot, Logo } from "./components/Pot.tsx";
 import { PdfSheet } from "./components/PdfSheet.tsx";
 import { drawMain, RandomSheet } from "./components/Planning.tsx";
 import { ShareSheet } from "./components/ShareSheet.tsx";
+import { TakeOverOnce } from "./components/TakeOver.tsx";
 import { Tour } from "./components/Tour.tsx";
 import { Empty, Toaster } from "./components/ui.tsx";
 import { androidApp } from "./lib/androidApp.ts";
+import { forgetGuest, guest } from "./lib/guest.ts";
 import { inviteInHash, rememberedInvite } from "./lib/invite.ts";
 import { useShoppingItems } from "./lib/shoppingList.ts";
 import { useShake } from "./lib/shake.ts";
@@ -89,6 +91,7 @@ function Layout() {
       {ready ? <Outlet /> : <main className="page" aria-busy="true"><p className="visually-hidden">Wird geladen</p></main>}
       <Random />
       {ready && <Tour />}
+      {ready && !guest && <TakeOverOnce />}
       {imprint && <Imprint onClose={() => setImprint(false)} />}
       <ScrollRestoration getKey={(l) => (l.pathname !== "/" ? l.key : l.search.includes("wahl=") ? "auswahl" : "rezepte")} />
     </div>
@@ -158,7 +161,8 @@ export function App() {
   // Nach der Bestätigung per E-Mail zurück zur Einladung
   const signedIn = !!session;
   useEffect(() => {
-    if (!signedIn) return;
+    if (!signedIn || guest) return;
+    forgetGuest(); // Wer angemeldet ist, startet auch das nächste Mal so
     const token = rememberedInvite();
     if (token && !inviteInHash()) void router.navigate(`/einladung/${token}`);
   }, [signedIn]);

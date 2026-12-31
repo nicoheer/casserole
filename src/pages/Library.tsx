@@ -1,3 +1,4 @@
+import { guest } from "../lib/guest.ts";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { IconCart, IconClose, IconSearch } from "../components/Icons.tsx";
@@ -211,7 +212,7 @@ export function Library() {
       )}
       <RecipeBrowser recipes={recipes} empty={
         <Empty title="Noch ist kein Topf auf dem Herd">
-          <p>Hol dir ein Rezept von einer Webseite, fotografier eine Seite aus deinem Kochbuch oder schreib eines auf.</p>
+          <p>{guest ? "Schreib dein erstes Rezept auf. Es bleibt auf diesem Gerät." : "Hol dir ein Rezept von einer Webseite, fotografier eine Seite aus deinem Kochbuch oder schreib eines auf."}</p>
           <Link className="btn primary" to="/neu">Erstes Rezept erfassen</Link>
         </Empty>
       } />

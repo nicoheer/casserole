@@ -1,7 +1,9 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { ApkButton, hasApk } from "../components/AndroidApp.tsx";
+import { useLocalRecipes } from "../components/TakeOver.tsx";
 import { ErrorNote, useAction } from "../components/ui.tsx";
 import { PotRow } from "../components/Pot.tsx";
+import { startGuest } from "../lib/guest.ts";
 import { inviteInHash, rememberedInvite } from "../lib/invite.ts";
 import { appUrl, supabase } from "../lib/supabase.ts";
 
@@ -10,6 +12,7 @@ type Mode = "in" | "up" | "reset";
 export function Auth() {
   const [token] = useState(rememberedInvite);
   const invited = token !== null;
+  const [local] = useLocalRecipes();
   /** Neue Konten gehen nur mit Einladung. null: noch nicht geprüft oder keine Verbindung */
   const [open, setOpen] = useState<boolean | null>(null);
   const [mode, setMode] = useState<Mode>(inviteInHash() ? "up" : "in");
@@ -89,6 +92,11 @@ export function Auth() {
           {mode === "in" && <button className="text-btn" onClick={go("up")}>Neues Konto erstellen</button>}
           {mode === "in" && <button className="text-btn" onClick={go("reset")}>Passwort vergessen</button>}
         </p>
+        {!invited && mode !== "reset" && (
+          <button type="button" className="btn wide" onClick={startGuest}>
+            {local ? "Ohne Konto weiterfahren" : "Ohne Konto starten"}
+          </button>
+        )}
         {hasApk && <ApkButton className="btn wide" label="Android-App herunterladen" />}
       </div>
     </main>
