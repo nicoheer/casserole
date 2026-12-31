@@ -55,7 +55,7 @@ export function Widget() {
   if (!win) return null;
 
   const take = async (text: string, photos: File[] = []) => {
-    if (!text.trim() && !photos.length) return setNote("Damit kann Casserole nichts anfangen. Zieh einen Link, Text oder ein Bild hierher.");
+    if (!text.trim() && !photos.length) return setNote("Damit kann Casserole nichts anfangen. Ziehe einen Link, Text oder ein Bild hierher.");
     await putShared(text, photos);
     navigate(`/neu?geteilt=${Date.now()}`);
     setNote("Angekommen. Casserole liest das Rezept.");

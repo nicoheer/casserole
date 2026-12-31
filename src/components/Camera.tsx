@@ -56,7 +56,7 @@ export function Camera({ max, use, more, ratio, onDone, onClose, onFail }: {
   const failed = (e?: unknown) => {
     console.warn("Foto", e);
     setShowing(false);
-    toast("Das Foto hat nicht geklappt. Versuch es nochmals.");
+    toast("Das Foto hat nicht geklappt. Versuche es nochmals.");
   };
 
   const shoot = () => {

@@ -20,8 +20,8 @@ function Android() {
           <ApkSteps />
         </>
       )}
-      <p>{androidApp ? "Tippe" : "Danach tippst du"} in Instagram, im Browser oder in der Galerie auf <b>Teilen</b> und {androidApp ? "wähl" : "wählst"} <b>Casserole</b>. Links, Text und bis zu 5 Bilder gehen direkt hinein.</p>
-      <p className="note">Instagram gibt beim Teilen nur den Link weiter, nicht den Text. Mach vom Beitrag Screenshots und teile diese, dann liest Casserole das Rezept sofort.</p>
+      <p>{androidApp ? "Tippe" : "Danach tippst du"} in Instagram, im Browser oder in der Galerie auf <b>Teilen</b> und {androidApp ? "wähle" : "wählst"} <b>Casserole</b>. Links, Text und bis zu 5 Bilder gehen direkt hinein.</p>
+      <p className="note">Instagram gibt beim Teilen nur den Link weiter, nicht den Text. Mache vom Beitrag Screenshots und teile diese, dann liest Casserole das Rezept sofort.</p>
     </>
   );
 }
@@ -32,19 +32,19 @@ function Computer({ onClose }: { onClose: () => void }) {
   return (
     <>
       <h3>Widget</h3>
-      <p>Ein kleines Fenster{floats && ", das immer vorne bleibt"}. Zieh einen Link, markierten Text oder ein Bild hinein, zum Beispiel das Symbol links in der Adressleiste. Casserole muss dafür in einem Tab offen bleiben.</p>
+      <p>Ein kleines Fenster{floats && ", das immer vorne bleibt"}. Ziehe einen Link, markierten Text oder ein Bild hinein, zum Beispiel das Symbol links in der Adressleiste. Casserole muss dafür in einem Tab offen bleiben.</p>
       <p><button type="button" className="btn primary" onClick={() => {
         void openWidget().catch(() => toast("Das Widget lässt sich in diesem Browser nicht öffnen."));
         onClose();
       }}><IconPot size={20} /> Widget öffnen</button></p>
       <h3 className="share-next">Lesezeichen</h3>
-      <p>Zieh diesen Knopf mit gedrückter Maustaste in die Lesezeichenleiste. Anklicken allein bewirkt nichts.</p>
+      <p>Ziehe diesen Knopf mit gedrückter Maustaste in die Lesezeichenleiste. Anklicken allein bewirkt nichts.</p>
       <p><a className="btn" draggable ref={(a) => a?.setAttribute("href", code)} onClick={(e) => {
         e.preventDefault();
         toast("Nicht anklicken, sondern in die Lesezeichenleiste ziehen");
       }}><IconShare size={18} /> In Casserole speichern</a></p>
       <p className="small muted">Leiste nicht zu sehen? {/Mac/.test(navigator.userAgent) ? "Cmd" : "Ctrl"} + Shift + B blendet sie ein.</p>
-      <p>Öffne danach eine Seite mit einem Rezept und klick dort auf das Lesezeichen. Hast du dort Text markiert, liest Casserole das Rezept aus diesem Text. So geht es auch auf instagram.com.</p>
+      <p>Öffne danach eine Seite mit einem Rezept und klicke dort auf das Lesezeichen. Hast du dort Text markiert, liest Casserole das Rezept aus diesem Text. So geht es auch auf instagram.com.</p>
     </>
   );
 }

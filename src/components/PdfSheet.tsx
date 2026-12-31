@@ -48,7 +48,7 @@ export function PdfSheet({ recipes, name, color, onClose }: { recipes: Recipe[];
     } catch (err) {
       if (!open.current) return;
       console.error(err);
-      setError("Das PDF liess sich nicht erstellen. Prüf die Verbindung und versuch es nochmals.");
+      setError("Das PDF liess sich nicht erstellen. Prüfe die Verbindung und versuche es nochmals.");
     }
     setDone(null);
   };
@@ -70,7 +70,7 @@ export function PdfSheet({ recipes, name, color, onClose }: { recipes: Recipe[];
           <p>Dein Kochbuch ist fertig: {count} auf {result.pages} Seiten.</p>
           {result.missing > 0 && <p className="note">{result.missing === 1 ? "Ein Foto liess" : `${result.missing} Fotos liessen`} sich nicht laden und {result.missing === 1 ? "fehlt" : "fehlen"} im PDF.</p>}
           {androidApp
-            ? <button className="btn primary wide" onClick={() => saveFile(result.file).then(() => toast("In «Downloads» gespeichert"), () => setError("Das Speichern hat nicht geklappt. Versuch es nochmals."))}>PDF speichern</button>
+            ? <button className="btn primary wide" onClick={() => saveFile(result.file).then(() => toast("In «Downloads» gespeichert"), () => setError("Das Speichern hat nicht geklappt. Versuche es nochmals."))}>PDF speichern</button>
             : <a className="btn primary wide" href={url ?? undefined} download={result.file.name}>PDF speichern</a>}
           {canShare && <button className="btn wide" onClick={share}>PDF verschicken</button>}
           <ErrorNote>{error}</ErrorNote>

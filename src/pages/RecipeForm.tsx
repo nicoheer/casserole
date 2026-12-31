@@ -158,8 +158,8 @@ function Form({ initial, initialImage = null, shared, existing, onReload }: {
       if (at) setTab(at);
     };
     if (!title.trim()) return wrong("Gib dem Rezept einen Namen.");
-    if (servings.trim() && !count) return wrong("Schreib die Menge als Zahl, zum Beispiel 4.", "ingredients");
-    if ((prep.trim() && prepMin === null) || (total.trim() && totalMin === null)) return wrong("Schreib die Zeit zum Beispiel als 45 Min. oder 1 Std. 30 Min.", "steps");
+    if (servings.trim() && !count) return wrong("Schreibe die Menge als Zahl, zum Beispiel 4.", "ingredients");
+    if ((prep.trim() && prepMin === null) || (total.trim() && totalMin === null)) return wrong("Schreibe die Zeit zum Beispiel als 45 Min. oder 1 Std. 30 Min.", "steps");
     if (sourceUrl.trim() && !/^https?:\/\/\S+$/i.test(sourceUrl.trim())) return wrong("Der Link zur Quelle muss mit https:// beginnen.", "more");
     const t = (s: string) => s.trim() || null;
     const fields: RecipeFields = {
@@ -204,7 +204,7 @@ function Form({ initial, initialImage = null, shared, existing, onReload }: {
           <button type="button" className="icon-btn" onClick={() => navigate(-1)} disabled={busy} aria-label="Abbrechen"><IconClose /></button>
           <div>
             <h1>{existing ? "Rezept bearbeiten" : imported ? "Stimmt alles?" : "Neues Rezept"}</h1>
-            {imported && <p className="small muted">Prüf vor allem die Mengen.</p>}
+            {imported && <p className="small muted">Prüfe vor allem die Mengen.</p>}
           </div>
           <button className="btn primary" disabled={busy} aria-label="Rezept speichern">{busy ? "Speichert" : "Speichern"}</button>
         </header>

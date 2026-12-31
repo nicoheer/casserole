@@ -115,7 +115,7 @@ export function Week() {
                   }}>{weekday(d).slice(0, 2)}</button>
                 ))}
               </div>
-              <p className="small muted">Tippe auf einen Tag, um es dorthin zu verschieben, oder wähl unten ein anderes Rezept.</p>
+              <p className="small muted">Tippe auf einen Tag, um es dorthin zu verschieben, oder wähle unten ein anderes Rezept.</p>
               <button className="text-btn" onClick={() => {
                 remove(editing.day, editing.id!);
                 close();

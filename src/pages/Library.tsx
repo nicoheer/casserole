@@ -219,7 +219,7 @@ export function Library() {
       )}
       <RecipeBrowser recipes={recipes} empty={
         <Empty title="Noch ist kein Topf auf dem Herd">
-          <p>{guest ? "Schreib dein erstes Rezept auf. Es bleibt auf diesem Gerät." : "Hol dir ein Rezept von einer Webseite, fotografier eine Seite aus deinem Kochbuch oder schreib eines auf."}</p>
+          <p>{guest ? "Schreibe dein erstes Rezept auf. Es bleibt auf diesem Gerät." : "Hole dir ein Rezept von einer Webseite, fotografiere eine Seite aus deinem Kochbuch oder schreibe eines auf."}</p>
           <Link className="btn primary" to="/neu">Erstes Rezept erfassen</Link>
         </Empty>
       } />

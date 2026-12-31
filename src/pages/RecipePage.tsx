@@ -117,7 +117,7 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
     try {
       await rate(r.id, v);
     } catch {
-      toast("Bewertung nicht gespeichert. Versuch es nochmals.");
+      toast("Bewertung nicht gespeichert. Versuche es nochmals.");
     }
   };
 

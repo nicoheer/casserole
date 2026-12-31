@@ -49,7 +49,7 @@ export function Account() {
           : <button className="btn small-btn" onClick={() => (waiting ? setSheet("leave") : void signOut())}>Abmelden</button>}
       </header>
 
-      {guest ? <p className="note account-note">Gehen die Daten von Browser oder App verloren, sind auch die Rezepte weg. Mach ab und zu eine Sicherung oder melde dich an.</p> : <>
+      {guest ? <p className="note account-note">Gehen die Daten von Browser oder App verloren, sind auch die Rezepte weg. Mache ab und zu eine Sicherung oder melde dich an.</p> : <>
       <form onSubmit={(e) => {
         e.preventDefault();
         const display_name = String(new FormData(e.currentTarget).get("name")).trim();

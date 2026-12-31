@@ -80,7 +80,7 @@ function Share({ target, onClose }: { target: ShareTarget; onClose: () => void }
       await navigator.clipboard.writeText(url);
       toast("Link kopiert");
     } catch {
-      setError("Kopieren ist hier nicht möglich. Markier den Link und kopier ihn von Hand.");
+      setError("Kopieren ist hier nicht möglich. Markiere den Link und kopiere ihn von Hand.");
     }
   };
 

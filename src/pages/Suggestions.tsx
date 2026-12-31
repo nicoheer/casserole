@@ -15,19 +15,22 @@ import type { Recipe } from "../lib/types.ts";
 import { addDays, dayNumber, daysFrom, freeDay, isDay, isoDay, mondayOf, monthText, weekday, weekName } from "../lib/week.ts";
 
 // Eine Runde durch die Rezepte. Sie bleibt bestehen, wenn man zwischendurch eines öffnet und zurückkommt.
-// Rauf plant ein, runter bringt das nächste. Jede Woche zählt für sich:
+// Rauf plant ein, runter bringt das nächste, zur Seite wechselt den Tag. Jede Woche zählt für sich:
 // Was in einer anderen Woche geplant oder übersprungen ist, kommt wieder.
 type Step = { id: string; week: string; day?: string };
 let round: { userId: string; opens: Record<string, string>; steps: Step[] } | null = null;
 
 const OUT = 200;
 const FAR = 110;
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function Card({ recipe: r, note, rating, target, leaving, onDecide }: {
+function Card({ recipe: r, note, rating, target, before, after, leaving, onDecide, onDay }: {
   recipe: Recipe; note: string; rating: number | null; target: string; leaving: "up" | "down" | null; onDecide: (way: "up" | "down") => void;
+  /** Tage links und rechts vom gewählten. Vor heute gibt es keinen. */
+  before: string | null; after: string; onDay: (step: 1 | -1) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; y: number; t: number; moved: boolean } | null>(null);
+  const drag = useRef<{ x: number; y: number; t: number; moved: boolean; side: boolean } | null>(null);
   const navigate = useNavigate();
 
   const move = (dy: number, dx = 0) => {
@@ -37,12 +40,33 @@ function Card({ recipe: r, note, rating, target, leaving, onDecide }: {
     s.setProperty("--turn", `${dx / 40}deg`);
     s.setProperty("--up", String(Math.min(1, Math.max(0, -dy / FAR))));
     s.setProperty("--down", String(Math.min(1, Math.max(0, dy / FAR))));
+    s.setProperty("--after", "0");
+    s.setProperty("--before", "0");
+  };
+  /** Zur Seite bleibt die Karte gerade. Ohne Tag davor gibt sie nur wenig nach. */
+  const slide = (dx: number) => {
+    move(0);
+    const s = ref.current!.style;
+    s.setProperty("--dx", `${dx > 0 && !before ? dx * 0.2 : dx}px`);
+    s.setProperty("--after", String(Math.min(1, Math.max(0, -dx / 80))));
+    s.setProperty("--before", before ? String(Math.min(1, Math.max(0, dx / 80))) : "0");
   };
   const end = (e: PointerEvent, cancelled = false) => {
     const d = drag.current;
     drag.current = null;
     ref.current!.classList.remove("dragging");
     if (!d || leaving) return;
+    if (d.side) {
+      const dx = e.clientX - d.x;
+      const fast = Math.abs(dx) / Math.max(1, e.timeStamp - d.t) > 0.5;
+      const step = dx < 0 ? 1 : -1;
+      move(0);
+      if (cancelled || Math.abs(dx) < (fast ? 30 : 80) || (step < 0 && !before)) return;
+      onDay(step);
+      // Dieselbe Karte kommt von der anderen Seite wieder herein, jetzt für den neuen Tag
+      if (!calm()) ref.current!.animate([{ transform: `translateX(${step * 60}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 220, easing: "ease-out" });
+      return;
+    }
     const dy = e.clientY - d.y;
     const speed = dy / Math.max(1, e.timeStamp - d.t);
     const far = Math.abs(dy) > FAR || (Math.abs(dy) > 40 && Math.abs(speed) > 0.5);
@@ -59,15 +83,21 @@ function Card({ recipe: r, note, rating, target, leaving, onDecide }: {
       className={`swipe-card${leaving ? ` leave-${leaving}` : ""}`}
       onPointerDown={(e) => {
         if (leaving || e.button) return;
-        drag.current = { x: e.clientX, y: e.clientY, t: e.timeStamp, moved: false };
+        drag.current = { x: e.clientX, y: e.clientY, t: e.timeStamp, moved: false, side: false };
         ref.current!.setPointerCapture(e.pointerId);
         ref.current!.classList.add("dragging");
       }}
       onPointerMove={(e) => {
         const d = drag.current;
         if (!d) return;
-        if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) d.moved = true;
-        if (d.moved) move(e.clientY - d.y, e.clientX - d.x);
+        const dx = e.clientX - d.x;
+        const dy = e.clientY - d.y;
+        // Die erste Bewegung entscheidet, ob es zur Seite oder nach oben und unten geht
+        if (!d.moved && Math.hypot(dx, dy) > 8) {
+          d.moved = true;
+          d.side = Math.abs(dx) > Math.abs(dy);
+        }
+        if (d.moved) d.side ? slide(dx) : move(dy, dx);
       }}
       onPointerUp={end}
       onPointerCancel={(e) => end(e, true)}
@@ -83,6 +113,8 @@ function Card({ recipe: r, note, rating, target, leaving, onDecide }: {
       </div>
       <span className="swipe-stamp up" aria-hidden="true">Für {target} einplanen</span>
       <span className="swipe-stamp down" aria-hidden="true">Nächstes Rezept</span>
+      <span className="swipe-stamp after" aria-hidden="true">{after}</span>
+      {before && <span className="swipe-stamp before" aria-hidden="true">{before}</span>}
     </div>
   );
 }
@@ -118,6 +150,14 @@ export function Suggestions() {
     setPicked(null);
     set("w", week);
   };
+
+  /** Einen Wochentag weiter oder zurück, auch über das Wochenende hinaus. Nicht vor heute. */
+  const step = useCallback((by: 1 | -1) => {
+    const day = target && addDays(target, by);
+    if (!day || day < today || leaving) return;
+    setPicked(day);
+    if (mondayOf(day) !== monday) set("w", mondayOf(day));
+  }, [target, today, monday, leaving]);
 
   const courses = useMemo(() => COURSES.filter((c) => recipes.some((r) => r.categories.includes(c.id))), [recipes]);
   const planned = new Set(daysFrom(monday).flatMap((d) => plan[d] ?? []));
@@ -157,13 +197,14 @@ export function Suggestions() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (document.querySelector("dialog[open]") || (e.target as HTMLElement).closest("input, select, textarea")) return;
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") return step(e.key === "ArrowRight" ? 1 : -1);
       if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
       e.preventDefault();
       decide(e.key === "ArrowUp" ? "up" : "down");
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [decide]);
+  }, [decide, step]);
 
   if (!recipes.length) {
     return (
@@ -222,6 +263,7 @@ export function Suggestions() {
               </div>
             )}
             <Card key={`${card.id}-${steps.length}`} recipe={card} leaving={leaving} onDecide={decide} target={weekday(target)}
+              onDay={step} before={target > today ? weekday(addDays(target, -1)) : null} after={weekday(addDays(target, 1))}
               rating={ratings.get(card.id)?.average ?? null}
               note={frozen[card.id] ? `Zuletzt geöffnet ${agoText(frozen[card.id])}` : "Noch nie geöffnet"} />
           </div>

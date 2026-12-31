@@ -113,7 +113,7 @@ export function Cookbooks() {
         <ul className="books">{[...cookbooks].sort((a, b) => a.name.localeCompare(b.name, "de-CH")).map((b) => <BookCard key={b.id} book={b} />)}</ul>
       ) : (
         <Empty title="Noch kein Kochbuch">
-          <p>Leg zum Beispiel «Familie» an und lade andere ein. Alle sehen dann immer den aktuellen Stand.</p>
+          <p>Lege zum Beispiel «Familie» an und lade andere ein. Alle sehen dann immer den aktuellen Stand.</p>
           <button className="btn primary" onClick={() => setCreating(true)}>Kochbuch anlegen</button>
         </Empty>
       )}
@@ -180,7 +180,7 @@ function Book({ book }: { book: Cookbook }) {
           {!mine && <button className="text-btn" onClick={() => setSheet("leave")}>Kochbuch verlassen</button>}
         </div>
       </div></>}
-      <RecipeBrowser recipes={list} empty={<Empty title="Noch leer">{canAdd && <p>Leg deine ersten Rezepte hinein.</p>}</Empty>} />
+      <RecipeBrowser recipes={list} empty={<Empty title="Noch leer">{canAdd && <p>Lege deine ersten Rezepte hinein.</p>}</Empty>} />
 
       {sheet === "pdf" && <PdfSheet recipes={list} name={book.name} color={color} onClose={close} />}
       {sheet === "share" && <ShareSheet target={{ kind: "cookbook", id: book.id, name: book.name }} onClose={close} />}

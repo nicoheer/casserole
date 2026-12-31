@@ -379,7 +379,7 @@ html:has(.swipe-page) { overscroll-behavior: none; }
 .strip-day[aria-pressed="true"] { color: var(--accent); font-weight: 700; }
 .strip-day[aria-pressed="true"] > :nth-child(2) { outline: 3px solid var(--accent-fill); outline-offset: 1px; }
 .swipe-stack { position: relative; min-height: 0; }
-.swipe-card { --dy: 0px; --dx: 0px; --turn: 0deg; --up: 0; --down: 0; position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 1.125rem; background: var(--bg);
+.swipe-card { --dy: 0px; --dx: 0px; --turn: 0deg; --up: 0; --down: 0; --before: 0; --after: 0; position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 1.125rem; background: var(--bg);
   transform: translate(var(--dx), var(--dy)) rotate(var(--turn)); transition: transform 0.2s ease-out, opacity 0.2s ease-out; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
 .swipe-card.dragging { transition: none; cursor: grabbing; }
 .swipe-card.leave-up { transform: translateY(-115%); opacity: 0; }
@@ -394,6 +394,9 @@ html:has(.swipe-page) { overscroll-behavior: none; }
 .swipe-stamp { width: max-content; max-width: 90%; text-align: center; position: absolute; left: 50%; translate: -50% 0; padding: 0.5rem 1.2rem; border-radius: var(--btn-radius); font: 700 1.375rem/1.2 var(--display); pointer-events: none; }
 .swipe-stamp.up { bottom: 38%; opacity: var(--up); background: var(--accent-fill); color: var(--on-accent); }
 .swipe-stamp.down { top: 1.25rem; opacity: var(--down); background: var(--ink); color: var(--bg); }
+.swipe-stamp:is(.before, .after) { left: auto; top: 38%; translate: none; background: var(--ink); color: var(--bg); }
+.swipe-stamp.after { right: 1.25rem; opacity: var(--after); }
+.swipe-stamp.before { left: 1.25rem; opacity: var(--before); }
 .leave-up .swipe-stamp.up, .leave-down .swipe-stamp.down { opacity: 1; }
 /* Links und rechts gleich breit. "Für Donnerstag" ist der längste Tag und soll in eine Zeile passen. */
 .swipe-actions { display: grid; grid-template-columns: minmax(0, 1fr) 2.5rem minmax(0, 1fr); gap: 0.4rem; }

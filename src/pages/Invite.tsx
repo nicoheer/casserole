@@ -54,7 +54,7 @@ function Invitation() {
     return (
       <main className="page">
         <Empty title="Das ist dein eigener Link">
-          <p>Schick ihn der Person, mit der du teilen möchtest.</p>
+          <p>Schicke ihn der Person, mit der du teilen möchtest.</p>
           <Link className="btn" to="/">Zu meinen Rezepten</Link>
         </Empty>
       </main>

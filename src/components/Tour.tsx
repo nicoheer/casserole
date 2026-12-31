@@ -27,7 +27,7 @@ const SLIDES: { title: string; text: string; color: string; picture: ReactNode }
   },
   {
     title: "Rezepte erfassen", color: categoryColor(["vorspeise"]),
-    text: "Fotografiere ein Kochbuch, füg einen Link ein, nimm Screenshots von Instagram oder schreib selbst. Zutaten und Schritte liest Casserole heraus.",
+    text: "Fotografiere ein Kochbuch, füge einen Link ein, nimm Screenshots von Instagram oder schreibe selbst. Zutaten und Schritte liest Casserole heraus.",
     picture: (
       <ul className="tour-rows">
         <Row icon={<IconCamera />}>Vom Foto</Row>
@@ -39,7 +39,7 @@ const SLIDES: { title: string; text: string; color: string; picture: ReactNode }
   },
   {
     title: "Schnell finden", color: "#f0b008",
-    text: "Such nach einem Rezept oder einer Zutat. Filtere nach Gang, Jahreszeit, Zeit und Sternen oder zeig nur Vegetarisches oder Veganes.",
+    text: "Suche nach einem Rezept oder einer Zutat. Filtere nach Gang, Jahreszeit, Zeit und Sternen oder zeige nur Vegetarisches oder Veganes.",
     picture: (
       <div className="tour-find">
         <span className="tour-search"><IconSearch size={20} /> Kürbis</span>
@@ -51,7 +51,7 @@ const SLIDES: { title: string; text: string; color: string; picture: ReactNode }
   },
   {
     title: "Kochen und festhalten", color: categoryColor(["hauptgang"]),
-    text: "Stell ein, für wie viele Personen du kochst, die Mengen rechnen sich um. Danach vergibst du Sterne und legst eigene Fotos und Bemerkungen dazu.",
+    text: "Stelle ein, für wie viele Personen du kochst, die Mengen rechnen sich um. Danach vergibst du Sterne und legst eigene Fotos und Bemerkungen dazu.",
     picture: (
       <div className="tour-cook">
         <RecipeImage categories={["hauptgang"]} />
@@ -73,7 +73,7 @@ const SLIDES: { title: string; text: string; color: string; picture: ReactNode }
   },
   {
     title: "Vorschläge durchwischen", color: categoryColor(["dessert"]),
-    text: "Im Wochenplaner unter «Vorschläge»: Nach oben plant das Rezept ein, nach unten zeigt das nächste. Ohne Idee? Schüttle dein Handy, dann schlägt Casserole ein Rezept vor.",
+    text: "Im Wochenplaner unter «Vorschläge»: Nach oben plant das Rezept ein, nach unten zeigt das nächste, zur Seite wechselst du den Tag. Ohne Idee? Schüttle dein Handy, dann schlägt Casserole ein Rezept vor.",
     picture: (
       <div className="tour-swipe">
         <span><IconUp size={20} /> Einplanen</span>
@@ -96,7 +96,7 @@ const SLIDES: { title: string; text: string; color: string; picture: ReactNode }
   },
   {
     title: "Kochbücher und Teilen", color: "#3a6ea5",
-    text: "Sammle Rezepte in Kochbüchern. Teile ein Rezept, ein Kochbuch oder alles, oder mach ein PDF daraus.",
+    text: "Sammle Rezepte in Kochbüchern. Teile ein Rezept, ein Kochbuch oder alles, oder mache ein PDF daraus.",
     picture: (
       <div className="tour-books">
         <div><BookCover color="#b3141d" /><BookCover color="#2c7d52" /><BookCover color="#3a6ea5" /></div>
@@ -182,7 +182,7 @@ function TourDialog({ onClose }: { onClose: () => void }) {
       <div className="tour-dots" aria-hidden="true">{SLIDES.map((s, i) => <i key={s.title} data-on={i === at ? "" : undefined} />)}</div>
       <div className="tour-actions">
         <button type="button" className="btn" disabled={!at} onClick={() => go(at - 1)}>Zurück</button>
-        <button type="button" className="btn primary" autoFocus onClick={() => (last ? onClose() : go(at + 1))}>{last ? "Los geht’s" : "Weiter"}</button>
+        <button type="button" className="btn primary" autoFocus onClick={() => (last ? onClose() : go(at + 1))}>{last ? "Loslegen" : "Weiter"}</button>
       </div>
     </dialog>
   );

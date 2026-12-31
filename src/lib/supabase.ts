@@ -23,17 +23,17 @@ export function errorText(e: unknown): string {
   const msg = err?.message ?? "";
   if (msg === "invite_required" || /database error saving new user/i.test(msg)) return "Ein neues Konto geht nur mit einem gültigen Einladungslink.";
   if (msg === "bad_backup") return "Das ist keine Sicherung von Casserole.";
-  if (/failed to fetch|networkerror|load failed/i.test(msg)) return "Keine Verbindung. Prüf dein Internet und versuch es nochmals.";
+  if (/failed to fetch|networkerror|load failed/i.test(msg)) return "Keine Verbindung. Prüfe dein Internet und versuche es nochmals.";
   const known: Record<string, string> = {
     invalid_credentials: "E-Mail oder Passwort stimmt nicht.",
     email_not_confirmed: "Bestätige zuerst den Link in der E-Mail, die wir dir geschickt haben.",
     user_already_exists: "Zu dieser E-Mail gibt es schon ein Konto. Melde dich an.",
     email_exists: "Zu dieser E-Mail gibt es schon ein Konto. Melde dich an.",
     weak_password: "Das Passwort ist zu schwach. Nimm mindestens 8 Zeichen, gemischt.",
-    same_password: "Das ist dein bisheriges Passwort. Wähl ein neues.",
+    same_password: "Das ist dein bisheriges Passwort. Wähle ein neues.",
     email_address_invalid: "Diese E-Mail-Adresse wird nicht akzeptiert.",
     email_address_not_authorized: "An diese Adresse kann zurzeit keine E-Mail verschickt werden.",
-    over_email_send_rate_limit: "Zu viele E-Mails in kurzer Zeit. Warte eine Stunde und versuch es nochmals.",
+    over_email_send_rate_limit: "Zu viele E-Mails in kurzer Zeit. Warte eine Stunde und versuche es nochmals.",
     over_request_rate_limit: "Zu viele Versuche. Warte ein paar Minuten.",
     signup_disabled: "Neue Konten sind zurzeit nicht möglich.",
     "42501": "Dafür fehlt dir die Berechtigung.",
@@ -41,5 +41,5 @@ export function errorText(e: unknown): string {
   };
   if (known[code]) return known[code];
   console.error(e);
-  return "Das hat nicht geklappt. Versuch es nochmals.";
+  return "Das hat nicht geklappt. Versuche es nochmals.";
 }

@@ -92,7 +92,7 @@ export function Add() {
     if (guest) {
       // Lesen kann es nur der Server. Was da ist, kommt ins Formular.
       setHandover({ fields: { ...BLANK, source_url: link || null, notes: way === "text" ? text : null, source_type: "link" }, image: sent[0] ?? null, shared: true });
-      toast("Automatisch lesen geht nur mit Konto. Schreib Zutaten und Schritte selbst dazu.");
+      toast("Automatisch lesen geht nur mit Konto. Schreibe Zutaten und Schritte selbst dazu.");
       return void navigate("/neu/pruefen", { replace: true });
     }
     if (sent.length) {
@@ -189,7 +189,7 @@ export function Add() {
         }}>
           <div className="stack-s" id="instagram">
             {hint ? <p className="note" role="status">{importError(new Error("instagram"))}</p>
-              : <p className="muted">Mach Screenshots vom Beitrag mit dem Rezepttext oder kopier den Text hierher.</p>}
+              : <p className="muted">Mache Screenshots vom Beitrag mit dem Rezepttext oder kopiere den Text hierher.</p>}
             <PhotoPicker photos={shots} onChange={setShots} pick="Screenshots wählen" action="Rezept lesen" onSubmit={readPost} />
             {!shots.length && (
               <form className="caption-form" onSubmit={(e) => {

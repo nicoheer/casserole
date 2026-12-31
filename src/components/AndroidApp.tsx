@@ -23,7 +23,7 @@ export const ApkSteps = () => (
   <ol className="steps-s">
     <li><ApkLink /></li>
     <li>Öffne die geladene Datei <b>Casserole.apk</b> auf deinem Android-Handy.</li>
-    <li>Fragt Android nach der Erlaubnis für unbekannte Apps, erlaub sie für deinen Browser und tippe auf <b>Installieren</b>.</li>
+    <li>Fragt Android nach der Erlaubnis für unbekannte Apps, erlaube sie für deinen Browser und tippe auf <b>Installieren</b>.</li>
     <li>Öffne Casserole einmal und melde dich an.</li>
   </ol>
 );

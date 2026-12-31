@@ -121,7 +121,7 @@ export function drawMain(recipes: Recipe[], not?: string): string | null {
 }
 
 export async function turnShakeOn() {
-  toast(await switchShake(true) ? "Schüttle dein Handy für ein zufälliges Rezept" : "Dein Handy hat den Zugriff abgelehnt. Schliess Casserole ganz, öffne es neu und versuch es nochmals.");
+  toast(await switchShake(true) ? "Schüttle dein Handy für ein zufälliges Rezept" : "Dein Handy hat den Zugriff abgelehnt. Schliesse Casserole ganz, öffne es neu und versuche es nochmals.");
 }
 
 /** Zufälliger Hauptgang, nach dem Schütteln */
@@ -132,7 +132,7 @@ export function RandomSheet({ id, onAgain, onClose }: { id: string | null; onAga
   const recipe = recipes.find((r) => r.id === id);
   if (recipe && planning) return <DaySheet recipe={recipe} onClose={onClose} />;
   return (
-    <Sheet title={recipe ? "Wie wärs damit?" : "Noch kein Hauptgang"} onClose={onClose}>
+    <Sheet title={recipe ? "Wie wäre es damit?" : "Noch kein Hauptgang"} onClose={onClose}>
       {recipe ? (
         <>
           <Link key={recipe.id} to={`/rezept/${recipe.id}`} className="random" onClick={onClose}>

@@ -62,7 +62,7 @@ export function CropSheet({ photo, ratio, onDone, onClose }: { photo: Blob; rati
       onDone(await cropPhoto(source, area!));
     } catch (e) {
       console.warn("Ausschnitt", e);
-      toast("Der Ausschnitt hat nicht geklappt. Versuch es nochmals.");
+      toast("Der Ausschnitt hat nicht geklappt. Versuche es nochmals.");
       setBusy(false);
     }
   };
@@ -73,7 +73,7 @@ export function CropSheet({ photo, ratio, onDone, onClose }: { photo: Blob; rati
       e.preventDefault();
       if (!busy) onClose();
     }}>
-      <p className="crop-title">Zieh am Rahmen oder verschieb ihn.</p>
+      <p className="crop-title">Ziehe am Rahmen oder verschiebe ihn.</p>
       <div className="crop-area">
         {url && (
           <div ref={stage} className="crop-stage">

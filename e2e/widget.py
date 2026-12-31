@@ -19,7 +19,7 @@ with sync_playwright() as p:
           const a=[];if(raus)a.push(i+' Bild beschnitten');if(p.height<90)a.push(i+' Bild zu klein '+p.height);if(l.querySelector('.tour-text p').getBoundingClientRect().bottom>d.bottom+1)a.push(i+' Text beschnitten');return a})"""); assert not r,(w,h,r)
     a.set_viewport_size({"width":1366,"height":720}); a.wait_for_timeout(200)
     for i in range(8): a.screenshot(path=S+f"w-tour{i}.png"); a.get_by_role("button",name="Weiter").click(); a.wait_for_timeout(600)
-    a.screenshot(path=S+"w-tour8.png"); a.get_by_role("button",name="Los geht").click(); ok("Einführung: kein Bild und kein Text beschnitten")
+    a.screenshot(path=S+"w-tour8.png"); a.get_by_role("button",name="Loslegen").click(); ok("Einführung: kein Bild und kein Text beschnitten")
     # Lesezeichen: Anklicken sagt, was zu tun ist, und die Meldung liegt über dem Fenster
     a.get_by_role("link",name="Erfassen").click(); a.get_by_role("button",name="Aus anderen Apps").click(); a.wait_for_timeout(300); a.get_by_role("link",name="In Casserole speichern").click(); expect(a.locator(".toast")).to_contain_text("ziehen"); a.wait_for_timeout(200); a.screenshot(path=S+"w-hilfe.png"); assert a.evaluate("document.querySelector('.toast-area').matches(':popover-open')"); ok("Meldung liegt über dem offenen Fenster")
     # Widget

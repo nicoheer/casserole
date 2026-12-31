@@ -23,6 +23,18 @@ with sync_playwright() as p:
     t1=title(); swipe(-180,"w03-rauf.png"); t2=title(); assert t1!=t2; expect(a.locator(".strip-day").nth(2)).to_have_attribute("aria-label","Mittwoch, "+t1); expect(a.locator(".strip-day[aria-pressed=true]")).to_have_attribute("aria-label","Donnerstag, frei"); ok("Rauf: Mittwoch geplant, Donnerstag ist als Nächstes dran")
     swipe(180,"w04-runter.png"); t3=title(); assert t3!=t2; expect(a.locator(".strip-day .photo")).to_have_count(1); ok("Runter: verworfen, nichts geplant")
     swipe(-60,steps=20); assert title()==t3; swipe(20); assert title()==t3; ok("Kurz ziehen: Karte springt zurück")
+    # Zur Seite: anderer Tag, dasselbe Rezept
+    def seite(dx,shot=None):
+        bx=a.locator(".swipe-card").last.bounding_box(); x=bx["x"]+bx["width"]/2; y=bx["y"]+bx["height"]/2; a.mouse.move(x,y); a.mouse.down()
+        for i in range(1,9): a.mouse.move(x+dx*i/8,y+3*i/8); a.wait_for_timeout(12)
+        if shot: a.screenshot(path=S+shot)
+        a.mouse.up(); a.wait_for_timeout(350)
+    tag=lambda: a.locator(".strip-day[aria-pressed=true]").get_attribute("aria-label").split(",")[0]
+    seite(-140,"w04b-seite.png"); assert (tag(),title())==("Freitag",t3),(tag(),title()); seite(140); assert tag()=="Donnerstag"; seite(140); assert tag()=="Mittwoch"; seite(140); assert tag()=="Mittwoch"; a.screenshot(path=S+"w04c-heute.png")
+    for d in ("Donnerstag","Freitag","Samstag","Sonntag"): seite(-140); assert tag()==d and title()==t3
+    seite(-140); assert tag()=="Montag" and "w=2027-01-04" in a.url,(tag(),a.url); a.keyboard.press("ArrowLeft"); a.wait_for_timeout(200); assert tag()=="Sonntag" and "w=2026-12-28" in a.url; seite(-25); assert tag()=="Sonntag"
+    for _ in range(3): seite(140)
+    assert tag()=="Donnerstag"; ok("Zur Seite: nächster und voriger Tag, auch über das Wochenende, nicht vor heute")
     a.get_by_role("button",name="Rückgängig").click(); assert title()==t2; a.get_by_role("button",name="Rückgängig").click(); assert title()==t1; expect(a.locator(".strip-day .photo")).to_have_count(0); ok("Rückgängig")
     a.locator(".swipe-card").last.tap(); expect(a.get_by_role("heading",name=t1)).to_be_visible(); expect(a.locator(".recipe")).to_be_visible(); a.get_by_role("button",name="Zurück").click(); a.wait_for_selector(".swipe-card"); assert title()==t1; ok("Antippen öffnet, Zurück bringt dieselbe Karte")
     a.get_by_role("button",name=re.compile("^Freitag")).click(); expect(a.get_by_role("button",name="Für Freitag einplanen")).to_be_visible(); a.get_by_role("button",name="Für Freitag einplanen").click(); a.wait_for_timeout(350); expect(a.get_by_role("button",name=re.compile("^Freitag"))).to_have_attribute("aria-label","Freitag, "+t1); expect(a.locator(".strip-day[aria-pressed=true]")).to_have_attribute("aria-label","Mittwoch, frei"); ok("Tag selbst gewählt")
@@ -53,7 +65,7 @@ with sync_playwright() as p:
     # Vom Rezept
     a.goto(U+"#/"); a.get_by_role("link",name="Focaccia").click(); a.get_by_role("button",name="Einplanen").click(); a.wait_for_timeout(300); a.screenshot(path=S+"w11-tag.png"); a.locator(".day-list button").nth(9).click(); a.goto(U+"#/woche?w=2027-01-04"); expect(a.locator(".week > li").nth(4)).to_contain_text("Focaccia"); ok("Vom Rezept aus eingeplant")
     # Schütteln
-    a.goto(U+"#/konto"); expect(a.get_by_label("Schütteln")).to_be_checked(); a.evaluate(SHAKE); expect(a.get_by_role("heading",name="Wie wärs damit?")).to_be_visible(); r1=a.locator(".random .grid-title").inner_text(); expect(a.locator(".random .grid-meta")).to_contain_text("Hauptgang"); a.wait_for_timeout(600); a.screenshot(path=S+"w12-zufall.png")
+    a.goto(U+"#/konto"); expect(a.get_by_label("Schütteln")).to_be_checked(); a.evaluate(SHAKE); expect(a.get_by_role("heading",name="Wie wäre es damit?")).to_be_visible(); r1=a.locator(".random .grid-title").inner_text(); expect(a.locator(".random .grid-meta")).to_contain_text("Hauptgang"); a.wait_for_timeout(600); a.screenshot(path=S+"w12-zufall.png")
     a.wait_for_timeout(1500); a.evaluate(SHAKE); a.wait_for_timeout(100); assert a.locator(".random .grid-title").inner_text()!=r1; expect(a.locator("dialog[open]")).to_have_count(1); ok("Schütteln: Hauptgang, nochmals schütteln: ein anderer")
     a.get_by_role("button",name="Einplanen").click(); expect(a.get_by_role("heading",name="Wann kochst du es?")).to_be_visible(); a.locator(".day-list button").nth(12).click(); expect(a.locator("dialog[open]")).to_have_count(0)
     a.get_by_label("Schütteln").uncheck(); a.wait_for_timeout(1500); a.evaluate(SHAKE); expect(a.locator("dialog[open]")).to_have_count(0); ok("Schütteln ausgeschaltet")

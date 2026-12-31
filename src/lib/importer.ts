@@ -13,27 +13,27 @@ export type Imported = { fields: RecipeFields; image: Blob | null; shared?: bool
 const MESSAGES: Record<string, string> = {
   not_signed_in: "Deine Anmeldung ist abgelaufen. Melde dich neu an.",
   daily_limit: "Das Tageslimit für Importe ist erreicht. Morgen geht es weiter.",
-  bad_url: "Das ist keine gültige Webadresse. Kopier den Link direkt aus dem Browser.",
-  not_found: "Diese Seite gibt es nicht. Prüf den Link.",
-  blocked: "Die Seite lässt den Import nicht zu. Fotografier das Rezept oder erfass es von Hand.",
-  unreachable: "Die Seite antwortet nicht. Versuch es später nochmals.",
+  bad_url: "Das ist keine gültige Webadresse. Kopiere den Link direkt aus dem Browser.",
+  not_found: "Diese Seite gibt es nicht. Prüfe den Link.",
+  blocked: "Die Seite lässt den Import nicht zu. Fotografiere das Rezept oder erfasse es von Hand.",
+  unreachable: "Die Seite antwortet nicht. Versuche es später nochmals.",
   too_large: "Die Seite ist zu gross zum Einlesen.",
   not_a_page: "Hinter dem Link steckt keine Webseite.",
   no_recipe_data: "Auf dieser Seite stehen keine lesbaren Rezeptdaten. Mit hinterlegtem Gemini-Schlüssel kann Casserole auch solche Seiten lesen.",
   no_recipe: "Hier ist kein Rezept zu erkennen.",
   no_gemini_key: "Die Fotoerkennung ist noch nicht eingerichtet. In Supabase fehlt der Schlüssel GEMINI_API_KEY.",
-  gemini_key_rejected: "Google lehnt den Gemini-Schlüssel ab. Prüf GEMINI_API_KEY in Supabase.",
-  gemini_busy: "Die Texterkennung von Google ist gerade überlastet. Casserole hat es mehrmals versucht. Probier es in ein paar Minuten nochmals.",
-  gemini_failed: "Das Rezept liess sich nicht lesen. Versuch es nochmals, bei Fotos mit mehr Licht und ohne Schatten.",
-  gemini_too_close: "Google gibt diesen gedruckten Text nicht heraus. Versuch es nochmals oder fotografier nur die Zutaten und ergänz die Schritte von Hand.",
+  gemini_key_rejected: "Google lehnt den Gemini-Schlüssel ab. Prüfe GEMINI_API_KEY in Supabase.",
+  gemini_busy: "Die Texterkennung von Google ist gerade überlastet. Casserole hat es mehrmals versucht. Probiere es in ein paar Minuten nochmals.",
+  gemini_failed: "Das Rezept liess sich nicht lesen. Versuche es nochmals, bei Fotos mit mehr Licht und ohne Schatten.",
+  gemini_too_close: "Google gibt diesen gedruckten Text nicht heraus. Versuche es nochmals oder fotografiere nur die Zutaten und ergänze die Schritte von Hand.",
   image_unreadable: "Dieses Bild lässt sich nicht öffnen. Nimm ein JPG oder PNG.",
-  instagram: "Instagram gibt den Text nicht an andere Apps weiter. Nimm Screenshots oder füg den Text des Beitrags ein.",
+  instagram: "Instagram gibt den Text nicht an andere Apps weiter. Nimm Screenshots oder füge den Text des Beitrags ein.",
   bad_text: "Das ist zu wenig Text. Es braucht den ganzen Text mit Zutaten und Zubereitung.",
-  offline: "Keine Verbindung. Prüf dein Internet und versuch es nochmals.",
+  offline: "Keine Verbindung. Prüfe dein Internet und versuche es nochmals.",
 };
 
 export const importError = (e: unknown) =>
-  MESSAGES[(e as Error)?.message] ?? "Der Import hat nicht geklappt. Versuch es nochmals.";
+  MESSAGES[(e as Error)?.message] ?? "Der Import hat nicht geklappt. Versuche es nochmals.";
 
 /** Wie fetch, meldet aber, wie viel schon hochgeladen ist */
 function send(url: string, headers: Record<string, string>, body: string, onStage: OnStage): Promise<Response> {

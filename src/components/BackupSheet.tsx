@@ -35,7 +35,7 @@ export function BackupSheet({ onClose }: { onClose: () => void }) {
         localStorage.setItem(KEY, created);
       } catch { /* egal */ }
     }
-    toast(missing ? `Gesichert, aber ${missing === 1 ? "ein Bild fehlt" : `${missing} Bilder fehlen`}. Versuch es mit gutem Empfang nochmals.` : "Sicherung gespeichert");
+    toast(missing ? `Gesichert, aber ${missing === 1 ? "ein Bild fehlt" : `${missing} Bilder fehlen`}. Versuche es mit gutem Empfang nochmals.` : "Sicherung gespeichert");
     if (!missing) onClose();
   }).finally(() => setStep(null));
 
