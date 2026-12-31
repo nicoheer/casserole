@@ -204,7 +204,7 @@ export function Library() {
       {picking ? <h1 className="pick-title">Was kochst du?</h1> : <h1 className="visually-hidden">Alle Rezepte</h1>}
       {invite && !picking && recipes.some((r) => r.categories.includes("hauptgang")) && (
         <p className="note shake-hint">
-          <span>Keine Idee? Schüttle dein Handy, und Casserole lost einen Hauptgang aus.</span>
+          <span>Was kochen wir heute? Einmal schütteln für einen Vorschlag.</span>
           <button className="text-btn" onClick={turnShakeOn}>Einschalten</button>
           <button className="text-btn" onClick={() => switchShake(false)}>Nein danke</button>
         </p>

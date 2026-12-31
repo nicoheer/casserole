@@ -119,7 +119,10 @@ async function sendRecipe({ rid, isNew, fields, image, dropImage, basedOn, cookb
   if (res.error || !res.data.length) {
     if (path) await removeImages([path]);
     check(res);
-    throw new ConflictError(basedOn && before.data.updated_at !== basedOn ? "changed" : "gone"); // sonst fehlt das Recht
+    // Nochmals nachsehen: Die andere Änderung kann eben erst angekommen sein
+    const now = await supabase.from("recipes").select("updated_at").eq("id", rid).maybeSingle();
+    check(now);
+    throw new ConflictError(basedOn && now.data && now.data.updated_at !== basedOn ? "changed" : "gone"); // sonst fehlt das Recht
   }
   if (before.data.image_path && (path || dropImage)) await removeImages([before.data.image_path]);
 }

@@ -88,7 +88,7 @@ with sync_playwright() as p:
     a.locator(".entry",has_text="Nachschlag").get_by_role("button",name="Löschen").click(); a.get_by_role("button",name="Endgültig löschen").click(); expect(a.locator(".entry")).to_have_count(1); ok("Eigenen Eintrag gelöscht")
     # Konflikt
     a.get_by_role("link",name="Bearbeiten").click(); a.get_by_role("tab",name="Mehr").click(); a.locator("#description").fill("Annas Text")
-    d.get_by_role("link",name="Bearbeiten").click(); d.locator("#description").fill("Beats Text"); d.get_by_role("button",name="Rezept speichern").click(); expect(d.get_by_text("Beats Text")).to_be_visible()
+    d.get_by_role("link",name="Bearbeiten").click(); d.locator("#description").fill("Beats Text"); d.get_by_role("button",name="Rezept speichern").click(); expect(d.locator("form")).to_have_count(0); expect(d.get_by_text("Beats Text")).to_be_visible()
     a.get_by_role("button",name="Rezept speichern").click(); expect(a.get_by_role("heading",name="Inzwischen geändert")).to_be_visible(); a.wait_for_timeout(300); a.screenshot(path=S+"12-konflikt.png"); a.get_by_role("button",name="Meine Fassung speichern").click(); expect(a.get_by_text("Annas Text")).to_be_visible(); ok("Gleichzeitiges Bearbeiten wird erkannt")
     # Verwerfen-Warnung
     a.get_by_role("link",name="Bearbeiten").click(); a.locator("#title").fill("Weg damit"); a.get_by_role("button",name="Abbrechen").click(); expect(a.get_by_role("heading",name="Nicht gespeichert")).to_be_visible(); a.get_by_role("button",name="Verwerfen").click(); expect(a.get_by_role("heading",name="Safranrisotto")).to_be_visible(); ok("Warnung bei ungespeicherten Eingaben")

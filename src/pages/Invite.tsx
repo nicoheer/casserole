@@ -61,7 +61,7 @@ export function Invite() {
           ? "Ihr führt danach denselben Wochenplan und dieselbe Einkaufsliste. Beide können einplanen, ändern und abhaken."
           : peek.can_edit === false ? "Du siehst immer den aktuellen Stand, kannst bewerten und Bemerkungen schreiben." : "Du siehst immer den aktuellen Stand und kannst mitbearbeiten."}
       </p>
-      {peek.kind === "plan" && (
+      {peek.kind === "plan" && !busy && (
         <p className="note">
           {partners.length
             ? `Du planst schon gemeinsam mit ${partners.join(", ")}. Diesen Plan verlässt du damit.`

@@ -27,7 +27,7 @@ with sync_playwright() as p:
     # Finn plant zuerst allein
     f=person("Finn",False); signup(f,"Finn"); expect(f.get_by_text("Noch ist kein Topf")).to_be_visible(); f1=rec(f,"Finns Fischstäbli","2 Zwiebeln\n400 g Fisch"); rec(f,"Finns Geheimnis","1 Ei"); f.goto(W); expect(f.get_by_text("Nur du siehst diesen Plan")).to_be_visible()
     for i in (0,1): n(f,i).get_by_role("button").click(); f.locator(".pick-list button",has_text="Fischstäbli").click()
-    f.wait_for_timeout(400); f.goto(link); expect(f.get_by_role("heading",name="Emma teilt mit dir den Wochenplan")).to_be_visible(); f.screenshot(path=S+"z2-einladung.png"); f.get_by_role("button",name="Einladung annehmen").click(); expect(f.get_by_text("Gemeinsam mit Emma")).to_be_visible(); f.goto(W)
+    f.wait_for_timeout(400); f.goto(link); expect(f.get_by_role("heading",name="Emma teilt mit dir den Wochenplan")).to_be_visible(); f.screenshot(path=S+"z2-einladung.png"); f.get_by_role("button",name="Einladung annehmen").click(); expect(f.locator(".week-share")).to_have_text("Gemeinsam mit Emma"); f.goto(W)
     expect(n(f,0)).to_contain_text("Emmas Lasagne"); expect(n(f,1)).to_contain_text("Finns Fischstäbli"); f.wait_for_timeout(500); f.screenshot(path=S+"z3-finn.png"); ok("Finn nimmt an: Emmas Tag bleibt, Finns freier Tag kommt dazu")
     f.goto(U+"#/"); expect(f.locator(".grid > li")).to_have_count(3); assert "Geheimnis" in f.locator("body").inner_text() and "Emmas Geheimnis" not in f.locator("body").inner_text(); ok("Finn sieht nur Emmas geplantes Rezept")
     e.evaluate(SEE); expect(n(e,1)).to_contain_text("Finns Fischstäbli"); expect(e.get_by_text("Gemeinsam mit Finn")).to_be_visible(); e.wait_for_timeout(500); e.screenshot(path=S+"z4-emma.png"); ok("Emma sieht Finns Eintrag und Namen")
