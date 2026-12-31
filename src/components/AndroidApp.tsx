@@ -8,6 +8,15 @@ export const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator
 /** Nicht auf dem iPhone und nicht in der App selbst. Wer Casserole vom Browser aus auf den Startbildschirm gelegt hat, sieht den Knopf. */
 export const hasApk = !androidApp && !iphone;
 
+/** Nummer der neusten Fassung, wie versionCode in android/AndroidManifest.xml */
+const NEWEST = 1;
+/** In der App selbst: Es gibt eine neue Fassung zum Installieren */
+export const oldApk = !!androidApp && (androidApp.version?.() ?? 1) < NEWEST;
+// Fassung 1 lädt selbst nichts herunter. Eine http-Adresse gibt sie an den Browser weiter.
+const forBrowser = `http://${location.host}${FILE}`;
+
+export const ApkUpdate = () => <a className="btn primary small-btn" href={forBrowser} aria-label="Neue Fassung der Android-App herunterladen">Herunterladen</a>;
+
 export const ApkLink = () => <a className="btn primary" href={FILE} download="Casserole.apk"><IconDown size={20} /> App herunterladen</a>;
 
 export const ApkSteps = () => (

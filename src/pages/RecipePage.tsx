@@ -121,6 +121,12 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
     }
   };
 
+  const source = r.source_url
+    ? <a href={r.source_url} target="_blank" rel="noopener noreferrer">Original bei {r.source_name ?? new URL(r.source_url).hostname}</a>
+    : r.source_name ? <span>Aus {r.source_name}</span> : null;
+  const versions = canEdit && Date.parse(r.updated_at) - Date.parse(r.created_at) > 5000
+    && <button className="text-btn" onClick={() => setSheet("versions")}>Frühere Fassungen</button>;
+
   return (
     <main className="recipe" style={{ "--c": categoryColor(r.categories) } as React.CSSProperties}>
       <div className="bar">
@@ -160,16 +166,13 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
         )}
         {r.description && <p className="description">{r.description}</p>}
         <p className="small muted origin">
-          {r.source_url
-            ? <a href={r.source_url} target="_blank" rel="noopener noreferrer">Original bei {r.source_name ?? new URL(r.source_url).hostname}</a>
-            : r.source_name && <span>Aus {r.source_name}</span>}
+          {(source || versions) && <span className="origin-row">{source}{versions}</span>}
           {!mine && <span>Geteilt von {people[r.owner_id] ?? "jemandem"}</span>}
           {inBooks.length > 0 && (
             <span>In {inBooks.map((b, i) => <span key={b.id}>{i > 0 && ", "}<Link to={`/kochbuch/${b.id}`}>{b.name}</Link></span>)}</span>
           )}
           {mine && sharedWith > 0 && <span>Einzeln geteilt mit {sharedWith} {sharedWith === 1 ? "Person" : "Personen"}</span>}
           {r.updated_by && r.updated_by !== me && <span>Zuletzt geändert von {people[r.updated_by] ?? "jemandem"}, {agoText(r.updated_at)}</span>}
-          {canEdit && Date.parse(r.updated_at) - Date.parse(r.created_at) > 5000 && <button className="text-btn" onClick={() => setSheet("versions")}>Frühere Fassungen</button>}
         </p>
       </header>
 

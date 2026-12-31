@@ -420,6 +420,10 @@ html:has(.swipe-page) { overscroll-behavior: none; }
 .star-on path { fill: var(--butter); }
 .description { max-width: 40rem; white-space: pre-line; }
 .origin { display: flex; flex-wrap: wrap; gap: 0.15rem 1.1rem; }
+/* Quelle und frühere Fassungen immer auf einer Zeile. Eine lange Quelle wird gekürzt. */
+.origin-row { display: flex; align-items: baseline; gap: 1.1rem; width: 0; min-width: 100%; }
+.origin-row > :first-child:not(:only-child) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.origin-row .text-btn { flex: none; white-space: nowrap; }
 .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.9rem; }
 .ingredients, .method { margin-top: 2.25rem; }
 .servings { display: flex; align-items: center; gap: 0.65rem; font-variant-numeric: tabular-nums; }
