@@ -1,3 +1,4 @@
+import { ApkUpdate, oldApk } from "../components/AndroidApp.tsx";
 import { guest } from "../lib/guest.ts";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -209,6 +210,12 @@ export function Library() {
           <button className="text-btn" onClick={turnShakeOn}>Einschalten</button>
           <button className="text-btn" onClick={() => switchShake(false)}>Nein danke</button>
         </p>
+      )}
+      {oldApk && !picking && (
+        <div className="note app-hint">
+          <p><b>Neue Android-App:</b> Nach dem Speichern kommst du damit zurück in die App, aus der du geteilt hast. Laden, öffnen und auf «Aktualisieren» tippen.</p>
+          <ApkUpdate />
+        </div>
       )}
       <RecipeBrowser recipes={recipes} empty={
         <Empty title="Noch ist kein Topf auf dem Herd">

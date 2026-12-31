@@ -20,6 +20,9 @@ jobs:
         working-directory: android
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: git show 42dafc4~1:public/casserole.apk > fassung1.apk
       - run: sudo apt-get update -q && sudo apt-get install -yq aapt apksigner zipalign dalvik-exchange android-sdk-platform-23
       - name: Testfassung bauen
         run: |

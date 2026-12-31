@@ -162,5 +162,27 @@ sh(f"am start -a android.intent.action.SEND -t text/plain --es android.intent.ex
 SPEICHERN = "(()=>{const n=document.querySelector('#title')??document.querySelector('input.title,form input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(n,'Probe');n.dispatchEvent(new Event('input',{bubbles:true}));setTimeout(()=>document.querySelector('[aria-label=\"Rezept speichern\"]').click(),300)})();({url:location.href})"
 r = devtools(SPEICHERN); time.sleep(1); shot("film"); time.sleep(4); shot("wieder-chrome"); report("Nach dem Speichern wieder in Chrome", "chrome" in focus(), f"{r} {why} {focus()}")
 sh(f"am start -n {P}/.MainActivity"); time.sleep(3); r = devtools("({url:location.href,film:!!document.querySelector('#start'),text:document.querySelector('h1')?.innerText})"); report("Das Rezept ist gespeichert, der Film weg", bool(r and "/rezept/" in r["url"] and not r["film"] and r["text"] == "Probe"), r)
+def zurueck(name, paket, weg):
+    """Über das Teilen-Menü einer echten App zu Casserole, speichern, und wieder in dieser App landen"""
+    clear(); sh(f"am force-stop {paket}"); sh(f"am start -a android.intent.action.VIEW -d {REZEPT} -p {paket}"); time.sleep(15)
+    if not weg(): return report(name, False, f"kein Teilen {texts()}")
+    time.sleep(2)
+    if not any(n.get("text") == "Casserole" for n in nodes()): tap("(?i)more|mehr", 2, last=True)
+    if not tap("(Share with )?Casserole", 4): return report(name, False, f"nicht im Menü {texts()}")
+    time.sleep(8); print(name, "Aufgaben", sh("dumpsys activity activities | grep -E '^ *\\* Task\\{|topResumedActivity' | head -8"))
+    r = devtools(SPEICHERN); time.sleep(5); shot(name); f = focus(); report(name, paket in f, f"{r} {why[:80]} {f}")
+def chrome_teilen(): sh("input keyevent 82"); time.sleep(2); return tap("(?i)share(…|\\.\\.\\.)", 3)
+def firefox_teilen(): return tap("(?i)(menu|more options|main menu)", 4) and tap("(?i)share.*", 4)
+zurueck("Aus Chrome geteilt, gespeichert, zurück", "com.android.chrome", chrome_teilen)
+if os.path.exists("firefox.apk"): zurueck("Aus Firefox geteilt, gespeichert, zurück", "org.mozilla.firefox", firefox_teilen)
+
+# Von Fassung 1 auf die neuste, wie bei den Leuten: Knopf unter Konto, Browser lädt, darüber installieren
+if os.path.exists("fassung1.apk"):
+    adb("uninstall", P); print(adb("install", "fassung1.apk")); clear(); sh(f"am start -n {P}/.MainActivity"); time.sleep(12)
+    tap("Ohne Konto starten", 6); time.sleep(6); tap("(?i)überspringen", 3); shot("fassung1"); tap("Konto", 4); time.sleep(2); shot("fassung1-konto")
+    good = tap("Neue Fassung der Android-App herunterladen|Herunterladen", 5); time.sleep(8); shot("fassung1-laden"); tap("(?i)download anyway|download|ok", 2); time.sleep(8)
+    report("Fassung 1 lädt die neue über den Browser", good and "casserole" in sh("ls /sdcard/Download").lower(), f"{focus()} {sh('ls /sdcard/Download')} {texts()[:25]}")
+    out = adb("install", "-r", "../public/casserole.apk"); sh(f"am start -n {P}/.MainActivity"); time.sleep(10); t = texts(); shot("fassung2")
+    report("Neue Fassung lässt sich darüber installieren, nichts verloren", "Success" in out and any("Kochbücher" in x for x in t), f"{out} {t[:12]}")
 log(12)
 print("ERGEBNIS", sum(g for _, g in results), "von", len(results), [n for n, g in results if not g])

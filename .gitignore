@@ -6,3 +6,4 @@ dist
 android/probe.apk
 android/shots
 e2e/__pycache__
+android/*.apk
