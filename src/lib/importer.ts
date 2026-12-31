@@ -7,7 +7,8 @@ import type { ImportDraft, RecipeFields } from "./types.ts";
 /** Wo der Import steht. done: gemessener Anteil von 0 bis 1, sonst unbekannt. */
 export type Stage = { step: "prepare" | "upload" | "read" | "image"; done?: number };
 type OnStage = (s: Stage) => void;
-export type Imported = { fields: RecipeFields; image: Blob | null };
+/** shared: kam aus einer anderen App, nach dem Speichern geht es dorthin zurück */
+export type Imported = { fields: RecipeFields; image: Blob | null; shared?: boolean };
 
 const MESSAGES: Record<string, string> = {
   not_signed_in: "Deine Anmeldung ist abgelaufen. Melde dich neu an.",

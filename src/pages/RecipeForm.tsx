@@ -7,6 +7,8 @@ import { Empty, ErrorNote, Sheet } from "../components/ui.tsx";
 import { CATEGORIES, COURSES } from "../lib/categories.ts";
 import { minutesText, parseMinutes } from "../lib/format.ts";
 import { useObjectUrl } from "../lib/images.ts";
+import { leaveApp } from "../lib/closing.ts";
+import { online } from "../lib/guest.ts";
 import { getHandover, importError, setHandover } from "../lib/importer.ts";
 import { ingredientsToText, parseIngredients, parseNumber } from "../lib/ingredients.ts";
 import { recipeSeasons, SEASONS, seasonsText } from "../lib/seasons.ts";
@@ -48,7 +50,7 @@ export const BLANK: RecipeFields = {
 
 export function NewRecipe() {
   const [draft] = useState(getHandover);
-  return <Form initial={draft?.fields ?? BLANK} initialImage={draft?.image ?? null} />;
+  return <Form initial={draft?.fields ?? BLANK} initialImage={draft?.image ?? null} shared={draft?.shared} />;
 }
 
 export function EditRecipe() {
@@ -72,8 +74,8 @@ export function EditRecipe() {
   ) : <main className="page" aria-busy="true" />;
 }
 
-function Form({ initial, initialImage = null, existing, onReload }: {
-  initial: RecipeFields; initialImage?: Blob | null; existing?: Recipe; onReload?: () => void;
+function Form({ initial, initialImage = null, shared, existing, onReload }: {
+  initial: RecipeFields; initialImage?: Blob | null; shared?: boolean; existing?: Recipe; onReload?: () => void;
 }) {
   const { saveRecipe, people, recipes } = useStore();
   const cookbooks = useOpenBooks();
@@ -165,6 +167,7 @@ function Form({ initial, initialImage = null, existing, onReload }: {
       saved.current = true;
       setHandover(null);
       navigate(`/rezept/${id}`, { replace: true });
+      if (shared) leaveApp(online() ? "In Casserole gespeichert" : "In Casserole gespeichert, wird bei Empfang übertragen");
     } catch (e) {
       if (e instanceof ConflictError) {
         if (e.message === "gone") setError("Dieses Rezept wurde inzwischen gelöscht oder nicht mehr mit dir geteilt.");

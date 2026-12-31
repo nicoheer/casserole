@@ -49,6 +49,7 @@ export function Add() {
     };
   }, []);
 
+  const shared = useRef(false);
   const run = useRef(0); // Wird während des Lesens nochmals etwas geteilt, gilt nur das Letzte
   const start = async (way: From, job: (onStage: (s: Stage) => void) => Promise<Imported>) => {
     const mine = ++run.current;
@@ -59,7 +60,7 @@ export function Add() {
     try {
       const result = await job((s) => current() && setStage(s));
       if (!current()) return; // inzwischen weggegangen
-      setHandover(result);
+      setHandover({ ...result, shared: shared.current });
       navigate("/neu/pruefen");
     } catch (e) {
       console.warn(e);
@@ -84,20 +85,21 @@ export function Add() {
     setInsta(true);
   };
 
-  const receive = ({ text: all, photos: shared }: Shared, marked = false) => {
+  const receive = ({ text: all, photos: sent }: Shared, marked = false) => {
+    shared.current = true;
     const text = all.slice(0, 20000);
     const { way, link } = sortShared(text, marked);
     if (guest) {
       // Lesen kann es nur der Server. Was da ist, kommt ins Formular.
-      setHandover({ fields: { ...BLANK, source_url: link || null, notes: way === "text" ? text : null, source_type: "link" }, image: shared[0] ?? null });
+      setHandover({ fields: { ...BLANK, source_url: link || null, notes: way === "text" ? text : null, source_type: "link" }, image: sent[0] ?? null, shared: true });
       toast("Automatisch lesen geht nur mit Konto. Schreib Zutaten und Schritte selbst dazu.");
       return void navigate("/neu/pruefen", { replace: true });
     }
-    if (shared.length) {
+    if (sent.length) {
       // Gelingt das Lesen nicht, sind die Bilder noch da
-      if (instagramUrl(link)) return void start("photo", (on) => importFromInstagram({ photos: shared, text: "", link }, on));
-      setPhotos(shared);
-      return void start("photo", (on) => importFromPhotos(shared, on));
+      if (instagramUrl(link)) return void start("photo", (on) => importFromInstagram({ photos: sent, text: "", link }, on));
+      setPhotos(sent);
+      return void start("photo", (on) => importFromPhotos(sent, on));
     }
     if (way === "text") {
       return void start("link", (on) => (instagramUrl(link) ? importFromInstagram({ photos: [], text, link }, on) : importFromText(text, link, on)));

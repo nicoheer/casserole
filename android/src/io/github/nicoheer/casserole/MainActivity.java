@@ -57,6 +57,10 @@ public class MainActivity extends Activity {
     web.addJavascriptInterface(new Bridge(), "CasseroleAndroid");
     web.setWebViewClient(new Client());
     web.setWebChromeClient(new Chrome());
+    // Zum Beispiel eine neue Fassung dieser App: Das Herunterladen übernimmt der Browser
+    web.setDownloadListener(new DownloadListener() {
+      @Override public void onDownloadStart(String url, String agent, String disposition, String type, long size) { open(Uri.parse(url)); }
+    });
     // Nach einem Neustart durch Android steht im Intent noch das alte Geteilte. Das wurde schon abgeholt.
     boolean fresh = state == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0;
     if (fresh && take(getIntent())) web.loadUrl(HOME + "#/neu?geteilt");
@@ -248,6 +252,13 @@ public class MainActivity extends Activity {
     @JavascriptInterface public boolean share(String text) {
       try { startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)); return true; }
       catch (Exception e) { return false; }
+    }
+    /** Nummer der Fassung, wie versionCode im Manifest */
+    @JavascriptInterface public int version() { return 2; }
+    /** Zurück zur App, aus der geteilt wurde, oder zum Startbildschirm */
+    @JavascriptInterface public void leave(String text) {
+      if (text != null && !text.isEmpty()) note(text);
+      runOnUiThread(new Runnable() { @Override public void run() { moveTaskToBack(true); } });
     }
     /** Bildschirm beim Kochen anlassen */
     @JavascriptInterface public void awake(final boolean on) {

@@ -5,6 +5,8 @@ type Bridge = {
   sharedText(): string; sharedImages(): number; sharedImage(n: number): string; sharedDone(): void;
   saveStart(name: string, type: string): boolean; saveChunk(base64: string): boolean; saveEnd(send: boolean): boolean;
   share(text: string): boolean; awake(on: boolean): void;
+  /** Ab Fassung 2 */
+  version?(): number; leave?(note: string): void;
 };
 declare global {
   interface Window { CasseroleAndroid?: Bridge; androidBack?: () => boolean; androidShared?: () => void }
@@ -64,18 +66,4 @@ export async function sendText(text: string, more: { title?: string; url?: strin
   } catch (e) {
     return (e as Error).name === "AbortError";
   }
-}
-
-if (androidApp) {
-  // Zurück-Taste: zuerst das oberste Fenster schliessen, dann eine Seite zurück
-  window.androidBack = () => {
-    const top = [...document.querySelectorAll("dialog[open]")].at(-1);
-    if (top) {
-      top.dispatchEvent(new Event("cancel", { cancelable: true }));
-      return true;
-    }
-    if (!(history.state?.idx > 0)) return false;
-    history.back();
-    return true;
-  };
 }

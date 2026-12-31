@@ -46,6 +46,12 @@
       @keyframes s-heben { to { transform: translate(26px, -96px) rotate(13deg); } }
       @keyframes s-dampf { 8% { opacity: 0.95; } 55% { opacity: 0.95; stroke-dashoffset: 0; transform: none; } 100% { opacity: 0; stroke-dashoffset: 0; transform: translateY(-70px); } }
       @keyframes start-weg { to { opacity: 0; visibility: hidden; } }
+      /* Schluss: derselbe Film kürzer und rückwärts. Die Hand legt den Deckel auf und geht. Siehe closing.ts */
+      #start.schluss { animation: s-da 0.15s ease-out backwards; }
+      #start.schluss :is(.s-dampf, .s-wort, .s-bunt) { display: none; }
+      #start.schluss .s-heben { animation: s-heben 0.5s 0.12s cubic-bezier(0.5, 0, 0.6, 1) reverse both; }
+      #start.schluss .s-hand { animation: s-greifen 0.35s 0.72s cubic-bezier(0, 0.5, 0.5, 1) reverse both; }
+      @keyframes s-da { from { opacity: 0; } }
       @media (prefers-color-scheme: dark) { #start { --rand: #1d1311; background: #1d1311; } .s-wort { fill: #fff; } }
       @media (prefers-reduced-motion: reduce) { #start { display: none; } }
     </style>
