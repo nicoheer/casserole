@@ -15,14 +15,32 @@ Casserole ist eine Web-App. Auf dem Handy im Browser öffnen und «Zum Home-Bild
 
 ### Wer sieht was
 
-Ein Rezept gehört genau einer Person. Andere sehen es über ein gemeinsames Kochbuch, eine geteilte Sammlung, eine Einzelfreigabe oder den gemeinsamen Wochenplan. Es gibt keine Kopien, alle arbeiten am selben Eintrag. Wer ein Rezept sieht, darf es bearbeiten. Löschen darf nur, wem es gehört. Durchgesetzt wird das in der Datenbank (Row Level Security), nicht in der Oberfläche.
+Ein Rezept gehört genau einer Person. Andere sehen es über ein gemeinsames Kochbuch, eine geteilte Sammlung, eine Einzelfreigabe oder den gemeinsamen Wochenplan. Es gibt keine Kopien, alle arbeiten am selben Eintrag. Beim Teilen wählt man «Darf bearbeiten» oder «Nur ansehen», später auch pro Person. Über den Wochenplan sieht man Rezepte nur. Löschen darf nur, wem es gehört. Durchgesetzt wird das in der Datenbank (Row Level Security), nicht in der Oberfläche.
+
+Vor jeder Änderung hebt die Datenbank die bisherige Fassung auf, höchstens 20 pro Rezept und ohne Bild. Unter «Frühere Fassungen» lässt sie sich zurückholen.
+
+### Konten
+
+Neue Konten gehen nur mit einem gültigen Einladungslink (Trigger `require_invite`), das erste ausgenommen. «Konto löschen» entfernt alle eigenen Rezepte, Bilder und Bemerkungen.
+
+### Ohne Empfang
+
+Rezepte bleiben lesbar. Neue und geänderte Rezepte samt Bild und Bewertungen warten auf dem Gerät (`src/lib/outbox.ts`) und gehen hinaus, sobald es wieder Empfang gibt. Hat inzwischen jemand anderes dasselbe Rezept geändert, steht jene Fassung unter «Frühere Fassungen».
+
+### Sicherung
+
+«Rezepte sichern» unter Konto schreibt alles in eine ZIP-Datei (`src/lib/backup.ts`): Bilder, eine im Browser lesbare Seite und die Daten zum Wiederherstellen. Der Gratisplan von Supabase macht selbst keine Sicherungen.
+
+### Fehler und Betrieb
+
+Fehler der App landen in `private.app_errors`, ohne Rezeptinhalte und Eingaben, und verschwinden nach 60 Tagen. `wach.yml` fragt die Datenbank zweimal täglich ab, damit Supabase das Gratisprojekt nicht pausiert, und schlägt fehl, wenn in den letzten 24 Stunden Fehler kamen. GitHub schickt dann eine E-Mail. Nach 60 Tagen ohne Änderung am Repo schaltet GitHub solche Läufe ab; unter Actions lassen sie sich wieder einschalten.
 
 ### Import
 
 - **Link:** Die Function liest die strukturierten Rezeptdaten (schema.org), die Rezeptseiten für Suchmaschinen mitliefern. Fehlen sie, wertet Gemini den Seitentext aus.
 - **Foto:** Gemini überträgt den Text: Zutaten und Mengen exakt, die Schritte knapp in eigenen Worten. Wörtliches Abschreiben gedruckter Texte sperrt Google («RECITATION»). Ist auf der Seite das Gericht abgebildet, wird es als Rezeptbild ausgeschnitten.
 - **Instagram:** Screenshots oder der kopierte Text des Beitrags, ausgewertet durch Gemini. Automatisch abgefragt werden Beiträge nicht, das untersagt Meta.
-- **Limit** pro Person und Tag: 40 Foto- und Text-Importe und 150 Link-Importe.
+- **Limit** pro Person und Tag: 40 Foto- und Text-Importe und 150 Link-Importe. Für alle zusammen: 120 und 450.
 
 ### Saison
 
@@ -51,8 +69,6 @@ Wochenplan und Einkaufsliste gehören zusammen (`src/lib/plan.ts`). Jede Person 
 3. **E-Mail-Bestätigung:** Supabase verschickt ohne eigenen Mailserver nur an Mitglieder des eigenen Supabase-Teams. Entweder unter Authentication, Sign In / Providers, Email die Option «Confirm email» ausschalten oder einen eigenen SMTP-Server hinterlegen. Ohne SMTP funktioniert auch «Passwort vergessen» nur für Team-Mitglieder.
 4. **GitHub Pages:** Settings, Pages, Source: GitHub Actions.
 
-Wenn alle ein Konto haben, unter Authentication neue Registrierungen ausschalten. Sonst kann jede Person mit dem Link zur App ein Konto eröffnen und Foto-Importe auf deine Rechnung machen.
-
 Die Werte in `.env` sind öffentlich und dürfen im Repo stehen. Der Gemini-Schlüssel gehört nie hierhin.
 
 ## Android-App
@@ -70,10 +86,14 @@ npm test         # Zutaten, Zeiten, Suche, Rezeptdaten aus Webseiten
 npm run build
 ```
 
-Zugriffsregeln prüfen (läuft in einer Transaktion und hinterlässt nichts):
+Browsertests und Zugriffsregeln laufen vor jeder Veröffentlichung (`deploy.yml`). Scheitern sie, bleibt die bisherige Fassung online. Auf dem eigenen Rechner (Linux) brauchen sie Postgres, Chrome, Deno und `pip install playwright`:
 
 ```sh
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/access.sql
+e2e/alles.sh                                # alles, rund 4 Minuten
+e2e/start.sh && python3 e2e/sicher.py       # ein einzelner Test
+e2e/start.sh datenbank                      # nur supabase/tests/access.sql
 ```
+
+`e2e/` startet dafür eine leere Datenbank mit den echten Migrationen, PostgREST, die Function und die gebaute App. Nachgestellt sind nur Anmeldung, Dateiablage, fremde Webseiten und Gemini.
 
 Function veröffentlichen: `npx supabase functions deploy import-recipe`

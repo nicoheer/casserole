@@ -4,16 +4,16 @@ export type ShoppingState = {
   /** Abgehakt -> Menge beim Abhaken. Ändert sich die Menge, gilt der Haken nicht mehr. */
   done: Record<string, string>;
   extra: { id: string; text: string; done: boolean }[];
-  /** Aus welcher Woche die Liste stammt und wie oft jedes Rezept darin vorkam */
-  week?: { monday: string; counts: Record<string, number> };
+  /** Aus welcher Woche die Liste stammt, wie oft jedes Rezept darin vorkam und ab welchem Tag sie gilt */
+  week?: { monday: string; counts: Record<string, number>; from?: string };
 };
 
 /**
  * Legt den Wochenplan auf die Liste. Dieselbe Woche nochmals: Angepasste Portionen, Haken und von Hand
  * Dazugelegtes bleiben. Eine andere Woche ersetzt die Liste oder kommt dazu.
  */
-export function withWeek(s: ShoppingState, monday: string, counts: Record<string, number>, replace: boolean): ShoppingState {
-  const week = { monday, counts };
+export function withWeek(s: ShoppingState, monday: string, counts: Record<string, number>, replace: boolean, from?: string): ShoppingState {
+  const week = { monday, counts, ...(from ? { from } : {}) };
   if (s.week?.monday === monday) {
     const old = s.week.counts;
     const byHand = Object.entries(s.recipes).filter(([id]) => !old[id] && !counts[id]);

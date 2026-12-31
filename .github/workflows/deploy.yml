@@ -20,7 +20,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Scheitert hier etwas, bleibt die bisherige Fassung online
+  pruefen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: npm ci
+      - run: npm test
+      - run: pip install --break-system-packages -q playwright==1.63.0
+      - name: Zugriffsregeln und Browsertests
+        run: e2e/alles.sh
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: bildschirmfotos
+          path: /tmp/casserole-e2e/shots
+
   deploy:
+    needs: pruefen
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -32,7 +57,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm test
       - run: npm run build
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

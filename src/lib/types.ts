@@ -14,6 +14,8 @@ export type Recipe = {
   seasons: Season[] | null;
   /** Von Hand gewählt. null: aus den Zutaten abgeleitet */
   vegetarian: boolean | null;
+  /** Von Hand gewählt. null: aus den Zutaten abgeleitet */
+  vegan: boolean | null;
   servings: number | null;
   servings_unit: string | null;
   prep_minutes: number | null;
@@ -32,6 +34,9 @@ export type Recipe = {
 
 export type RecipeFields = Omit<Recipe, "id" | "owner_id" | "created_at" | "updated_at" | "updated_by" | "image_path">;
 
+/** Frühere Fassung eines Rezepts, ohne Bild */
+export type Version = { id: number; saved_by: string | null; saved_at: string; data: Omit<RecipeFields, "source_type"> };
+
 /** Eigenes Foto oder Bemerkung zu einem Rezept */
 export type Entry = {
   id: string; recipe_id: string; user_id: string; body: string | null; photos: string[]; created_at: string;
@@ -39,10 +44,10 @@ export type Entry = {
 
 export type Rating = { recipe_id: string; user_id: string; value: number };
 export type Cookbook = { id: string; owner_id: string; name: string; created_at: string };
-export type CookbookMember = { cookbook_id: string; user_id: string; role: "owner" | "editor" };
+export type CookbookMember = { cookbook_id: string; user_id: string; role: "owner" | "editor" | "viewer" };
 export type CookbookRecipe = { cookbook_id: string; recipe_id: string };
-export type CollectionShare = { owner_id: string; member_id: string };
-export type RecipeShare = { recipe_id: string; user_id: string };
+export type CollectionShare = { owner_id: string; member_id: string; can_edit?: boolean };
+export type RecipeShare = { recipe_id: string; user_id: string; can_edit?: boolean };
 export type ShareTarget =
   | { kind: "cookbook"; id: string; name: string }
   | { kind: "recipe"; id: string; name: string }

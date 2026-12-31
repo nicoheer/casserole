@@ -3,10 +3,11 @@ import { Link, useNavigate, useParams } from "react-router";
 import { Pot } from "../components/Pot.tsx";
 import { Empty, ErrorNote, useAction } from "../components/ui.tsx";
 import { syncPlan, usePlanState } from "../lib/plan.ts";
+import { forgetInvite } from "../lib/invite.ts";
 import { useStore } from "../lib/store.tsx";
 import { errorText, supabase } from "../lib/supabase.ts";
 
-type Peek = { kind: "cookbook" | "collection" | "recipe" | "plan"; inviter: string; name: string | null; own: boolean };
+type Peek = { kind: "cookbook" | "collection" | "recipe" | "plan"; inviter: string; name: string | null; own: boolean; can_edit?: boolean };
 
 export function Invite() {
   const { token = "" } = useParams();
@@ -20,6 +21,7 @@ export function Invite() {
   const { busy, error, run } = useAction();
 
   useEffect(() => {
+    forgetInvite();
     supabase.rpc("peek_share_link", { p_token: token }).then(({ data, error }) => {
       if (error) setLoadError(errorText(error));
       else setPeek(data);
@@ -57,13 +59,13 @@ export function Invite() {
       <p className="muted">
         {peek.kind === "plan"
           ? "Ihr führt danach denselben Wochenplan und dieselbe Einkaufsliste. Beide können einplanen, ändern und abhaken."
-          : "Du siehst immer den aktuellen Stand und kannst mitbearbeiten."}
+          : peek.can_edit === false ? "Du siehst immer den aktuellen Stand, kannst bewerten und Bemerkungen schreiben." : "Du siehst immer den aktuellen Stand und kannst mitbearbeiten."}
       </p>
       {peek.kind === "plan" && (
         <p className="note">
           {partners.length
             ? `Du planst schon gemeinsam mit ${partners.join(", ")}. Diesen Plan verlässt du damit.`
-            : `Was du schon geplant hast, füllt die freien Tage. Rezepte, die du einplanst, kann ${peek.inviter} sehen und bearbeiten.`}
+            : `Was du schon geplant hast, füllt die freien Tage. Rezepte, die du einplanst, kann ${peek.inviter} sehen.`}
         </p>
       )}
       {peek.kind === "collection" && (

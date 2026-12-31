@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useViewTransitionState } from "react-router";
 import { IconBack, IconBook, IconCart, IconEdit, IconMinus, IconPlus, IconShare, IconSun, IconTrash, IconWeek } from "../components/Icons.tsx";
+import { VersionsSheet } from "../components/Versions.tsx";
 import { Entries } from "../components/Entries.tsx";
 import { DaySheet } from "../components/Planning.tsx";
 import { RecipeImage } from "../components/RecipeImage.tsx";
@@ -14,7 +15,7 @@ import { amountText } from "../lib/ingredients.ts";
 import { seasonInfo, seasonsText } from "../lib/seasons.ts";
 import { isVegan, isVegetarian } from "../lib/vegetarian.ts";
 import { useShopping } from "../lib/shoppingList.ts";
-import { useRatings, useStore } from "../lib/store.tsx";
+import { useCanEdit, useOpenBooks, useRatings, useStore } from "../lib/store.tsx";
 import type { Recipe } from "../lib/types.ts";
 
 /** Hält den Bildschirm wach, solange der Schalter an ist */
@@ -83,11 +84,12 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
   const rating = useRatings().get(r.id);
   const [servings, setServings] = useState(r.servings);
   const [done, setDone] = useState<ReadonlySet<number>>(new Set());
-  const [sheet, setSheet] = useState<"share" | "books" | "delete" | "plan" | null>(null);
+  const [sheet, setSheet] = useState<"share" | "books" | "delete" | "plan" | "versions" | null>(null);
   const wake = useWakeLock();
   const shopping = useShopping(me);
   const moving = useViewTransitionState(`/rezept/${r.id}`);
   const mine = r.owner_id === me;
+  const canEdit = useCanEdit()(r);
   const season = seasonInfo(r);
   const factor = r.servings && servings ? servings / r.servings : 1;
 
@@ -126,7 +128,7 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
         <span className="spacer" />
         {mine && <button className="icon-btn" onClick={() => setSheet("books")} aria-label="In Kochbuch legen"><IconBook /></button>}
         {mine && <button className="icon-btn" onClick={() => setSheet("share")} aria-label="Teilen"><IconShare /></button>}
-        <Link className="icon-btn" to={`/rezept/${r.id}/bearbeiten`} aria-label="Bearbeiten" title="Bearbeiten"><IconEdit /></Link>
+        {canEdit && <Link className="icon-btn" to={`/rezept/${r.id}/bearbeiten`} aria-label="Bearbeiten" title="Bearbeiten"><IconEdit /></Link>}
         {mine && <button className="icon-btn" onClick={() => setSheet("delete")} aria-label="Löschen"><IconTrash /></button>}
       </div>
 
@@ -167,6 +169,7 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
           )}
           {mine && sharedWith > 0 && <span>Einzeln geteilt mit {sharedWith} {sharedWith === 1 ? "Person" : "Personen"}</span>}
           {r.updated_by && r.updated_by !== me && <span>Zuletzt geändert von {people[r.updated_by] ?? "jemandem"}, {agoText(r.updated_at)}</span>}
+          {canEdit && Date.parse(r.updated_at) - Date.parse(r.created_at) > 5000 && <button className="text-btn" onClick={() => setSheet("versions")}>Frühere Fassungen</button>}
         </p>
       </header>
 
@@ -231,6 +234,7 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
         <Entries recipeId={r.id} />
       </section>
 
+      {sheet === "versions" && <VersionsSheet recipe={r} onClose={() => setSheet(null)} />}
       {sheet === "plan" && <DaySheet recipe={r} onClose={() => setSheet(null)} />}
       {sheet === "share" && <ShareSheet target={{ kind: "recipe", id: r.id, name: r.title }} onClose={() => setSheet(null)} />}
       {sheet === "books" && <BooksSheet recipe={r} onClose={() => setSheet(null)} />}
@@ -240,7 +244,8 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
 }
 
 function BooksSheet({ recipe, onClose }: { recipe: Recipe; onClose: () => void }) {
-  const { cookbooks, cookbookRecipes, setInCookbook } = useStore();
+  const { cookbookRecipes, setInCookbook } = useStore();
+  const cookbooks = useOpenBooks();
   const { error, run } = useAction();
   return (
     <Sheet title="In Kochbuch legen" onClose={onClose}>

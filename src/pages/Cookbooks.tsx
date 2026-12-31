@@ -5,7 +5,7 @@ import { IconEdit, IconFile, IconPlus, IconShare, IconTrash } from "../component
 import { PdfSheet } from "../components/PdfSheet.tsx";
 import { ShareSheet } from "../components/ShareSheet.tsx";
 import { Empty, ErrorNote, Sheet, toast, useAction } from "../components/ui.tsx";
-import { useBookColor, useStore } from "../lib/store.tsx";
+import { useBookColor, useStore, useOpenBooks } from "../lib/store.tsx";
 import { supabase } from "../lib/supabase.ts";
 import type { Cookbook, Recipe } from "../lib/types.ts";
 import { RecipeBrowser, ShoppingButton, usePicking } from "./Library.tsx";
@@ -148,6 +148,7 @@ function Book({ book }: { book: Cookbook }) {
   const navigate = useNavigate();
   const { busy, error, run } = useAction();
   const mine = book.owner_id === me;
+  const canAdd = useOpenBooks().some((c) => c.id === book.id);
   const own = recipes.filter((r) => r.owner_id === me);
   const close = () => setSheet(null);
   const picking = usePicking();
@@ -172,14 +173,14 @@ function Book({ book }: { book: Cookbook }) {
           </div>
         </div>
         <div className="actions">
-          <button className="btn" onClick={() => setSheet("add")}><IconPlus size={18} /> Rezepte hineinlegen</button>
+          {canAdd && <button className="btn" onClick={() => setSheet("add")}><IconPlus size={18} /> Rezepte hineinlegen</button>}
           {mine && <button className="btn" onClick={() => setSheet("share")}><IconShare size={18} /> Teilen</button>}
           {list.length > 0 && <button className="btn" onClick={() => setSheet("pdf")}><IconFile size={18} /> Als PDF</button>}
           {list.length > 0 && <ShoppingButton />}
           {!mine && <button className="text-btn" onClick={() => setSheet("leave")}>Kochbuch verlassen</button>}
         </div>
       </div></>}
-      <RecipeBrowser recipes={list} empty={<Empty title="Noch leer"><p>Leg deine ersten Rezepte hinein.</p></Empty>} />
+      <RecipeBrowser recipes={list} empty={<Empty title="Noch leer">{canAdd && <p>Leg deine ersten Rezepte hinein.</p>}</Empty>} />
 
       {sheet === "pdf" && <PdfSheet recipes={list} name={book.name} color={color} onClose={close} />}
       {sheet === "share" && <ShareSheet target={{ kind: "cookbook", id: book.id, name: book.name }} onClose={close} />}

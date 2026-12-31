@@ -1,16 +1,25 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { ApkButton, hasApk } from "../components/AndroidApp.tsx";
 import { ErrorNote, useAction } from "../components/ui.tsx";
 import { PotRow } from "../components/Pot.tsx";
+import { inviteInHash, rememberedInvite } from "../lib/invite.ts";
 import { appUrl, supabase } from "../lib/supabase.ts";
 
 type Mode = "in" | "up" | "reset";
 
 export function Auth() {
-  const invited = location.hash.startsWith("#/einladung/");
-  const [mode, setMode] = useState<Mode>(invited ? "up" : "in");
+  const [token] = useState(rememberedInvite);
+  const invited = token !== null;
+  /** Neue Konten gehen nur mit Einladung. null: noch nicht geprüft oder keine Verbindung */
+  const [open, setOpen] = useState<boolean | null>(null);
+  const [mode, setMode] = useState<Mode>(inviteInHash() ? "up" : "in");
   const [sent, setSent] = useState<string | null>(null);
   const { busy, error, run, setError } = useAction();
+
+  useEffect(() => {
+    if (mode !== "up") return;
+    void supabase.rpc("signup_open", { p_token: token }).then(({ data, error }) => setOpen(error ? null : data));
+  }, [mode, token]);
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -24,7 +33,7 @@ export function Auth() {
       } else if (mode === "up") {
         const { data, error } = await supabase.auth.signUp({
           email, password,
-          options: { data: { display_name: String(f.get("name")).trim() }, emailRedirectTo: appUrl() },
+          options: { data: { display_name: String(f.get("name")).trim(), ...(token ? { invite: token } : {}) }, emailRedirectTo: appUrl() },
         });
         if (error) throw error;
         if (!data.session) setSent(`Wir haben dir an ${email} einen Link geschickt. Öffne ihn auf diesem Gerät, um dein Konto zu bestätigen.`);
@@ -51,7 +60,11 @@ export function Auth() {
             ? "Jemand möchte Rezepte mit dir teilen. Melde dich an oder erstell ein Konto, dann geht es weiter."
             : "Deine Rezepte aus Kochbuch, Web und Kopf an einem Ort."}
         </p>
-        {sent ? <p className="note" role="status">{sent}</p> : (
+        {sent ? <p className="note" role="status">{sent}</p> : mode === "up" && open === false ? (
+          <p className="note" role="status">
+            {invited ? "Diese Einladung ist abgelaufen oder wurde deaktiviert. Bitte um einen neuen Link." : "Ein neues Konto geht nur mit Einladung. Bitte jemanden, der Casserole schon nutzt, um einen Einladungslink, und öffne ihn auf diesem Gerät."}
+          </p>
+        ) : (
           <form onSubmit={submit} className="stack" key={mode}>
             {mode === "up" && (
               <label>Name<input className="field" name="name" required maxLength={60} autoComplete="given-name" /></label>

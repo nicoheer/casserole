@@ -30,14 +30,15 @@ export function Week() {
 
   // Vergangenes nur, wenn es schon auf der Liste dieser Woche steht. Sonst änderten sich bereits gekaufte Mengen.
   const onList = shopping.week?.monday === monday;
+  const from = (onList && shopping.week!.from) || today;
   const all = days.flatMap((day) => menus(day).flatMap((m) => (m.recipe ? [{ day, id: m.id }] : [])));
-  const toBuy = all.filter((m) => m.day >= today || (onList && shopping.week!.counts[m.id]));
+  const toBuy = all.filter((m) => m.day >= today || (onList && m.day >= (shopping.week!.from ?? monday) && shopping.week!.counts[m.id]));
   const skipped = all.length - toBuy.length;
 
   const makeList = (replace: boolean) => {
     const counts: Record<string, number> = {};
     for (const { id } of toBuy) counts[id] = (counts[id] ?? 0) + 1;
-    shopping.setWeek(monday, counts, replace);
+    shopping.setWeek(monday, counts, replace, from);
     navigate("/einkauf");
   };
 

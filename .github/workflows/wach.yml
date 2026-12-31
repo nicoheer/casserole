@@ -1,0 +1,28 @@
+name: Datenbank wach halten
+
+# Supabase pausiert Gratisprojekte nach etwa einer Woche ohne Nutzung. Zweimal täglich fragt dieser Lauf kurz nach.
+# Hat die App in den letzten 24 Stunden Fehler gemeldet, schlägt er fehl und GitHub schickt eine E-Mail.
+# Einzelheiten stehen dann in der Tabelle private.app_errors.
+on:
+  schedule:
+    - cron: "23 4 * * *"
+    - cron: "47 16 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  nachfragen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          URL: https://jfpelhcpsqfjvqolcmrl.supabase.co/rest/v1/rpc/health
+          KEY: sb_publishable_sXRNSX1nMgBFTFb-wQ002Q_B-xbRwGe # öffentlich, steht auch in der App
+        run: |
+          for i in 1 2 3; do
+            ANTWORT=$(curl -sSf --retry 3 --retry-all-errors --max-time 30 -X POST -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}' "$URL")
+            sleep 5
+          done
+          echo "$ANTWORT"
+          [ "$(echo "$ANTWORT" | jq .errors)" = 0 ] || { echo "::error::Casserole hat in den letzten 24 Stunden Fehler gemeldet, siehe private.app_errors"; exit 1; }

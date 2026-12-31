@@ -11,7 +11,7 @@ export function useShopping(userId: string) {
       /** Neue kommen mit der ursprünglichen Menge dazu, bestehende behalten ihre */
       setRecipes: (ids: Iterable<string>) =>
         change((s) => ({ ...s, recipes: Object.fromEntries([...ids].map((id) => [id, s.recipes[id] ?? 1])) })),
-      setWeek: (monday: string, counts: Record<string, number>, replace: boolean) => change((s) => withWeek(s, monday, counts, replace)),
+      setWeek: (monday: string, counts: Record<string, number>, replace: boolean, from: string) => change((s) => withWeek(s, monday, counts, replace, from)),
       setFactor: (id: string, factor: number) => change((s) => ({ ...s, recipes: { ...s.recipes, [id]: factor } })),
       removeRecipe: (id: string) => change((s) => ({ ...s, recipes: Object.fromEntries(Object.entries(s.recipes).filter(([x]) => x !== id)) })),
       setDone: (key: string, amount: string | null) => change((s) => {

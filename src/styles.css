@@ -328,7 +328,9 @@ textarea.field { resize: none; line-height: 1.6; }
 .week-day b { font: 650 1.0625rem/1.2 var(--display); color: var(--ink); }
 .today .week-day { padding: 0.35rem 0; border-radius: var(--btn-radius); background: var(--accent-fill); color: var(--on-accent); }
 .today .week-day b { color: inherit; }
-.past .week-day, .past .week-recipe, .past .week-empty { opacity: 0.6; }
+/* Vergangenes tritt zurück, bleibt aber gut lesbar: nur das Bild wird blasser */
+.past .week-day b, .past .grid-title { color: var(--muted); }
+.past .week-recipe > :first-child { opacity: 0.55; }
 .week-recipe, .pick-list button { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); align-items: center; gap: 0.85rem; text-decoration: none; }
 @media (max-width: 23.4rem) { .week-recipe { grid-template-columns: 4rem minmax(0, 1fr); gap: 0.6rem; } .week > li { gap: 0.5rem; } .week-menu { gap: 0; } }
 .week .icon-btn { margin-right: -0.7rem; }
@@ -617,7 +619,7 @@ textarea.note-paper::placeholder { color: var(--muted); opacity: 0.85; }
 .account form { flex-wrap: wrap; }
 .account form > * { flex: 1 1 100%; min-width: 0; }
 .account form .btn { padding-inline: 1rem; }
-.account h2, .account label b { font: 650 1.0625rem/1.3 var(--display); }
+.account section h2, .account label b { font: 650 1.0625rem/1.3 var(--display); }
 .account p, .account label .muted { line-height: 1.35; }
 .account section .btn, .account header .btn { flex: none; }
 .account .check { flex: 1; }
@@ -627,7 +629,11 @@ textarea.note-paper::placeholder { color: var(--muted); opacity: 0.85; }
 .switch:checked { background: var(--accent-fill); }
 .switch:checked::after { translate: 1.2rem 0; }
 @media (max-width: 51.99rem) { .app:has(.account) { padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom)); } .page.account { padding-top: 0.7rem; padding-bottom: 0.5rem; } }
-@media (max-height: 38rem) { .account section, .account form { padding-block: 0.4rem; } }
+.account-end { margin-top: 0.4rem; text-align: right; }
+.version-list { display: grid; gap: 0.2rem; margin: 0; padding: 0; list-style: none; }
+.small-field { width: auto; min-height: 2.4rem; padding-block: 0.3rem; font-size: 0.9375rem; }
+@media (max-height: 41rem) { .account section, .account form { padding-block: 0.4rem; } }
+@media (max-height: 36rem) { .account section p.small { display: none; } }
 .block { display: grid; gap: 0.75rem; justify-items: start; padding: 1.6rem 0; border-top: 1px solid var(--line); }
 .page-head + .block { border-top: 0; padding-top: 0; }
 .block .rows { width: 100%; }

@@ -51,6 +51,19 @@ export async function toBase64(b: Blob): Promise<string> {
   return url.slice(url.indexOf(",") + 1);
 }
 
+// ---------------------------------------------------------------- Noch nicht übertragen
+// Bilder aus der Warteliste liegen erst auf dem Gerät. Sie bekommen einen eigenen Pfad und sind überall gleich zu brauchen.
+
+const LOCAL = "wartet/";
+const local = new Map<string, { blob: Blob; url: string }>();
+const localOf = (path: string) => local.get(path.replace(/_s\.jpg$/, ".jpg"));
+
+export function localImage(id: string, blob: Blob): string {
+  const path = `${LOCAL}${id}.jpg`;
+  if (!local.has(path)) local.set(path, { blob, url: URL.createObjectURL(blob) });
+  return path;
+}
+
 // ---------------------------------------------------------------- Speichern
 
 /** Lädt Bild und Vorschau hoch und gibt den Pfad zurück */
@@ -65,10 +78,14 @@ export async function uploadImage(recipeId: string, src: Blob): Promise<string> 
   return path;
 }
 
-export async function removeImages(paths: string[]) {
+export async function removeImages(stored: string[]) {
+  const paths = stored.filter((p) => !p.startsWith(LOCAL));
   if (!paths.length) return;
-  const { error } = await supabase.storage.from(BUCKET).remove(paths.flatMap((p) => [p, thumbPath(p)]));
-  if (error) console.warn("Bild nicht gelöscht", error);
+  const all = paths.flatMap((p) => [p, thumbPath(p)]);
+  for (let i = 0; i < all.length; i += 200) {
+    const { error } = await supabase.storage.from(BUCKET).remove(all.slice(i, i + 200));
+    if (error) console.warn("Bild nicht gelöscht", error);
+  }
 }
 
 // ---------------------------------------------------------------- Anzeigen
@@ -119,10 +136,10 @@ export function useImage(path: string | null): string | null {
       listeners.add(l);
       return () => listeners.delete(l);
     },
-    () => (path && signed[path] && signed[path].x > Date.now() ? signed[path].u : null),
+    () => (path?.startsWith(LOCAL) ? localOf(path)?.url ?? null : path && signed[path] && signed[path].x > Date.now() ? signed[path].u : null),
   );
   useEffect(() => {
-    if (path && !url) {
+    if (path && !url && !path.startsWith(LOCAL)) {
       pending.add(path);
       timer ??= setTimeout(flush, 20);
     }
@@ -141,11 +158,19 @@ export function useObjectUrl(blob: Blob | null): string | null {
   return url;
 }
 
+/** Das gespeicherte Bild, wie es ist. null, wenn es sich nicht laden lässt. */
+export async function downloadImage(path: string): Promise<Blob | null> {
+  if (path.startsWith(LOCAL)) return localOf(path)?.blob ?? null;
+  const { data, error } = await supabase.storage.from(BUCKET).download(path);
+  if (error) console.warn("Bild lässt sich nicht laden", error);
+  return data;
+}
+
 /** Rezeptfoto in fester Form, für den Druck. null, wenn es sich nicht laden lässt. */
 export async function printPhoto(path: string, ratio: number): Promise<Uint8Array | null> {
   try {
-    const { data, error } = await supabase.storage.from(BUCKET).download(path);
-    if (error) throw error;
+    const data = await downloadImage(path);
+    if (!data) return null;
     const bmp = await bitmapOf(data);
     const actual = bmp.width / bmp.height;
     bmp.close();

@@ -5,3 +5,4 @@ dist
 .DS_Store
 android/probe.apk
 android/shots
+e2e/__pycache__

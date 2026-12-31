@@ -5,6 +5,7 @@ import "./styles.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./lib/install.ts";
+import "./lib/report.ts";
 import { findUrl } from "./lib/links.ts";
 
 // Aus einer anderen App geteilt (Android): sw.js hat es entgegengenommen, die Seite «Erfassen» holt es ab.

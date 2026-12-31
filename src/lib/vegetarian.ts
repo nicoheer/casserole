@@ -76,6 +76,6 @@ export function detectVegan(r: { title: string; ingredients: Ingredient[] }): bo
 const veganCache = new WeakMap<Recipe, boolean>();
 export function isVegan(r: Recipe): boolean {
   let v = veganCache.get(r);
-  if (v === undefined) veganCache.set(r, v = isVegetarian(r) && detectVegan(r));
+  if (v === undefined) veganCache.set(r, v = r.vegan ?? (isVegetarian(r) && detectVegan(r)));
   return v;
 }

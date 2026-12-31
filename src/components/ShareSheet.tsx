@@ -10,10 +10,10 @@ import { ErrorNote, Sheet, toast, useAction } from "./ui.tsx";
 type Link = { token: string; expires_at: string };
 
 const EXPLAIN = {
-  cookbook: "Alle im Kochbuch sehen den aktuellen Stand, können Rezepte bearbeiten und eigene hineinlegen.",
-  recipe: "Wer eingeladen ist, sieht dieses Rezept immer aktuell und kann es bearbeiten.",
-  collection: "Wer eingeladen ist, sieht alle deine Rezepte, auch künftige, und kann sie bearbeiten.",
-  plan: "Ihr führt danach denselben Wochenplan und dieselbe Einkaufsliste. Beide können einplanen, ändern und abhaken. Eingeplante Rezepte sehen und bearbeiten beide.",
+  cookbook: ["Wer eingeladen ist, sieht das Kochbuch immer aktuell, kann Rezepte darin bearbeiten und eigene hineinlegen.", "Wer eingeladen ist, sieht das Kochbuch immer aktuell, kann bewerten und Bemerkungen schreiben, aber nichts ändern."],
+  recipe: ["Wer eingeladen ist, sieht dieses Rezept immer aktuell und kann es bearbeiten.", "Wer eingeladen ist, sieht dieses Rezept immer aktuell, kann bewerten und Bemerkungen schreiben, aber nichts ändern."],
+  collection: ["Wer eingeladen ist, sieht alle deine Rezepte, auch künftige, und kann sie bearbeiten.", "Wer eingeladen ist, sieht alle deine Rezepte, auch künftige, kann bewerten und Bemerkungen schreiben, aber nichts ändern."],
+  plan: "Ihr führt danach denselben Wochenplan und dieselbe Einkaufsliste. Beide können einplanen, ändern und abhaken. Eingeplante Rezepte sehen beide.",
 };
 const TITLE = { collection: "Ganze Sammlung teilen", plan: "Wochenplan teilen" };
 const TEXT = { collection: "Ich teile meine Rezeptsammlung mit dir:", plan: "Planst du mit mir, was wir kochen? Hier ist mein Wochenplan:" };
@@ -22,21 +22,22 @@ export function ShareSheet({ target, onClose }: { target: ShareTarget; onClose: 
   const store = useStore();
   const { me, people, members, recipeShares, collectionShares, refresh, removeMember } = store;
   const [link, setLink] = useState<Link | null | undefined>(undefined);
+  const [edit, setEdit] = useState(true);
   const { busy, error, run, setError } = useAction();
   const plan = usePlanState(me);
   const targetId = target.kind === "collection" ? null : target.id;
   // Zum Plan einladen und entfernen darf nur, wem er gehört
   const guest = target.kind === "plan" && plan.owner !== me;
 
-  const current = target.kind === "cookbook"
-    ? members.filter((m) => m.cookbook_id === target.id && m.user_id !== me).map((m) => m.user_id)
-    : target.kind === "plan" ? plan.members.filter((m) => m.id !== me).map((m) => m.id)
+  const current: { id: string; edit?: boolean }[] = target.kind === "cookbook"
+    ? members.filter((m) => m.cookbook_id === target.id && m.user_id !== me).map((m) => ({ id: m.user_id, edit: m.role !== "viewer" }))
+    : target.kind === "plan" ? plan.members.filter((m) => m.id !== me).map((m) => ({ id: m.id }))
     : target.kind === "recipe"
-    ? recipeShares.filter((s) => s.recipe_id === target.id).map((s) => s.user_id)
-    : collectionShares.filter((s) => s.owner_id === me).map((s) => s.member_id);
+    ? recipeShares.filter((s) => s.recipe_id === target.id).map((s) => ({ id: s.user_id, edit: s.can_edit !== false }))
+    : collectionShares.filter((s) => s.owner_id === me).map((s) => ({ id: s.member_id, edit: s.can_edit !== false }));
 
   const findLink = useCallback(async () => {
-    let q = supabase.from("share_links").select("token,expires_at").eq("kind", target.kind)
+    let q = supabase.from("share_links").select("token,expires_at").eq("kind", target.kind).eq("can_edit", edit)
       .gt("expires_at", new Date(Date.now() + 86400000).toISOString());
     if (target.kind === "cookbook") q = q.eq("cookbook_id", targetId!);
     if (target.kind === "recipe") q = q.eq("recipe_id", targetId!);
@@ -44,7 +45,7 @@ export function ShareSheet({ target, onClose }: { target: ShareTarget; onClose: 
     const { data, error } = await q.order("expires_at", { ascending: false }).limit(1);
     if (error) throw error;
     setLink(data[0] ?? null);
-  }, [target.kind, targetId]);
+  }, [target.kind, targetId, edit]);
 
   useEffect(() => {
     if (guest) return;
@@ -54,6 +55,7 @@ export function ShareSheet({ target, onClose }: { target: ShareTarget; onClose: 
   const create = () => run(async () => {
     const { data, error } = await supabase.from("share_links").insert({
       kind: target.kind,
+      can_edit: edit,
       ...(target.kind === "cookbook" ? { cookbook_id: target.id } : {}),
       ...(target.kind === "recipe" ? { recipe_id: target.id } : {}),
       ...(target.kind === "plan" ? { plan_id: target.id } : {}),
@@ -92,11 +94,23 @@ export function ShareSheet({ target, onClose }: { target: ShareTarget; onClose: 
     toast(`${nameOf(userId)} hat keinen Zugriff mehr`);
   });
 
+  const allow = (userId: string, can: boolean) => run(async () => {
+    const { data, error } = target.kind === "cookbook"
+      ? await supabase.from("cookbook_members").update({ role: can ? "editor" : "viewer" }).eq("cookbook_id", target.id).eq("user_id", userId).select("user_id")
+      : target.kind === "recipe"
+      ? await supabase.from("recipe_shares").update({ can_edit: can }).eq("recipe_id", target.id).eq("user_id", userId).select("user_id")
+      : await supabase.from("collection_shares").update({ can_edit: can }).eq("owner_id", me).eq("member_id", userId).select("member_id");
+    if (error) throw error;
+    if (!data.length) throw new Error("gone");
+    await refresh();
+    toast(`${nameOf(userId)} ${can ? "darf jetzt bearbeiten" : "kann jetzt nur noch ansehen"}`);
+  });
+
   if (guest) {
     return (
       <Sheet title="Gemeinsamer Wochenplan" onClose={onClose}>
         <p className="muted">{EXPLAIN.plan.replace("danach ", "")}</p>
-        <p>Mit dabei: {current.map(nameOf).join(", ")}. Einladen kann nur {nameOf(plan.owner)}.</p>
+        <p>Mit dabei: {current.map((c) => nameOf(c.id)).join(", ")}. Einladen kann nur {nameOf(plan.owner)}.</p>
         <p className="small muted">Verlässt du den Plan, bekommst du eine eigene Kopie vom jetzigen Stand. Eure Änderungen gehen danach getrennte Wege.</p>
         <ErrorNote>{error}</ErrorNote>
         <button className="btn danger wide" disabled={busy} onClick={() => run(async () => {
@@ -111,7 +125,18 @@ export function ShareSheet({ target, onClose }: { target: ShareTarget; onClose: 
 
   return (
     <Sheet title={target.kind === "collection" || target.kind === "plan" ? TITLE[target.kind] : `«${target.name}» teilen`} onClose={onClose}>
-      <p className="muted">{EXPLAIN[target.kind]}</p>
+      {target.kind !== "plan" && (
+        <div className="chips" role="group" aria-label="Recht für Eingeladene">
+          {[true, false].map((e) => (
+            <button key={String(e)} type="button" className="chip" aria-pressed={edit === e} disabled={busy} onClick={() => {
+              if (e === edit) return;
+              setLink(undefined);
+              setEdit(e);
+            }}>{e ? "Darf bearbeiten" : "Nur ansehen"}</button>
+          ))}
+        </div>
+      )}
+      <p className="muted">{target.kind === "plan" ? EXPLAIN.plan : EXPLAIN[target.kind][edit ? 0 : 1]}</p>
       {link === null && <button className="btn primary wide" onClick={create} disabled={busy}>Einladungslink erstellen</button>}
       {link && (
         <div className="stack-s">
@@ -134,9 +159,15 @@ export function ShareSheet({ target, onClose }: { target: ShareTarget; onClose: 
         <>
           <h3>Hat Zugriff</h3>
           <ul className="rows">
-            {current.map((id) => (
+            {current.map(({ id, edit: can }) => (
               <li key={id}>
                 <span>{nameOf(id)}</span>
+                {can !== undefined && (
+                  <select className="field small-field" aria-label={`Recht von ${nameOf(id)}`} value={can ? "1" : "0"} disabled={busy} onChange={(e) => void allow(id, e.target.value === "1")}>
+                    <option value="1">Darf bearbeiten</option>
+                    <option value="0">Nur ansehen</option>
+                  </select>
+                )}
                 <button className="text-btn" disabled={busy} onClick={() => remove(id)}>Entfernen</button>
               </li>
             ))}

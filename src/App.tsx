@@ -11,7 +11,9 @@ import { ShareSheet } from "./components/ShareSheet.tsx";
 import { Tour } from "./components/Tour.tsx";
 import { Empty, Toaster } from "./components/ui.tsx";
 import { androidApp } from "./lib/androidApp.ts";
+import { inviteInHash, rememberedInvite } from "./lib/invite.ts";
 import { useShake } from "./lib/shake.ts";
+import { report } from "./lib/report.ts";
 import { clearDevice, StoreProvider, useStore } from "./lib/store.tsx";
 import { supabase } from "./lib/supabase.ts";
 import { Account } from "./pages/Account.tsx";
@@ -59,7 +61,7 @@ function Random() {
 }
 
 function Layout() {
-  const { ready, offline } = useStore();
+  const { ready, offline, waiting } = useStore();
   const { pathname } = useLocation();
   const [imprint, setImprint] = useState(false);
   const cooking = /^\/rezept\/[^/]+$/.test(pathname);
@@ -76,7 +78,12 @@ function Layout() {
           <NavLink to="/einkauf"><IconCart /><span>Einkaufsliste</span></NavLink>
         </nav>
       </header>
-      {offline && <p className="offline" role="status">Keine Verbindung. Du siehst den letzten Stand.</p>}
+      {(offline || waiting > 0) && (
+        <p className="offline" role="status">
+          {offline && "Keine Verbindung. Du siehst den letzten Stand. "}
+          {waiting > 0 && `${waiting} ${waiting === 1 ? "Änderung wartet" : "Änderungen warten"} auf die Übertragung.`}
+        </p>
+      )}
       {ready ? <Outlet /> : <main className="page" aria-busy="true"><p className="visually-hidden">Wird geladen</p></main>}
       <Random />
       {ready && <Tour />}
@@ -88,7 +95,10 @@ function Layout() {
 
 function Crash() {
   const error = useRouteError();
-  useEffect(() => console.error(error), [error]);
+  useEffect(() => {
+    console.error(error);
+    report(error);
+  }, [error]);
   return (
     <main className="page">
       <Empty title="Hier ist etwas übergekocht">
@@ -142,6 +152,14 @@ export function App() {
     });
     return () => data.subscription.unsubscribe();
   }, []);
+
+  // Nach der Bestätigung per E-Mail zurück zur Einladung
+  const signedIn = !!session;
+  useEffect(() => {
+    if (!signedIn) return;
+    const token = rememberedInvite();
+    if (token && !inviteInHash()) void router.navigate(`/einladung/${token}`);
+  }, [signedIn]);
 
   if (session === undefined) return null;
   return (

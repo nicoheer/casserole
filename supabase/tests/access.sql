@@ -28,8 +28,8 @@ begin
 end $$;
 
 insert into t_ids select n, gen_random_uuid()::text from unnest(array['anna','beat','cora','dino']) n;
-insert into auth.users (id, email, raw_user_meta_data)
-  select v::uuid, k || '-test@example.invalid', jsonb_build_object('display_name', initcap(k)) from t_ids;
+insert into auth.users (id, email, raw_user_meta_data, invited_at)
+  select v::uuid, k || '-test@example.invalid', jsonb_build_object('display_name', initcap(k)), now() from t_ids;
 
 set local role authenticated;
 
@@ -235,6 +235,116 @@ select pg_temp.check('Beat sieht auch das Bild nicht mehr', (select count(*) = 0
 select pg_temp.act_as('cora');
 select pg_temp.check('Cora sieht nach dem Entfernen nichts mehr', (select count(*) = 0 from public.recipes));
 
+-- ---------------------------------------------------------------- Nur ansehen, Fassungen, Einladung, Konto löschen
+reset role;
+insert into t_ids select n, gen_random_uuid()::text from unnest(array['eva','finn','gabi']) n;
+insert into auth.users (id, email, raw_user_meta_data, invited_at)
+  select v::uuid, k || '-test@example.invalid', jsonb_build_object('display_name', initcap(k)), now() from t_ids where k in ('eva','finn','gabi');
+create function pg_temp.link(k text, kind text, edit boolean, book uuid default null, recipe uuid default null) returns void language sql as $$
+  with l as (insert into public.share_links (kind, can_edit, cookbook_id, recipe_id) values (kind, edit, book, recipe) returning token) insert into t_ids select k, token from l $$;
+create function pg_temp.take(k text) returns jsonb language sql as $$ select public.accept_share_link(v) from t_ids where t_ids.k = take.k $$;
+set local role authenticated;
+select pg_temp.act_as('eva');
+with r as (insert into public.recipes (title, steps) values ('Evas Suppe', '["Kochen"]') returning id) insert into t_ids select 'e1', id from r;
+with r as (insert into public.recipes (title) values ('Evas Kuchen') returning id) insert into t_ids select 'e2', id from r;
+with c as (insert into public.cookbooks (id, name) values (gen_random_uuid(), 'Evas Buch') returning id) insert into t_ids select 'eb', id from c;
+insert into public.cookbook_recipes (cookbook_id, recipe_id) values (pg_temp.id('eb'), pg_temp.id('e2'));
+select pg_temp.link('lv', 'recipe', false, null, pg_temp.id('e1')), pg_temp.link('le', 'recipe', true, null, pg_temp.id('e1')), pg_temp.link('lb', 'cookbook', false, pg_temp.id('eb'));
+
+select pg_temp.act_as('finn');
+select pg_temp.check('Vorschau sagt: nur ansehen', (select not (public.peek_share_link(v) ->> 'can_edit')::boolean from t_ids where k = 'lv'));
+select pg_temp.take('lv'), pg_temp.take('lb');
+select pg_temp.check('Finn sieht Rezept und Kochbuch', (select count(*) = 2 from public.recipes));
+select pg_temp.denied('Nur ansehen: Rezept ändern', format('update public.recipes set title = ''x'' where id = %L', pg_temp.id('e1')));
+select pg_temp.denied('Nur ansehen: Rezept im Kochbuch ändern', format('update public.recipes set title = ''x'' where id = %L', pg_temp.id('e2')));
+select pg_temp.denied('Nur ansehen: Rezept aus dem Kochbuch nehmen', format('delete from public.cookbook_recipes where recipe_id = %L', pg_temp.id('e2')));
+with r as (insert into public.recipes (title) values ('Finns Brot') returning id) insert into t_ids select 'f1', id from r;
+select pg_temp.denied('Nur ansehen: eigenes Rezept hineinlegen', format('insert into public.cookbook_recipes values (%L, %L)', pg_temp.id('eb'), pg_temp.id('f1')));
+select pg_temp.denied('Eigenes Recht erhöhen (Rezept)', 'update public.recipe_shares set can_edit = true');
+select pg_temp.denied('Eigenes Recht erhöhen (Kochbuch)', 'update public.cookbook_members set role = ''editor'' where user_id = auth.uid()');
+select pg_temp.take('le');
+select pg_temp.check('Zweiter Link hebt die Einschränkung nicht auf', (select not can_edit from public.recipe_shares));
+insert into public.ratings (recipe_id, value) values (pg_temp.id('e1'), 8);
+insert into public.recipe_entries (recipe_id, body) values (pg_temp.id('e1'), 'Fein');
+insert into storage.objects (bucket_id, name) values ('recipe-images', pg_temp.id('e1') || '/finn.jpg');
+select pg_temp.check('Nur ansehen: bewerten und Bemerkung mit Foto gehen', true);
+select pg_temp.check('Nur ansehen: keine früheren Fassungen', (select count(*) = 0 from public.recipe_versions));
+
+select pg_temp.act_as('eva');
+insert into storage.objects (bucket_id, name) values ('recipe-images', pg_temp.id('e1') || '/eva.jpg');
+select pg_temp.act_as('finn');
+select pg_temp.denied('Nur ansehen: fremdes Bild löschen', format('delete from storage.objects where name = %L', pg_temp.id('e1') || '/eva.jpg'));
+delete from storage.objects where name = pg_temp.id('e1') || '/finn.jpg';
+select pg_temp.check('Eigenes Foto löschen geht', (select count(*) = 1 from storage.objects where name like pg_temp.id('e1') || '/%'));
+
+select pg_temp.act_as('eva');
+update public.recipe_shares set can_edit = true where recipe_id = pg_temp.id('e1');
+update public.cookbook_members set role = 'editor' where user_id = pg_temp.id('finn');
+select pg_temp.denied('Jemanden zum Besitzer machen', format('update public.cookbook_members set role = ''owner'' where user_id = %L', pg_temp.id('finn')));
+select pg_temp.denied('Sich selbst herabstufen', format('update public.cookbook_members set role = ''viewer'' where user_id = %L', pg_temp.id('eva')));
+select pg_temp.act_as('finn');
+update public.recipes set title = 'Suppe von Finn', vegan = true where id = pg_temp.id('e1');
+update public.recipes set title = 'Kuchen von Finn' where id = pg_temp.id('e2');
+insert into public.cookbook_recipes values (pg_temp.id('eb'), pg_temp.id('f1'));
+select pg_temp.check('Mit Recht: ändern und hineinlegen', (select count(*) = 3 from public.recipes where title like '%Finn%'));
+
+-- Fassungen
+select pg_temp.check('Frühere Fassung bleibt, mit Urheberin', (select data ->> 'title' = 'Evas Suppe' and saved_by = pg_temp.id('eva') from public.recipe_versions where recipe_id = pg_temp.id('e1')));
+update public.recipes set image_path = pg_temp.id('e1') || '/eva.jpg' where id = pg_temp.id('e1');
+select pg_temp.check('Nur ein neues Bild ist keine neue Fassung', (select count(*) = 1 from public.recipe_versions where recipe_id = pg_temp.id('e1')));
+select pg_temp.denied('Fassungen fälschen', format('insert into public.recipe_versions (recipe_id, saved_at, data) values (%L, now(), ''{}'')', pg_temp.id('e1')));
+select pg_temp.denied('Fassungen löschen', 'delete from public.recipe_versions');
+do $$ begin for i in 1..25 loop update public.recipes set title = 'Suppe ' || i where id = pg_temp.id('e1'); end loop; end $$;
+select pg_temp.check('Höchstens 20 Fassungen, die neusten', (select count(*) = 20 and max(data ->> 'title') filter (where data ->> 'title' = 'Suppe 24') is not null from public.recipe_versions where recipe_id = pg_temp.id('e1')));
+
+-- Gemeinsamer Plan: eingeplante Rezepte nur ansehen
+select pg_temp.act_as('gabi');
+insert into t_ids select 'gplan', public.my_plan() ->> 'id';
+with r as (insert into public.recipes (title) values ('Gabis Curry') returning id) insert into t_ids select 'gcurry', id from r;
+with l as (insert into public.share_links (kind, plan_id) values ('plan', pg_temp.id('gplan')) returning token) insert into t_ids select 'lplan', token from l;
+select public.change_plan(pg_temp.id('gplan'), jsonb_build_array(jsonb_build_object('k', 'menu', 'id', current_date::text || ' ' || pg_temp.id('gcurry')::text, 'v', true)));
+select pg_temp.act_as('eva');
+select pg_temp.take('lplan');
+select pg_temp.check('Eingeplantes Rezept ist sichtbar', (select count(*) = 1 from public.recipes where id = pg_temp.id('gcurry')));
+select pg_temp.denied('Eingeplantes Rezept ändern', format('update public.recipes set title = ''x'' where id = %L', pg_temp.id('gcurry')));
+
+-- Konten
+reset role;
+do $$ begin
+  insert into auth.users (email) values ('fremd-test@example.invalid');
+  raise exception 'FEHLER: Konto ohne Einladung';
+exception when insufficient_privilege then raise notice 'ok   Konto ohne Einladung wird abgelehnt';
+end $$;
+insert into auth.users (email, raw_user_meta_data) select 'gast-test@example.invalid', jsonb_build_object('display_name', 'Gast', 'invite', v) from t_ids where k = 'lv';
+select pg_temp.check('Konto mit Einladung, der Link wird nicht gespeichert', (select not raw_user_meta_data ? 'invite' from auth.users where email = 'gast-test@example.invalid'));
+set local role anon;
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+select pg_temp.check('Ohne Login: erfundener Link öffnet die Registrierung nicht', (select not public.signup_open('x') and not public.signup_open()));
+select pg_temp.check('Ohne Login: nur Zahlen zur Gesundheit', (select public.health() ? 'errors'));
+select pg_temp.denied('Ohne Login Fehler melden', 'select public.report_error(''x'')');
+select pg_temp.denied('Ohne Login Konto löschen', 'select public.delete_account()');
+reset role;
+select pg_temp.check('Ohne Login sind genau 2 interne Funktionen erreichbar', (select count(*) = 2 from pg_proc p where pronamespace = 'private'::regnamespace and has_function_privilege('anon', p.oid, 'execute')));
+select pg_temp.check('Gültiger Link öffnet die Registrierung', (select private.signup_open(v) from t_ids where k = 'lv'));
+
+-- Fehlerprotokoll
+set local role authenticated;
+select pg_temp.act_as('eva');
+do $$ begin for i in 1..25 loop perform public.report_error('Kaputt', '/woche', '1', 'Test'); end loop; end $$;
+select pg_temp.denied('Fehlerprotokoll lesen', 'select * from private.app_errors');
+reset role;
+select pg_temp.check('Höchstens 20 Meldungen pro Person und Tag', (select count(*) = 20 from private.app_errors where user_id = pg_temp.id('eva')));
+
+-- Konto löschen: Eva ist mit Gabi im Plan
+set local role authenticated;
+select pg_temp.act_as('eva');
+select public.delete_account();
+reset role;
+select pg_temp.check('Evas Konto, Rezepte und Bücher sind weg', (select not exists (select 1 from auth.users where id = pg_temp.id('eva')) and not exists (select 1 from public.recipes where owner_id = pg_temp.id('eva'))
+  and not exists (select 1 from public.cookbooks where owner_id = pg_temp.id('eva')) and not exists (select 1 from public.plans where owner_id = pg_temp.id('eva'))));
+select pg_temp.check('Finns Rezept und Gabis Plan bleiben', (select exists (select 1 from public.recipes where id = pg_temp.id('f1')) and exists (select 1 from public.plans where id = pg_temp.id('gplan') and owner_id = pg_temp.id('gabi'))));
+set local role authenticated;
+
 -- Abgelaufene Links
 reset role;
 update public.share_links set expires_at = now() - interval '1 minute';
@@ -250,6 +360,11 @@ end $$;
 -- Kontingent
 select pg_temp.check('40 Foto-Importe pro Tag erlaubt', (select bool_and(public.use_import_quota('photo')) from generate_series(1, 40)));
 select pg_temp.check('Der 41. wird abgelehnt', not public.use_import_quota('photo'));
+reset role;
+insert into private.import_events (user_id, kind) select pg_temp.id('dino'), 'photo' from generate_series(1, 80);
+set local role authenticated;
+select pg_temp.act_as('finn');
+select pg_temp.check('Tageslimit für alle zusammen', not public.use_import_quota('photo') and public.use_import_quota('link'));
 
 -- Ohne Login
 reset role;

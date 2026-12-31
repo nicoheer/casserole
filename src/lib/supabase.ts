@@ -10,11 +10,16 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
 
 export const appUrl = () => location.origin + location.pathname;
 
+export const isNetworkError = (e: unknown) =>
+  !navigator.onLine || /failed to fetch|networkerror|load failed/i.test((e as { message?: string } | null)?.message ?? "");
+
 /** Verständliche Meldung statt technischem Text */
 export function errorText(e: unknown): string {
   const err = e as { code?: string; message?: string; status?: number } | null;
   const code = err?.code ?? "";
   const msg = err?.message ?? "";
+  if (msg === "invite_required" || /database error saving new user/i.test(msg)) return "Ein neues Konto geht nur mit einem gültigen Einladungslink.";
+  if (msg === "bad_backup") return "Das ist keine Sicherung von Casserole.";
   if (/failed to fetch|networkerror|load failed/i.test(msg)) return "Keine Verbindung. Prüf dein Internet und versuch es nochmals.";
   const known: Record<string, string> = {
     invalid_credentials: "E-Mail oder Passwort stimmt nicht.",

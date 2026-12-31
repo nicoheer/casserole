@@ -10,10 +10,10 @@ import { useObjectUrl } from "../lib/images.ts";
 import { getHandover, importError, setHandover } from "../lib/importer.ts";
 import { ingredientsToText, parseIngredients, parseNumber } from "../lib/ingredients.ts";
 import { recipeSeasons, SEASONS, seasonsText } from "../lib/seasons.ts";
-import { ConflictError, useBookColor, useStore } from "../lib/store.tsx";
+import { ConflictError, useBookColor, useCanEdit, useOpenBooks, useStore } from "../lib/store.tsx";
 import { errorText } from "../lib/supabase.ts";
 import type { Recipe, RecipeFields } from "../lib/types.ts";
-import { detectVegetarian } from "../lib/vegetarian.ts";
+import { detectVegan, detectVegetarian } from "../lib/vegetarian.ts";
 
 /** Auf dem Handy ist das Formular in Reiter geteilt, damit alles ohne Scrollen Platz hat. Auf breiten Bildschirmen steht alles untereinander. */
 const TABS = [["facts", "Angaben"], ["ingredients", "Zutaten"], ["steps", "Zubereitung"], ["more", "Mehr"]] as const;
@@ -42,7 +42,7 @@ const Field = ({ id, label, hint, children }: { id: string; label: string; hint?
 );
 
 const BLANK: RecipeFields = {
-  title: "", description: null, categories: [], seasons: null, vegetarian: null, servings: 4, servings_unit: "Personen", prep_minutes: null, total_minutes: null,
+  title: "", description: null, categories: [], seasons: null, vegetarian: null, vegan: null, servings: 4, servings_unit: "Personen", prep_minutes: null, total_minutes: null,
   ingredients: [], steps: [], notes: null, source_type: "manual", source_url: null, source_name: null,
 };
 
@@ -54,12 +54,18 @@ export function NewRecipe() {
 export function EditRecipe() {
   const { id } = useParams();
   const { recipes, ready } = useStore();
+  const canEdit = useCanEdit();
   // Der Stand beim Öffnen. Änderungen von anderen sollen das Formular nicht überschreiben.
   const [recipe, setRecipe] = useState<Recipe | undefined>(() => recipes.find((r) => r.id === id));
   const latest = recipes.find((r) => r.id === id);
   useEffect(() => {
     if (!recipe && latest) setRecipe(latest);
   }, [recipe, latest]);
+  if (recipe && !canEdit(recipe)) {
+    return (
+      <main className="page"><Empty title="Dieses Rezept kannst du nur ansehen"><p>Bitte die Person, der es gehört, um das Recht zum Bearbeiten.</p><Link className="btn" to={`/rezept/${recipe.id}`}>Zum Rezept</Link></Empty></main>
+    );
+  }
   if (recipe) return <Form key={recipe.updated_at} initial={recipe} existing={recipe} onReload={() => setRecipe(latest)} />;
   return ready ? (
     <main className="page"><Empty title="Dieses Rezept ist nicht mehr da"><Link className="btn" to="/">Zu allen Rezepten</Link></Empty></main>
@@ -69,7 +75,8 @@ export function EditRecipe() {
 function Form({ initial, initialImage = null, existing, onReload }: {
   initial: RecipeFields; initialImage?: Blob | null; existing?: Recipe; onReload?: () => void;
 }) {
-  const { saveRecipe, cookbooks, people, recipes } = useStore();
+  const { saveRecipe, people, recipes } = useStore();
+  const cookbooks = useOpenBooks();
   const bookColor = useBookColor();
   const navigate = useNavigate();
   const imported = !existing && initial.source_type !== "manual";
@@ -78,6 +85,7 @@ function Form({ initial, initialImage = null, existing, onReload }: {
   const [categories, setCategories] = useState(initial.categories);
   const [seasons, setSeasons] = useState(initial.seasons ?? null);
   const [vegetarian, setVegetarian] = useState(initial.vegetarian ?? null);
+  const [vegan, setVegan] = useState(initial.vegan ?? null);
   const [servings, setServings] = useState(initial.servings ? String(initial.servings) : "");
   const [unit, setUnit] = useState(initial.servings_unit ?? "Personen");
   const [prep, setPrep] = useState(initial.prep_minutes ? minutesText(initial.prep_minutes) : "");
@@ -100,12 +108,21 @@ function Form({ initial, initialImage = null, existing, onReload }: {
 
   const auto = useMemo(() => recipeSeasons({ title, ingredients: parseIngredients(ingredients) }), [title, ingredients]);
 
-  const veg = useMemo(() => detectVegetarian({ title, ingredients: parseIngredients(ingredients) }), [title, ingredients]);
+  const veg = useMemo(() => {
+    const r = { title, ingredients: parseIngredients(ingredients) };
+    return { ...detectVegetarian(r), vegan: detectVegan(r) };
+  }, [title, ingredients]);
+  // Eine Wahl für beides: Vegan ist immer auch vegetarisch
+  const diet = vegan ? "vegan" : vegetarian === null ? "auto" : vegetarian ? "veg" : "nein";
+  const setDiet = (d: typeof diet) => {
+    setVegetarian(d === "auto" ? null : d !== "nein");
+    setVegan(d === "auto" ? null : d === "vegan");
+  };
   // Früher gab es mehr Kategorien. Was schon gewählt ist, bleibt sichtbar und abwählbar.
   const choices = CATEGORIES.filter((c) => COURSES.includes(c) || initial.categories.includes(c.id));
 
   // Ungespeichertes nicht versehentlich verlieren
-  const snapshot = JSON.stringify([title, description, categories, seasons, vegetarian, servings, unit, prep, total, ingredients, steps, notes, sourceName, sourceUrl, dropImage, books]);
+  const snapshot = JSON.stringify([title, description, categories, seasons, vegetarian, vegan, servings, unit, prep, total, ingredients, steps, notes, sourceName, sourceUrl, dropImage, books]);
   const first = useRef(snapshot);
   const saved = useRef(false);
   const dirty = imported || snapshot !== first.current || image !== initialImage;
@@ -133,7 +150,7 @@ function Form({ initial, initialImage = null, existing, onReload }: {
     if (sourceUrl.trim() && !/^https?:\/\/\S+$/i.test(sourceUrl.trim())) return wrong("Der Link zur Quelle muss mit https:// beginnen.", "more");
     const t = (s: string) => s.trim() || null;
     const fields: RecipeFields = {
-      title: title.trim(), description: t(description), categories, seasons, vegetarian,
+      title: title.trim(), description: t(description), categories, seasons, vegetarian, vegan,
       servings: count, servings_unit: count ? t(unit) : null, prep_minutes: prepMin, total_minutes: totalMin,
       ingredients: parseIngredients(ingredients),
       steps: steps.split("\n").map((s) => s.trim().replace(/^\d{1,2}[.)]\s+/, "")).filter(Boolean),
@@ -228,13 +245,13 @@ function Form({ initial, initialImage = null, existing, onReload }: {
             </div>
           </fieldset>
 
-          <div className="form-field form-veg" role="group" aria-labelledby="veg">
-            <span id="veg">Vegetarisch</span>
+          <div className="form-field form-veg" role="group" aria-label="Ernährung">
+            <span>Ernährung{diet === "auto" && veg.value !== null && <span className="small muted" title={veg.because && `Wegen ${veg.because}`}>Aus den Zutaten: {veg.vegan ? "vegan" : veg.value ? "vegetarisch" : "mit Fleisch oder Fisch"}</span>}</span>
             <div className="chips">
-              <button type="button" className="chip" aria-pressed={vegetarian === null} onClick={() => setVegetarian(null)}
-                title={veg.because && `Wegen ${veg.because}`}>Automatisch{veg.value !== null && `: ${veg.value ? "Ja" : "Nein"}`}</button>
-              <button type="button" className="chip" aria-pressed={vegetarian === true} onClick={() => setVegetarian(true)}>Ja</button>
-              <button type="button" className="chip" aria-pressed={vegetarian === false} onClick={() => setVegetarian(false)}>Nein</button>
+              {([["auto", "Automatisch"], ["veg", "Vegetarisch"], ["vegan", "Vegan"], ["nein", "Nein"]] as const).map(([d, label]) => (
+                <button key={d} type="button" className="chip" aria-pressed={diet === d} onClick={() => setDiet(d)}
+                  aria-label={d === "nein" ? "Nicht vegetarisch" : undefined}>{label}</button>
+              ))}
             </div>
           </div>
         </div>
