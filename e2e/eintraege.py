@@ -25,7 +25,7 @@ with sync_playwright() as p:
     a.get_by_role("button",name="Als PDF").click(); a.wait_for_timeout(300); a.screenshot(path=S+"n03-pdf.png"); expect(a.locator("dialog")).to_contain_text(f"{n} Rezepte"); a.get_by_label("Titel").fill("Annas Küche"); a.get_by_role("button",name="PDF erstellen").click()
     expect(a.get_by_role("link",name="PDF speichern")).to_be_visible(timeout=60000); print("    ",a.locator("dialog p").first.inner_text()); expect(a.locator("dialog .note")).to_have_count(0); a.wait_for_timeout(200); a.screenshot(path=S+"n04-pdf-fertig.png")
     with a.expect_download() as d: a.get_by_role("link",name="PDF speichern").click()
-    d.value.save_as("kochbuch.pdf"); ok("PDF gespeichert als "+d.value.suggested_filename); a.get_by_role("button",name="Schliessen").click()
+    d.value.save_as(TMP+"kochbuch.pdf"); ok("PDF gespeichert als "+d.value.suggested_filename); a.get_by_role("button",name="Schliessen").click()
     # 3. Einkaufsliste
     a.get_by_role("link",name="Einkaufsliste").click(); expect(a.get_by_role("heading",name="Die Einkaufsliste ist leer")).to_be_visible(); a.get_by_role("link",name="Rezepte wählen").click(); expect(a.get_by_role("heading",name="Was kochst du?")).to_be_visible(); expect(a.get_by_role("button",name="Zur Liste")).to_be_disabled()
     for t in ("Spargelrisotto","Safranrisotto","Zürcher Geschnetzeltes"): a.locator(".grid-pick",has_text=t).click()
@@ -42,7 +42,7 @@ with sync_playwright() as p:
     # Kochbuch
     a.goto(U+"#/kochbuecher"); a.get_by_role("link",name="Familie").click(); a.wait_for_timeout(500); a.screenshot(path=S+"n09-buch.png"); a.locator("main").get_by_role("button",name="Als PDF").click(); expect(a.get_by_label("Titel")).to_have_value("Familie"); a.get_by_label("Mit Fotos").uncheck(); a.get_by_role("button",name="PDF erstellen").click()
     with a.expect_download() as d: a.get_by_role("link",name="PDF speichern").click(timeout=30000)
-    d.value.save_as("familie.pdf"); a.get_by_role("button",name="Schliessen").click(); ok("PDF aus Kochbuch ohne Fotos")
+    d.value.save_as(TMP+"familie.pdf"); a.get_by_role("button",name="Schliessen").click(); ok("PDF aus Kochbuch ohne Fotos")
     # Überlauf und Desktop
     st=c.storage_state()
     for w,h,dark in ((320,640,False),(390,844,True),(820,1100,False),(1280,860,False)):
