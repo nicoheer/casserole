@@ -12,6 +12,7 @@ import { Tour } from "./components/Tour.tsx";
 import { Empty, Toaster } from "./components/ui.tsx";
 import { androidApp } from "./lib/androidApp.ts";
 import { inviteInHash, rememberedInvite } from "./lib/invite.ts";
+import { useShoppingItems } from "./lib/shoppingList.ts";
 import { useShake } from "./lib/shake.ts";
 import { report } from "./lib/report.ts";
 import { clearDevice, StoreProvider, useStore } from "./lib/store.tsx";
@@ -61,7 +62,8 @@ function Random() {
 }
 
 function Layout() {
-  const { ready, offline, waiting } = useStore();
+  const { ready, offline, waiting, me, recipes } = useStore();
+  const toBuy = useShoppingItems(me, recipes).open;
   const { pathname } = useLocation();
   const [imprint, setImprint] = useState(false);
   const cooking = /^\/rezept\/[^/]+$/.test(pathname);
@@ -75,7 +77,7 @@ function Layout() {
           <NavLink to="/woche"><IconWeek /><span>Wochenplaner</span></NavLink>
           <NavLink to="/neu" className="nav-add"><AddPot /><span>Erfassen</span></NavLink>
           <NavLink to="/kochbuecher"><IconBook /><span>Kochbücher</span></NavLink>
-          <NavLink to="/einkauf"><IconCart /><span>Einkaufsliste</span></NavLink>
+          <NavLink to="/einkauf"><IconCart /><span>Einkaufsliste</span>{toBuy > 0 && <b className="nav-count"><span className="visually-hidden">, noch </span>{toBuy > 99 ? "99+" : toBuy}</b>}</NavLink>
         </nav>
       </header>
       {(offline || waiting > 0) && (

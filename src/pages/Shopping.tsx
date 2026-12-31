@@ -1,10 +1,10 @@
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
 import { IconClose, IconFold, IconMinus, IconPlus, IconShare } from "../components/Icons.tsx";
 import { Empty, Sheet, toast } from "../components/ui.tsx";
 import { sendText } from "../lib/androidApp.ts";
-import { byAisle, shoppingItems } from "../lib/shopping.ts";
-import { useShopping } from "../lib/shoppingList.ts";
+import { byAisle } from "../lib/shopping.ts";
+import { useShopping, useShoppingItems } from "../lib/shoppingList.ts";
 import { usePlanState } from "../lib/plan.ts";
 import { useStore } from "../lib/store.tsx";
 import type { Recipe } from "../lib/types.ts";
@@ -55,16 +55,9 @@ export function Shopping() {
   const plan = usePlanState(me);
   const others = plan.members.filter((m) => m.id !== me).map((m) => m.name);
   const list = useShopping(me);
-  const recipes = useMemo(() => all.filter((r) => list.recipes[r.id]).sort((a, b) => a.title.localeCompare(b.title, "de-CH")), [all, list.recipes]);
-  const items = useMemo(
-    () => shoppingItems(recipes.map((r) => ({ title: r.title, factor: list.recipes[r.id], ingredients: r.ingredients }))),
-    [recipes, list.recipes],
-  );
+  const { recipes, items, isDone, open, total } = useShoppingItems(me, all);
   const missing = Object.keys(list.recipes).length - recipes.length;
   const aisles = byAisle(items);
-  const isDone = (i: (typeof items)[number]) => list.done[i.key] === i.amount;
-  const open = items.filter((i) => !isDone(i)).length + list.extra.filter((e) => !e.done).length;
-  const total = items.length + list.extra.length;
   // Beim Zusammenstellen offen, beim Einkaufen zu
   const [showRecipes] = useState(open === total);
   const [clearing, setClearing] = useState(false);

@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 import { changePlan, usePlanState } from "./plan.ts";
+import { shoppingItems } from "./shopping.ts";
 import { type ShoppingState, withWeek } from "./shoppingState.ts";
+import type { Recipe } from "./types.ts";
 
 export function useShopping(userId: string) {
   const { recipes, done, extra, week } = usePlanState(userId);
@@ -24,4 +26,14 @@ export function useShopping(userId: string) {
     };
   }, [userId]);
   return { recipes, done, extra, week, ...actions, empty: !Object.keys(recipes).length && !extra.length };
+}
+
+/** Die Liste fertig zusammengezählt. open: so viel ist noch nicht im Korb, auch von Hand Dazugelegtes */
+export function useShoppingItems(userId: string, all: Recipe[]) {
+  const { recipes: factors, done, extra } = usePlanState(userId);
+  const recipes = useMemo(() => all.filter((r) => factors[r.id]).sort((a, b) => a.title.localeCompare(b.title, "de-CH")), [all, factors]);
+  const items = useMemo(() => shoppingItems(recipes.map((r) => ({ title: r.title, factor: factors[r.id], ingredients: r.ingredients }))), [recipes, factors]);
+  const isDone = (i: (typeof items)[number]) => done[i.key] === i.amount;
+  const open = items.filter((i) => !isDone(i)).length + extra.filter((e) => !e.done).length;
+  return { recipes, items, isDone, open, total: items.length + extra.length };
 }
