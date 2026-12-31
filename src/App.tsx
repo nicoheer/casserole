@@ -17,7 +17,8 @@ import { inviteInHash, rememberedInvite } from "./lib/invite.ts";
 import { useShoppingItems } from "./lib/shoppingList.ts";
 import { useShake } from "./lib/shake.ts";
 import { report } from "./lib/report.ts";
-import { clearDevice, StoreProvider, useStore } from "./lib/store.tsx";
+import { staysSignedIn } from "./lib/stay.ts";
+import { clearDevice, clearRecipes, StoreProvider, useStore } from "./lib/store.tsx";
 import { supabase } from "./lib/supabase.ts";
 import { Account } from "./pages/Account.tsx";
 import { Add } from "./pages/Add.tsx";
@@ -153,6 +154,8 @@ export function App() {
     const { data } = supabase.auth.onAuthStateChange((event, s) => {
       if (event === "PASSWORD_RECOVERY") setRecovering(true);
       if (event === "SIGNED_OUT") clearDevice();
+      // Ohne «Angemeldet bleiben» sollen nach dem Schliessen auch die Rezepte nicht auf dem Gerät liegen
+      if (event === "INITIAL_SESSION" && !s && !staysSignedIn()) clearRecipes();
       setSession(s);
     });
     return () => data.subscription.unsubscribe();

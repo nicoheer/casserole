@@ -1,13 +1,14 @@
 import { createClient } from "@supabase/supabase-js";
 import { guest, online } from "./guest.ts";
 import { localBackend } from "./localBackend.ts";
+import { authStorage } from "./stay.ts";
 
 export const SUPABASE_URL: string = import.meta.env.VITE_SUPABASE_URL;
 export const SUPABASE_KEY: string = import.meta.env.VITE_SUPABASE_KEY;
 
 export const supabase = guest ? localBackend() : createClient(SUPABASE_URL, SUPABASE_KEY, {
   // pkce legt Anmelde-Codes in ?code=..., der Teil nach # gehört dem Router
-  auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  auth: { flowType: "pkce", persistSession: true, storage: authStorage, autoRefreshToken: true, detectSessionInUrl: true },
 });
 
 export const appUrl = () => location.origin + location.pathname;

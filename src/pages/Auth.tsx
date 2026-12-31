@@ -5,6 +5,7 @@ import { ErrorNote, useAction } from "../components/ui.tsx";
 import { PotRow } from "../components/Pot.tsx";
 import { startGuest } from "../lib/guest.ts";
 import { inviteInHash, rememberedInvite } from "../lib/invite.ts";
+import { setStaysSignedIn, staysSignedIn } from "../lib/stay.ts";
 import { appUrl, supabase } from "../lib/supabase.ts";
 
 type Mode = "in" | "up" | "reset";
@@ -30,6 +31,7 @@ export function Auth() {
     const email = String(f.get("email")).trim();
     const password = String(f.get("password") ?? "");
     void run(async () => {
+      if (mode !== "reset") setStaysSignedIn(mode === "up" || f.has("stay"));
       if (mode === "in") {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
@@ -80,6 +82,9 @@ export function Auth() {
                   autoComplete={mode === "up" ? "new-password" : "current-password"} />
                 {mode === "up" && <span className="small muted">Mindestens 8 Zeichen</span>}
               </label>
+            )}
+            {mode === "in" && (
+              <label className="check stay"><input type="checkbox" name="stay" defaultChecked={staysSignedIn()} /><span>Angemeldet bleiben</span></label>
             )}
             <ErrorNote>{error}</ErrorNote>
             <button className="btn primary wide" disabled={busy}>

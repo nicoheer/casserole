@@ -78,11 +78,14 @@ function writeSnapshot(userId: string, data: Data) {
     localStorage.setItem(SNAPSHOT, JSON.stringify({ v: 2, userId, data }));
   } catch { /* voll oder gesperrt: dann eben ohne */ }
 }
-export function clearDevice() {
+export function clearRecipes() {
   try {
     localStorage.removeItem(SNAPSHOT);
   } catch { /* egal */ }
   forgetImages();
+}
+export function clearDevice() {
+  clearRecipes();
   forgetPlan();
 }
 
