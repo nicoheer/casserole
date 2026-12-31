@@ -4,7 +4,6 @@ import "@fontsource-variable/gabarito";
 import "./styles.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "./lib/install.ts";
 import "./lib/report.ts";
 import { findUrl } from "./lib/links.ts";
 

@@ -29,10 +29,11 @@ with sync_playwright() as p:
     a.goto("about:blank"); a.goto(U+"#/neu?teilen=https%3A%2F%2Fwww.instagram.com%2Fp%2FEins%2F"); expect(a.get_by_label("Link zum Beitrag")).to_have_value("https://www.instagram.com/p/Eins/"); a.evaluate("location.hash='#/neu?teilen=https%3A%2F%2Ffooby.ch%2Fgeschnetzeltes'"); expect(a.get_by_label("Name")).to_have_value("Zürcher Geschnetzeltes"); ok("Nochmals geteilt, das Neue gilt")
     # Hilfe
     a.goto("about:blank"); a.goto(U+"#/neu"); a.wait_for_timeout(500); a.screenshot(path=S+"t-neu.png"); a.get_by_role("button",name="Aus anderen Apps").click()
-    for n in ("iPhone","Android","Computer"):
+    for n in ("Android","Computer"):
         a.get_by_role("button",name=n,exact=True).click(); a.wait_for_timeout(300); a.screenshot(path=S+f"t-{n}.png")
     code=a.get_by_text("In Casserole speichern").get_attribute("href"); assert code.startswith("javascript:"),code
-    a.get_by_role("button",name="iPhone",exact=True).click(); a.get_by_role("button",name="Adresse kopieren").click(); assert a.evaluate("navigator.clipboard.readText()")==U+"#/neu?teilen="; ok("Adresse für den Kurzbefehl kopiert")
+    expect(a.get_by_role("button",name="iPhone",exact=True)).to_have_count(0); a.get_by_role("button",name="Android",exact=True).click(); expect(a.get_by_role("link",name="App herunterladen")).to_have_attribute("href",re.compile("casserole.apk$"))
+    i=b.new_context(viewport={"width":390,"height":844},user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1",storage_state=c.storage_state()).new_page(); i.goto(U+"#/neu"); expect(i.get_by_text("Von Instagram")).to_be_visible(); expect(i.get_by_text("Aus anderen Apps")).to_have_count(0); ok("Hilfe: Android über die App, auf dem iPhone gibt es sie nicht")
     # Lesezeichen auf einer fremden Seite mit markiertem Text
     f=c.new_page(); f.route("http://rezept.test/**",lambda r:r.fulfill(content_type="text/html; charset=utf-8",body="<h1>Hallo</h1><p id=r>Apfelwähe: 250 g Mehl, 125 g Butter, 2 Eier, 2 dl Rahm, 3 EL Zucker. Teig kneten, Äpfel verteilen, Guss darübergiessen und 35 Minuten bei 220 Grad backen.</p>")); f.goto("http://rezept.test/a?x=1&y=2")
     f.evaluate("getSelection().selectAllChildren(document.getElementById('r'))")

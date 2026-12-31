@@ -4,7 +4,7 @@ import { IconDown } from "./Icons.tsx";
 import { Sheet } from "./ui.tsx";
 
 const FILE = `${import.meta.env.BASE_URL}casserole.apk`;
-const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+export const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 /** Nicht auf dem iPhone und nicht in der App selbst. Wer Casserole vom Browser aus auf den Startbildschirm gelegt hat, sieht den Knopf. */
 export const hasApk = !androidApp && !iphone;
 

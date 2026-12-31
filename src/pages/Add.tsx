@@ -3,11 +3,13 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { IconBack, IconCamera, IconLink, IconPen, IconPost, IconShare } from "../components/Icons.tsx";
 import { ImportProgress } from "../components/ImportProgress.tsx";
 import { PhotoPicker } from "../components/PhotoPicker.tsx";
+import { iphone } from "../components/AndroidApp.tsx";
 import { ShareHelp } from "../components/ShareHelp.tsx";
 import { ErrorNote, Sheet, toast } from "../components/ui.tsx";
 import {
   type Imported, importError, importFromInstagram, importFromPhotos, importFromText, importFromUrl, setHandover, type Stage,
 } from "../lib/importer.ts";
+import { androidApp } from "../lib/androidApp.ts";
 import { endGuest, guest } from "../lib/guest.ts";
 import { instagramUrl } from "../lib/links.ts";
 import { BLANK } from "./RecipeForm.tsx";
@@ -168,9 +170,11 @@ export function Add() {
           <button type="button" className="way way-row" onClick={() => setInsta(true)}>
             <IconPost /><span><b>Von Instagram</b><span className="small muted">Mit Screenshots oder dem Text</span></span><IconBack size={20} />
           </button>
-          <button type="button" className="way way-row" onClick={() => setHelp(true)}>
-            <IconShare /><span><b>Aus anderen Apps</b><span className="small muted">Casserole im Teilen-Menü einrichten</span></span><IconBack size={20} />
-          </button>
+          {!iphone && (
+            <button type="button" className="way way-row" onClick={() => setHelp(true)}>
+              <IconShare /><span><b>Aus anderen Apps</b><span className="small muted">{androidApp ? "Über «Teilen» direkt hierher" : "Mit der Android-App oder am Computer"}</span></span><IconBack size={20} />
+            </button>
+          )}
           {write}
         </>
       )}
