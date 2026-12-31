@@ -45,7 +45,7 @@ def wait_for(rx, secs=30):
     """rx muss im geteilten Text vorkommen, oder bei BILD ein lesbares Bild da sein"""
     r = None
     for i in range(secs // 2):
-        if i % 4 == 1: tap("(?i)no thanks|wait|not now", 1)
+        if i % 4 == 1: tap("(?i)no thanks|wait|not now|just once", 1)
         r = devtools(STAND)
         if r and "geteilt" in r["url"] and (r["bilder"] and re.match("image/(png|jpeg|webp),", r["erstes"]) if rx == BILD else re.search(rx, r["text"])): return True, r
         time.sleep(2)

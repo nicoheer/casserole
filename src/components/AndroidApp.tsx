@@ -7,9 +7,7 @@ const FILE = `${import.meta.env.BASE_URL}casserole.apk`;
 const installed = matchMedia("(display-mode: standalone)").matches;
 const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 /** Nur wo es etwas bringt: nicht auf dem iPhone und nicht in der App selbst */
-/** Erst nach bestandener Prüfung auf dem simulierten Handy */
-const READY = false;
-export const hasApk = READY && !androidApp && !installed && !iphone;
+export const hasApk = !androidApp && !installed && !iphone;
 
 export const ApkLink = () => <a className="btn primary" href={FILE} download="Casserole.apk"><IconDown size={20} /> App herunterladen</a>;
 
