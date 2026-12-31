@@ -12,7 +12,7 @@ with sync_playwright() as p:
         if bild: a.locator("[data-way=image]").set_input_files(I+bild)
         a.get_by_role("tab",name="Zutaten").click(); a.locator("#ingredients").fill(zutaten); a.get_by_role("tab",name="Zubereitung").click(); a.locator("#steps").fill("Mischen.\nKochen."); a.get_by_role("button",name="Rezept speichern").click(); expect(a.locator(".recipe-head h1")).to_have_text(titel)
     a.goto(U); a.wait_for_selector("form"); a.wait_for_timeout(4500); a.screenshot(path=S+"o-anmeldung.png"); netz.clear(); a.get_by_role("button",name="Ohne Konto starten").click()
-    expect(a.get_by_text("Noch ist kein Topf")).to_be_visible(); ok("Gestartet ohne Konto")
+    expect(a.get_by_text("Noch ist kein Topf")).to_be_visible(); assert all(x=="rgba(0, 0, 0, 0)" for x in a.eval_on_selector_all("a,button,input,label,summary","l=>l.map(e=>getComputedStyle(e).webkitTapHighlightColor)")); ok("Gestartet ohne Konto")
     a.goto(U+"#/neu"); a.wait_for_timeout(300); a.screenshot(path=S+"o-erfassen.png"); schreibe("Älplermagronen","300 g Magronen\n2 Zwiebeln\n2 dl Rahm","suppe.jpg"); bild_da(); schreibe("Rösti","1 kg Kartoffeln\n1 Zwiebel"); ok("Zwei Rezepte erfasst, eines mit Bild")
     a.locator(".rating input, .rating [role=slider]").first.focus(); a.keyboard.press("End"); expect(a.locator(".rating-text")).to_contain_text("10")
     a.get_by_role("button",name="Hinzufügen").click(); a.locator("dialog textarea").fill("Mit Speck."); a.locator("dialog input[type=file]").last.set_input_files(I+"waehe.jpg"); a.get_by_role("button",name="Eintrag speichern").click(); expect(a.locator(".entry-photo img")).to_have_count(1)
