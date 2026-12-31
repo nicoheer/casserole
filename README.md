@@ -77,7 +77,7 @@ Die Werte in `.env` sind öffentlich und dürfen im Repo stehen. Der Gemini-Schl
 
 ## Android-App
 
-`android/` ist eine schlanke Hülle (WebView, ab Android 10), die die veröffentlichte Web-App lädt und fest im Teilen-Menü steht. Änderungen an der Web-App erscheinen darin ohne neue APK. `android/build.sh` baut und unterschreibt `public/casserole.apk`, die mit der App veröffentlicht wird. Der Schlüssel liegt ausserhalb des Repos. Für eine neue APK `versionCode` erhöhen und denselben Schlüssel verwenden, sonst lässt sie sich nicht über die alte installieren. Was die Seite von der Hülle braucht, steht in `src/lib/androidApp.ts`.
+`android/` ist eine schlanke Hülle (WebView, ab Android 10), die die veröffentlichte Web-App lädt und fest im Teilen-Menü steht. Änderungen an der Web-App erscheinen darin ohne neue APK. `android/build.sh` baut und unterschreibt `public/casserole.apk`, die mit der App veröffentlicht wird. Der Schlüssel liegt ausserhalb des Repos. Für eine neue APK `versionCode` erhöhen und denselben Schlüssel verwenden, sonst lässt sie sich nicht über die alte installieren. Was die Seite von der Hülle braucht, steht in `src/lib/androidApp.ts`. Dazu `NEWEST` in `src/components/AndroidApp.tsx` und `version()` in `MainActivity.java` nachführen, dann weist die App selbst auf die neue Fassung hin. Nach dem Speichern von Geteiltem und bei der Zurück-Taste auf der ersten Seite läuft der Schlussfilm (`src/lib/closing.ts`), danach legt sich die App in den Hintergrund.
 
 `android.yml` baut eine Testfassung und teilt auf einem simulierten Handy aus Chrome, Firefox, Google Fotos und mit echten Screenshots.
 

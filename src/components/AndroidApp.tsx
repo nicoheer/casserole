@@ -9,7 +9,7 @@ export const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator
 export const hasApk = !androidApp && !iphone;
 
 /** Nummer der neusten Fassung, wie versionCode in android/AndroidManifest.xml */
-const NEWEST = 1;
+const NEWEST = 2;
 /** In der App selbst: Es gibt eine neue Fassung zum Installieren */
 export const oldApk = !!androidApp && (androidApp.version?.() ?? 1) < NEWEST;
 // Fassung 1 lädt selbst nichts herunter. Eine http-Adresse gibt sie an den Browser weiter.
