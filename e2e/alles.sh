@@ -9,7 +9,7 @@ trap './start.sh stop' EXIT
 ./start.sh datenbank || rot=1
 # Diese bauen aufeinander auf: rezepte.py legt Konten und Rezepte an
 ./start.sh && { lauf rezepte; lauf eintraege; lauf fotos; lauf woche; lauf wischen; } || rot=1
-./start.sh && { lauf zu_zweit; lauf teilen; lauf android; } || rot=1
+./start.sh && { lauf zu_zweit; lauf teilen; lauf android; lauf ausschnitt; lauf widget; } || rot=1
 ./start.sh && lauf sicher || rot=1
 ./start.sh && lauf ohne_konto || rot=1
 exit $rot

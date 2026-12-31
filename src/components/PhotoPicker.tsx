@@ -1,24 +1,44 @@
 import { type Dispatch, type SetStateAction, useRef, useState } from "react";
 import { useObjectUrl } from "../lib/images.ts";
 import { Camera, hasCamera } from "./Camera.tsx";
-import { IconCamera, IconClose, IconImages } from "./Icons.tsx";
+import { CropSheet } from "./CropSheet.tsx";
+import { IconCamera, IconClose, IconCrop, IconImages } from "./Icons.tsx";
 import { toast } from "./ui.tsx";
 
 const MAX_PHOTOS = 5;
+const keys = new WeakMap<File, number>();
+let count = 0;
+const keyOf = (f: File) => {
+  if (!keys.has(f)) keys.set(f, ++count);
+  return keys.get(f)!;
+};
 
-function Thumb({ file, onRemove }: { file: Blob; onRemove: () => void }) {
-  const url = useObjectUrl(file);
+/** Kleines Bild mit Entfernen. Antippen öffnet den Ausschnitt. */
+export function Thumb({ src, onCrop, onRemove }: { src: string | null; onCrop: () => void; onRemove: () => void }) {
   return (
     <li className="thumb">
-      {url && <img src={url} alt="" />}
+      <button type="button" className="thumb-crop" onClick={onCrop} aria-label="Ausschnitt ändern">
+        {src && <img src={src} alt="" />}
+        <span><IconCrop size={16} /></span>
+      </button>
       <button type="button" className="icon-btn" onClick={onRemove} aria-label="Bild entfernen"><IconClose size={18} /></button>
     </li>
   );
 }
 
+function Picked({ file, onChange, onRemove }: { file: File; onChange: (f: File) => void; onRemove: () => void }) {
+  const [cropping, setCropping] = useState(false);
+  return (
+    <>
+      <Thumb src={useObjectUrl(file)} onCrop={() => setCropping(true)} onRemove={onRemove} />
+      {cropping && <CropSheet photo={file} onClose={() => setCropping(false)} onDone={onChange} />}
+    </>
+  );
+}
+
 /** Knopf, der die Kamera öffnet. Ohne Kamerazugriff hilft die Kamera-App des Geräts aus. */
-export function CameraButton({ label, max, className, onPhotos, use = "Foto verwenden", more = "Noch ein Foto", onUse = onPhotos }: {
-  label: string; max: number; className: string; onPhotos: (f: File[]) => void;
+export function CameraButton({ label, max, className, ratio, onPhotos, use = "Foto verwenden", more = "Noch ein Foto", onUse = onPhotos }: {
+  label: string; max: number; className: string; ratio?: number; onPhotos: (f: File[]) => void;
   /** Beschriftung und Wirkung des Hauptknopfs nach dem Auslösen */
   use?: string; more?: string; onUse?: (f: File[]) => void;
 }) {
@@ -35,7 +55,7 @@ export function CameraButton({ label, max, className, onPhotos, use = "Foto verw
         <IconCamera size={20} /> {label}
       </button>
       {open && (
-        <Camera max={max} use={use} more={more} onDone={(files) => {
+        <Camera max={max} ratio={ratio} use={use} more={more} onDone={(files) => {
           setOpen(false);
           onUse(files);
         }} onClose={(files) => {
@@ -69,7 +89,10 @@ export function PhotoPicker({ photos, onChange, camera, pick, more = "Weitere Se
       }} />
       {some && (
         <ul className="thumbs">
-          {photos.map((f, i) => <Thumb key={`${f.name}-${f.lastModified}-${i}`} file={f} onRemove={() => onChange((p) => p.filter((_, n) => n !== i))} />)}
+          {photos.map((f) => (
+            <Picked key={keyOf(f)} file={f} onRemove={() => onChange((p) => p.filter((x) => x !== f))}
+              onChange={(next) => onChange((p) => p.map((x) => (x === f ? next : x)))} />
+          ))}
         </ul>
       )}
       {photos.length < max && (

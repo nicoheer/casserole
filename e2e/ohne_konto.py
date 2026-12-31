@@ -9,7 +9,7 @@ with sync_playwright() as p:
         expect(a.locator(".photo img").first).to_be_visible(); a.wait_for_timeout(300); assert a.locator(".photo img").first.evaluate("i=>i.naturalWidth")>0
     def schreibe(titel,zutaten,bild=None):
         a.goto(U+"#/neu"); a.get_by_role("link",name="Rezept schreiben").click(); a.get_by_label("Name",exact=True).fill(titel); a.get_by_role("button",name="Hauptgang",exact=True).click()
-        if bild: a.locator("[data-way=image]").set_input_files(I+bild)
+        if bild: a.locator("[data-way=image]").set_input_files(I+bild); a.get_by_role("button",name="Übernehmen").click()
         a.get_by_role("tab",name="Zutaten").click(); a.locator("#ingredients").fill(zutaten); a.get_by_role("tab",name="Zubereitung").click(); a.locator("#steps").fill("Mischen.\nKochen."); a.get_by_role("button",name="Rezept speichern").click(); expect(a.locator(".recipe-head h1")).to_have_text(titel)
     a.goto(U); a.wait_for_selector("form"); a.wait_for_timeout(4500); a.screenshot(path=S+"o-anmeldung.png"); netz.clear(); a.get_by_role("button",name="Ohne Konto starten").click()
     expect(a.get_by_text("Noch ist kein Topf")).to_be_visible(); assert all(x=="rgba(0, 0, 0, 0)" for x in a.eval_on_selector_all("a,button,input,label,summary","l=>l.map(e=>getComputedStyle(e).webkitTapHighlightColor)")); ok("Gestartet ohne Konto")

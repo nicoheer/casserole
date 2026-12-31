@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { type Area, isWhole, WHOLE } from "./crop.ts";
 import { guest } from "./guest.ts";
 import { supabase } from "./supabase.ts";
 
@@ -40,7 +41,26 @@ async function toJpeg(src: Blob, maxEdge: number, quality: number, box?: Box): P
 
 /** Gross genug, um Kleingedrucktes zu lesen */
 export const forReading = (f: Blob) => toJpeg(f, 2200, 0.85);
-export const cropDish = (f: Blob, box: Box) => toJpeg(f, 1600, 0.88, box);
+
+/** Woraus ein Ausschnitt entstanden ist. So lässt er sich später wieder aus dem ganzen Foto wählen. */
+const origins = new WeakMap<Blob, { source: Blob; area: Area }>();
+export const originOf = (photo: Blob) => origins.get(photo) ?? { source: photo, area: WHOLE };
+export const isCropped = (photo: Blob) => origins.has(photo);
+
+export async function cropDish(f: Blob, box: Box): Promise<Blob> {
+  const dish = await toJpeg(f, 1600, 0.88, box);
+  const [y0, x0, y1, x1] = box.map((v) => v / 1000);
+  origins.set(dish, { source: f, area: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } });
+  return dish;
+}
+
+/** Von Hand gewählter Ausschnitt, gross genug zum Lesen. Das ganze Bild bleibt unverändert. */
+export async function cropPhoto(source: Blob, a: Area): Promise<File> {
+  const part = isWhole(a) ? source : await toJpeg(source, 2600, 0.92, [a.y * 1000, a.x * 1000, (a.y + a.h) * 1000, (a.x + a.w) * 1000]);
+  const file = new File([part], "ausschnitt.jpg", { type: part.type });
+  origins.set(file, { source, area: a });
+  return file;
+}
 
 export async function toBase64(b: Blob): Promise<string> {
   const url = await new Promise<string>((ok, fail) => {

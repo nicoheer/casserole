@@ -1,12 +1,13 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "react-router";
-import { IconCamera, IconClose, IconImages } from "../components/Icons.tsx";
+import { CropSheet } from "../components/CropSheet.tsx";
+import { IconCamera, IconClose, IconCrop, IconImages } from "../components/Icons.tsx";
 import { CameraButton } from "../components/PhotoPicker.tsx";
 import { RecipeImage } from "../components/RecipeImage.tsx";
-import { Empty, ErrorNote, Sheet } from "../components/ui.tsx";
+import { Empty, ErrorNote, Sheet, toast } from "../components/ui.tsx";
 import { CATEGORIES, COURSES } from "../lib/categories.ts";
 import { minutesText, parseMinutes } from "../lib/format.ts";
-import { useObjectUrl } from "../lib/images.ts";
+import { downloadImage, isCropped, useObjectUrl } from "../lib/images.ts";
 import { leaveApp } from "../lib/closing.ts";
 import { online } from "../lib/guest.ts";
 import { getHandover, importError, setHandover } from "../lib/importer.ts";
@@ -20,6 +21,8 @@ import { detectVegan, detectVegetarian } from "../lib/vegetarian.ts";
 /** Auf dem Handy ist das Formular in Reiter geteilt, damit alles ohne Scrollen Platz hat. Auf breiten Bildschirmen steht alles untereinander. */
 const TABS = [["facts", "Angaben"], ["ingredients", "Zutaten"], ["steps", "Zubereitung"], ["more", "Mehr"]] as const;
 type Tab = typeof TABS[number][0];
+/** Form der Rezeptfotos in der App, siehe .photo in styles.css */
+const PHOTO_RATIO = 4 / 3;
 
 /** Textfeld, das auf breiten Bildschirmen mit dem Inhalt wächst. In den Reitern gibt die Seite die Höhe vor. */
 function Area({ value, onChange, rows, ...rest }: { value: string; onChange: (v: string) => void; rows: number; id: string; placeholder?: string; maxLength?: number }) {
@@ -105,7 +108,15 @@ function Form({ initial, initialImage = null, shared, existing, onReload }: {
   const [tab, setTab] = useState<Tab>(imported ? "ingredients" : "facts");
   const [choosing, setChoosing] = useState(false);
   const [conflict, setConflict] = useState(false);
+  const [cropping, setCropping] = useState<Blob | null>(null);
   const picker = useRef<HTMLInputElement>(null);
+  /** Ein neues Foto kommt gleich in den Ausschnitt. Wer dort abbricht, behält es, wie es ist. */
+  const take = (f?: File) => {
+    setChoosing(false);
+    if (!f) return;
+    setImage(f);
+    if (!isCropped(f)) setCropping(f);
+  };
   const preview = useObjectUrl(image);
 
   const auto = useMemo(() => recipeSeasons({ title, ingredients: parseIngredients(ingredients) }), [title, ingredients]);
@@ -210,9 +221,8 @@ function Form({ initial, initialImage = null, shared, existing, onReload }: {
           </Field>
           <input ref={picker} type="file" accept="image/*" hidden data-way="image" onChange={(e) => {
             const f = e.target.files?.[0];
-            if (f) setImage(f);
             e.target.value = "";
-            setChoosing(false);
+            take(f);
           }} />
         </div>
 
@@ -304,11 +314,16 @@ function Form({ initial, initialImage = null, shared, existing, onReload }: {
 
       {choosing && (
         <Sheet title="Bild zum Rezept" onClose={() => setChoosing(false)}>
-          <CameraButton label="Foto aufnehmen" max={1} className="btn wide" onPhotos={(f) => {
-            if (f[0]) setImage(f[0]);
-            setChoosing(false);
-          }} />
+          <CameraButton label="Foto aufnehmen" max={1} className="btn wide" ratio={PHOTO_RATIO} onPhotos={(f) => take(f[0])} />
           <button type="button" className="btn wide" onClick={() => picker.current?.click()}><IconImages size={20} /> Bild wählen</button>
+          {hasImage && (
+            <button type="button" className="btn wide" disabled={busy} onClick={async () => {
+              const blob = image ?? (await downloadImage(existing!.image_path!).catch(() => null));
+              setChoosing(false);
+              if (blob) setCropping(blob);
+              else toast("Das Bild lässt sich gerade nicht laden.");
+            }}><IconCrop size={20} /> Ausschnitt ändern</button>
+          )}
           {hasImage && (
             <button type="button" className="text-btn" onClick={() => {
               setImage(null);
@@ -317,6 +332,12 @@ function Form({ initial, initialImage = null, shared, existing, onReload }: {
             }}>Bild entfernen</button>
           )}
         </Sheet>
+      )}
+      {cropping && (
+        <CropSheet photo={cropping} ratio={PHOTO_RATIO} onClose={() => setCropping(null)} onDone={(f) => {
+          setImage(f);
+          setCropping(null);
+        }} />
       )}
       {conflict && (
         <Sheet title="Inzwischen geändert" onClose={() => setConflict(false)}>

@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { categoryColor } from "../lib/categories.ts";
 import { BookCover } from "./BookCover.tsx";
@@ -14,6 +14,9 @@ let open: (() => void) | null = null;
 export const openTour = () => open?.();
 
 const Row = ({ icon, children }: { icon: ReactNode; children: ReactNode }) => <li>{icon}<span>{children}</span></li>;
+
+/** Ab hier steht das Menü oben, siehe .nav in styles.css */
+const WIDE = matchMedia("(min-width: 52rem)").matches;
 
 // Jede Seite zeigt oben, wie es in der App aussieht, und sagt unten, was man damit macht
 const SLIDES: { title: string; text: string; color: string; picture: ReactNode }[] = [
@@ -103,16 +106,36 @@ const SLIDES: { title: string; text: string; color: string; picture: ReactNode }
   },
   {
     title: "So findest du dich zurecht", color: "#b3141d",
-    text: "Unten wechselst du den Bereich, der Topf in der Mitte erfasst ein neues Rezept. Diese Einführung findest du jederzeit wieder im Konto.",
+    text: WIDE ? "Oben wechselst du den Bereich, «Erfassen» nimmt ein neues Rezept auf. Diese Einführung findest du jederzeit wieder im Konto."
+      : "Unten wechselst du den Bereich, der Topf in der Mitte erfasst ein neues Rezept. Diese Einführung findest du jederzeit wieder im Konto.",
     picture: (
       <ul className="tour-rows">
-        <Row icon={<IconBook />}>Unten: Rezepte, Wochenplaner, Kochbücher, Einkaufsliste</Row>
-        <Row icon={<IconShare />}>Oben: Alle teilen, als PDF</Row>
-        <Row icon={<IconUser />}>Oben rechts: dein Konto</Row>
+        <Row icon={<IconBook />}>{WIDE ? "Oben rechts" : "Unten"}: Rezepte, Wochenplaner, Kochbücher, Einkaufsliste</Row>
+        <Row icon={<IconShare />}>{WIDE ? "Daneben" : "Oben"}: Alle teilen, als PDF</Row>
+        <Row icon={<IconUser />}>{WIDE ? "Dort auch" : "Oben rechts"}: dein Konto</Row>
       </ul>
     ),
   },
 ];
+
+/** Passt sich dem Platz an. So ist auf keinem Bildschirm etwas abgeschnitten, und grosse Bildschirme sind ausgefüllt. */
+function Picture({ children }: { children: ReactNode }) {
+  const frame = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const f = frame.current!;
+    const n = inner.current!;
+    const fit = () => {
+      const s = Math.min(1.5, (f.clientWidth * 0.88) / n.offsetWidth, (f.clientHeight * 0.88) / n.offsetHeight);
+      if (s > 0 && Number.isFinite(s)) n.style.scale = String(s);
+    };
+    const watch = new ResizeObserver(fit);
+    watch.observe(f);
+    watch.observe(n);
+    return () => watch.disconnect();
+  }, []);
+  return <div ref={frame} className="tour-picture" aria-hidden="true"><div ref={inner}>{children}</div></div>;
+}
 
 function TourDialog({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -147,9 +170,11 @@ function TourDialog({ onClose }: { onClose: () => void }) {
         }}>
         {SLIDES.map((s, i) => (
           <li key={s.title} aria-hidden={i !== at} style={{ "--c": s.color } as React.CSSProperties}>
-            <div className="tour-picture" aria-hidden="true">{s.picture}</div>
-            <h2>{s.title}</h2>
-            <p>{s.text}</p>
+            <Picture>{s.picture}</Picture>
+            <div className="tour-text">
+              <h2>{s.title}</h2>
+              <p>{s.text}</p>
+            </div>
           </li>
         ))}
       </ul>

@@ -9,6 +9,7 @@ import { PdfSheet } from "./components/PdfSheet.tsx";
 import { drawMain, RandomSheet } from "./components/Planning.tsx";
 import { ShareSheet } from "./components/ShareSheet.tsx";
 import { TakeOverOnce } from "./components/TakeOver.tsx";
+import { Widget } from "./components/Widget.tsx";
 import { Tour } from "./components/Tour.tsx";
 import { Empty, Toaster } from "./components/ui.tsx";
 import { androidApp } from "./lib/androidApp.ts";
@@ -91,6 +92,7 @@ function Layout() {
       )}
       {ready ? <Outlet /> : <main className="page" aria-busy="true"><p className="visually-hidden">Wird geladen</p></main>}
       <Random />
+      <Widget />
       {ready && <Tour />}
       {ready && !guest && <TakeOverOnce />}
       {imprint && <Imprint onClose={() => setImprint(false)} />}

@@ -29,5 +29,6 @@ export const IconWeek = make(<><path d="M4 6h16v14H4zM4 10.500h16M8.500 3.500V7M
 export const IconUp = make(<path d="M12 19V5M6 11l6-6 6 6" />);
 export const IconDown = make(<path d="M12 5v14M6 13l6 6 6-6" />);
 export const IconFold = make(<path d="m6 9.500 6 6 6-6" />);
+export const IconCrop = make(<path d="M7 2.500V17h14.500M2.500 7H17v14.500" />);
 export const IconUndo = make(<path d="M8 4.500 4 8.500l4 4M4.500 8.500H14a5.500 5.500 0 0 1 0 11H8" />);
 export const IconSun = make(<><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400" /></>);

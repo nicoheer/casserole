@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { draftFromHtml, isInstagram, isoMinutes, isPrivateIp, isPublicUrl, mapCategories, parseYield } from "../supabase/functions/import-recipe/parse.ts";
+import { draftFromHtml, isInstagram, isoMinutes, isPrivateIp, isPublicUrl, mapCategories, parseYield, repairUmlauts } from "../supabase/functions/import-recipe/parse.ts";
 import { agoText, matches, minutesText, parseMinutes, starsText } from "../src/lib/format.ts";
 import { amountText, ingredientsToText, parseIngredient, parseIngredients } from "../src/lib/ingredients.ts";
 
@@ -118,4 +118,28 @@ test("Stylesheet: jede Klammer ist geschlossen", () => {
   // Eine offene @media-Klammer bricht den Build nicht, schaltet aber den Rest des Designs ab
   const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   assert.equal(css.split("{").length, css.split("}").length);
+});
+
+test("Umlaute zurückholen, wenn die Texterkennung sie weggelassen hat", () => {
+  const back = (s: string) => repairUmlauts(s.split("\n")).join("\n");
+  assert.equal(back(`Kuerbisbrot
+KUERBIS
+QUELLSTUECK
+Wasser (ca. 35 C)
+Kuemmel, im Moerser gerieben
+Zuerst das Anstellgut zum Sauerteig in eine Schuessel geben, eventuell aufschlaemmen und mit neuem Mehl verruehren.
+Die Kerne ueber Nacht quellen lassen, dann die Ofentuer oeffnen und in der Küchenmaschine schuetteln.
+Den Ofen auf 250 C vorheizen, das Baguette auf ein abgekuehltes Blech stuerzen und aktuell teuer anzuenden.
+Aepfel und Oel fuellen, abfuellen, Zuercher Roesti, gross, Fluessigkeit, Paella, Boeuf, Fondue, Fonduetopf`), `Kürbisbrot
+KÜRBIS
+QUELLSTÜCK
+Wasser (ca. 35 °C)
+Kümmel, im Mörser gerieben
+Zuerst das Anstellgut zum Sauerteig in eine Schüssel geben, eventuell aufschlämmen und mit neuem Mehl verrühren.
+Die Kerne über Nacht quellen lassen, dann die Ofentür öffnen und in der Küchenmaschine schütteln.
+Den Ofen auf 250 °C vorheizen, das Baguette auf ein abgekühltes Blech stürzen und aktuell teuer anzünden.
+Äpfel und Öl füllen, abfüllen, Zürcher Rösti, gross, Flüssigkeit, Paella, Boeuf, Fondue, Fonduetopf`);
+  // Was stimmt, bleibt. Nur ß wird zu ss.
+  for (const s of ["Müesli mit Güggeli und Rüebli\nPaella\nZuerst das Boeuf\nSoeben\nManuela", "Blue cheese with potatoes\nTuesday stew\nPuerto Rico\nGluess", "Kürbis mit Kuemmel und Öl"]) assert.equal(back(s), s);
+  assert.equal(back("Süße Soße"), "Süsse Sosse");
 });

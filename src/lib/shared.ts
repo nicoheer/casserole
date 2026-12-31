@@ -20,6 +20,14 @@ export function sharedFromSearch(search: string): string | null {
   }
 }
 
+/** Legt etwas zum Abholen bereit, gleich wie sw.js */
+export async function putShared(text: string, photos: File[]) {
+  await caches.delete(CACHE);
+  const cache = await caches.open(CACHE);
+  await Promise.all(photos.map((f, i) => cache.put(`bild-${i}`, new Response(f, { headers: { "content-type": f.type } }))));
+  await cache.put("text", new Response(JSON.stringify({ text, photos: photos.length })));
+}
+
 /** Holt Geteiltes einmal ab und räumt es weg */
 export async function takeShared(): Promise<Shared | null> {
   if (androidApp) return takeFromApp(androidApp);

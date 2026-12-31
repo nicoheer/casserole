@@ -38,9 +38,13 @@ export const toast = (text: string) => push?.(text);
 export function Toaster() {
   const [text, setText] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const area = useRef<HTMLDivElement>(null);
   useEffect(() => {
     push = (t) => {
       setText(t);
+      // Nochmals einblenden hebt die Meldung über ein Fenster, das inzwischen aufgegangen ist
+      area.current?.hidePopover?.();
+      area.current?.showPopover?.();
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setText(null), 3500);
     };
@@ -48,7 +52,7 @@ export function Toaster() {
       push = null;
     };
   }, []);
-  return <div className="toast-area" role="status">{text && <p className="toast">{text}</p>}</div>;
+  return <div ref={area} className="toast-area" role="status" popover="manual">{text && <p className="toast">{text}</p>}</div>;
 }
 
 /** Führt eine Aktion aus, sperrt den Knopf solange und zeigt Fehler an */

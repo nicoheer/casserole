@@ -97,12 +97,14 @@ export function Auth() {
           {mode === "in" && <button className="text-btn" onClick={go("up")}>Neues Konto erstellen</button>}
           {mode === "in" && <button className="text-btn" onClick={go("reset")}>Passwort vergessen</button>}
         </p>
-        {!invited && mode !== "reset" && (
-          <button type="button" className="btn wide" onClick={startGuest}>
-            {local ? "Ohne Konto weiterfahren" : "Ohne Konto starten"}
-          </button>
-        )}
-        {hasApk && <ApkButton className="btn wide" label="Android-App herunterladen" />}
+        <div className="auth-more">
+          {!invited && mode !== "reset" && (
+            <button type="button" className="btn wide" onClick={startGuest}>
+              {local ? "Ohne Konto weiterfahren" : "Ohne Konto starten"}
+            </button>
+          )}
+          {hasApk && <ApkButton className="btn wide" label="Android-App herunterladen" />}
+        </div>
       </div>
     </main>
   );

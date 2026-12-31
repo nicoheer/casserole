@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { CropSheet } from "./CropSheet.tsx";
 import { IconClose } from "./Icons.tsx";
 import { toast } from "./ui.tsx";
 
@@ -11,8 +12,8 @@ const MAX_EDGE = 2600;
  * Kamera in der App. Nach dem Auslösen bleibt das Foto stehen: verwenden, nochmals oder eine weitere Seite.
  * Schliessen behält, was schon aufgenommen ist.
  */
-export function Camera({ max, use, more, onDone, onClose, onFail }: {
-  max: number; use: string; more: string; onDone: (photos: File[]) => void; onClose: (photos: File[]) => void; onFail: () => void;
+export function Camera({ max, use, more, ratio, onDone, onClose, onFail }: {
+  max: number; use: string; more: string; ratio?: number; onDone: (photos: File[]) => void; onClose: (photos: File[]) => void; onFail: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -24,6 +25,7 @@ export function Camera({ max, use, more, onDone, onClose, onFail }: {
   const [showing, setShowing] = useState(false);
   /** Das stehende Foto liegt in der Liste. Bis dahin sind die Knöpfe kurz gesperrt. */
   const [saved, setSaved] = useState(false);
+  const [cropping, setCropping] = useState(false);
   /** Zählt mit, damit ein spät fertiges Bild nach "Nochmals" nicht doch noch dazukommt */
   const turn = useRef(0);
 
@@ -78,6 +80,20 @@ export function Camera({ max, use, more, onDone, onClose, onFail }: {
       failed(e);
     }
   };
+  const crop = async (photo: File) => {
+    setCropping(false);
+    setShots((l) => [...l.slice(0, -1), photo]);
+    const c = still.current!;
+    try {
+      const bmp = await createImageBitmap(photo, { imageOrientation: "from-image" });
+      c.width = bmp.width;
+      c.height = bmp.height;
+      c.getContext("2d")!.drawImage(bmp, 0, 0);
+      bmp.close();
+    } catch (e) {
+      failed(e);
+    }
+  };
   const live = () => {
     turn.current++;
     setShowing(false);
@@ -103,6 +119,7 @@ export function Camera({ max, use, more, onDone, onClose, onFail }: {
           <p role="status">{shots.length > 1 ? `${shots.length} Fotos. ` : ""}Ist alles scharf und lesbar?</p>
           <button type="button" className="btn primary" disabled={!saved} onClick={() => onDone(shots)}>{use}</button>
           <button type="button" className="btn" onClick={again}>Nochmals</button>
+          <button type="button" className="btn" disabled={!saved} onClick={() => setCropping(true)}>Ausschnitt</button>
           {max > 1 && <button type="button" className="btn" disabled={!saved || shots.length >= max} onClick={live}>{more}</button>}
         </div>
       ) : (
@@ -112,6 +129,7 @@ export function Camera({ max, use, more, onDone, onClose, onFail }: {
           <span>{shots.length > 0 && <button type="button" className="btn primary" onClick={() => onDone(shots)}>{use}</button>}</span>
         </div>
       )}
+      {cropping && shots.length > 0 && <CropSheet photo={shots.at(-1)!} ratio={ratio} onClose={() => setCropping(false)} onDone={(f) => void crop(f)} />}
     </dialog>
   );
 }

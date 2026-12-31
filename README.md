@@ -39,6 +39,14 @@ Rezepte bleiben lesbar. Neue und geänderte Rezepte samt Bild und Bewertungen wa
 
 Fehler der App landen in `private.app_errors`, ohne Rezeptinhalte und Eingaben, und verschwinden nach 60 Tagen. `wach.yml` fragt die Datenbank zweimal täglich ab, damit Supabase das Gratisprojekt nicht pausiert, und schlägt fehl, wenn in den letzten 24 Stunden Fehler kamen. GitHub schickt dann eine E-Mail. Nach 60 Tagen ohne Änderung am Repo schaltet GitHub solche Läufe ab; unter Actions lassen sie sich wieder einschalten.
 
+### Ausschnitt
+
+Alle Fotos lassen sich zuschneiden (`src/components/CropSheet.tsx`, Rechnung in `src/lib/crop.ts`): Rezeptbilder in der Form 4:3, alles andere frei. Bis zum Speichern bleibt das ganze Foto da, danach nur noch der Ausschnitt.
+
+### Widget
+
+Am Computer nimmt ein kleines, schwebendes Fenster Links, Text und Bilder entgegen (`src/components/Widget.tsx`). In Chrome und Edge bleibt es immer vorne.
+
 ### Import
 
 - **Link:** Die Function liest die strukturierten Rezeptdaten (schema.org), die Rezeptseiten für Suchmaschinen mitliefern. Fehlen sie, wertet Gemini den Seitentext aus.

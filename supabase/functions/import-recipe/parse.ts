@@ -283,3 +283,40 @@ export function isPrivateIp(ip: string): boolean {
   return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 100 && b >= 64 && b < 128) || (a === 169 && b === 254) ||
     (a === 172 && b >= 16 && b < 32) || (a === 192 && (b === 168 || b === 0)) || (a === 198 && (b === 18 || b === 19));
 }
+
+// ---------------------------------------------------------------- Umlaute
+// Das kleine Ersatzmodell von Google schreibt manchmal «Kuerbisbrot» statt «Kürbisbrot».
+
+/** ue, oe und ae, die keine Umlaute sind: Sauerteig, Quelle, zuerst, eventuell, Baguette, Fondue, Paella, Boeuf, soeben */
+const TWO_SOUNDS = new RegExp([
+  "[aeq]ue", "ue(?!\\p{L})", "zue(?!rch|rich|cht|gi|gel|nd|ngl)", "[td]uell", "manuell", "annuell", "sexuell", "[gd]uett", "menuett", "manuel", "samuel",
+  "barbecue", "fondue", "revue", "statue", "puert", "paell", "[hr]ael", "maest", "caesar", "aero",
+  "oeu", "soeben", "oes?(?!\\p{L})", "poe[tms]", "koex", "oboe", "noel",
+].join("|"), "iuy");
+const UMLAUT: Record<string, string> = { ae: "ä", oe: "ö", ue: "ü", Ae: "Ä", Oe: "Ö", Ue: "Ü", AE: "Ä", OE: "Ö", UE: "Ü" };
+
+function withUmlauts(text: string): { text: string; words: Set<string> } {
+  const words = new Set<string>();
+  const done = text.replace(/\p{L}+/gu, (word) => {
+    let out = "";
+    for (let i = 0; i < word.length;) {
+      TWO_SOUNDS.lastIndex = i;
+      const keep = TWO_SOUNDS.exec(word)?.[0];
+      const umlaut = UMLAUT[word.slice(i, i + 2)];
+      out += keep ?? umlaut ?? word[i];
+      i += keep?.length ?? (umlaut ? 2 : 1);
+    }
+    if (out !== word) words.add(word.toLowerCase());
+    return out;
+  });
+  return { text: done, words };
+}
+
+/** Stellt Umlaute wieder her, aber nur in deutschen Rezepten, denen sie offensichtlich fehlen. Dazu ss statt ß. */
+export function repairUmlauts(texts: string[]): string[] {
+  const swiss = texts.map((t) => t.replace(/ß/g, "ss"));
+  const all = swiss.join("\n");
+  const german = /(?<!\p{L})(und|mit|den|das|der|zum)(?!\p{L})/iu.test(all);
+  if (!german || withUmlauts(all).words.size < 3) return swiss;
+  return swiss.map((t) => withUmlauts(t).text.replace(/(\d) ?C(?!\p{L})/gu, "$1 °C"));
+}

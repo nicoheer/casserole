@@ -1,12 +1,13 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { dateText } from "../lib/format.ts";
-import { thumbPath, useImage } from "../lib/images.ts";
+import { downloadImage, thumbPath, useImage } from "../lib/images.ts";
 import { importError } from "../lib/importer.ts";
 import { useStore } from "../lib/store.tsx";
 import { errorText } from "../lib/supabase.ts";
 import type { Entry } from "../lib/types.ts";
 import { IconClose, IconPlus } from "./Icons.tsx";
-import { PhotoPicker } from "./PhotoPicker.tsx";
+import { CropSheet } from "./CropSheet.tsx";
+import { PhotoPicker, Thumb } from "./PhotoPicker.tsx";
 import { ErrorNote, Sheet, toast, useAction } from "./ui.tsx";
 
 function Photo({ path, label, onOpen }: { path: string; label: string; onOpen: () => void }) {
@@ -63,7 +64,12 @@ function EntrySheet({ recipeId, entry, onClose }: { recipeId: string; entry?: En
         <div className="stack-s entry-pick">
           {kept.length > 0 && (
             <ul className="thumbs">
-              {kept.map((p) => <Kept key={p} path={p} onRemove={() => setKept((l) => l.filter((x) => x !== p))} />)}
+              {kept.map((p) => (
+                <Kept key={p} path={p} onRemove={() => setKept((l) => l.filter((x) => x !== p))} onReplace={(f) => {
+                  setKept((l) => l.filter((x) => x !== p));
+                  setAdded((l) => [f, ...l]);
+                }} />
+              ))}
             </ul>
           )}
           <PhotoPicker camera photos={added} onChange={setAdded} max={5 - kept.length} pick="Galerie" more="Weiteres Foto" />
@@ -75,13 +81,18 @@ function EntrySheet({ recipeId, entry, onClose }: { recipeId: string; entry?: En
   );
 }
 
-function Kept({ path, onRemove }: { path: string; onRemove: () => void }) {
-  const src = useImage(thumbPath(path));
+/** Schon gespeichertes Foto. Ein neuer Ausschnitt ersetzt es beim Speichern. */
+function Kept({ path, onRemove, onReplace }: { path: string; onRemove: () => void; onReplace: (f: File) => void }) {
+  const [photo, setPhoto] = useState<Blob | null>(null);
   return (
-    <li className="thumb">
-      {src && <img src={src} alt="" />}
-      <button type="button" className="icon-btn" onClick={onRemove} aria-label="Bild entfernen"><IconClose size={18} /></button>
-    </li>
+    <>
+      <Thumb src={useImage(thumbPath(path))} onRemove={onRemove} onCrop={async () => {
+        const blob = await downloadImage(path).catch(() => null);
+        if (blob) setPhoto(blob);
+        else toast("Das Foto lässt sich gerade nicht laden.");
+      }} />
+      {photo && <CropSheet photo={photo} onClose={() => setPhoto(null)} onDone={onReplace} />}
+    </>
   );
 }
 
