@@ -93,6 +93,7 @@ textarea.field { resize: none; line-height: 1.6; }
 .note { padding: 1rem 1.1rem; border-radius: 0.75rem; background: var(--field); }
 .check { display: flex; align-items: center; gap: 0.8rem; min-height: 2.75rem; cursor: pointer; }
 .check input { width: 1.35rem; height: 1.35rem; margin: 0; accent-color: var(--accent); flex: none; }
+.working .check { text-align: left; }
 .rows > li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.35rem 0; border-top: 1px solid var(--line); min-height: 3.25rem; }
 .rows > li:first-child { border-top: 0; }
 .rows .check { flex: 1; }
@@ -696,6 +697,7 @@ textarea.note-paper::placeholder { color: var(--muted); opacity: 0.85; }
 .sheet-actions .error-note { grid-column: 1 / -1; }
 .sheet-head .icon-btn { margin-right: -0.7rem; flex: none; }
 @media (min-width: 40rem) { .sheet { width: 28rem; margin: auto; border-radius: 1.5rem; } .sheet-inner { padding-bottom: 1.6rem; } }
+.share-plan { margin-left: 0.6rem; }
 .share-next { margin-top: 0.6rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 html:has(> .widget-body) { scrollbar-gutter: auto; }
 .widget-body { margin: 0; background: var(--bg); }

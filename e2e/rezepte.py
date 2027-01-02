@@ -101,7 +101,7 @@ with sync_playwright() as p:
     a.goto(U+"#/konto"); a.get_by_role("button",name="Ganze Sammlung teilen").click(); a.get_by_role("button",name="Einladungslink erstellen").click(); link=a.get_by_label("Einladungslink").input_value(); a.get_by_role("button",name="Link deaktivieren").click(); expect(a.get_by_role("button",name="Einladungslink erstellen")).to_be_visible()
     d.goto(link); expect(d.get_by_text("Dieser Link gilt nicht mehr")).to_be_visible(); ok("Deaktivierter Link wirkt nicht mehr")
     a.get_by_role("button",name="Einladungslink erstellen").click(); link=a.get_by_label("Einladungslink").input_value(); a.get_by_role("button",name="Schliessen").click()
-    d.goto(link); d.get_by_role("checkbox").check(); d.get_by_role("button",name="Einladung annehmen").click(); expect(d.locator(".grid > li")).to_have_count(10); d.wait_for_timeout(900); d.screenshot(path=S+"14-sammlung-desktop.png"); ok("Ganze Sammlung geteilt, Beat sieht 10")
+    d.goto(link); d.get_by_label("Im Gegenzug").check(); d.get_by_role("button",name="Einladung annehmen").click(); expect(d.locator(".grid > li")).to_have_count(10); d.wait_for_timeout(900); d.screenshot(path=S+"14-sammlung-desktop.png"); ok("Ganze Sammlung geteilt, Beat sieht 10")
     a.goto(U+"#/"); a.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); expect(a.locator(".grid > li")).to_have_count(10); ok("Gegenseitig: Anna sieht auch Beats Rezept")
     a.goto(U+"#/konto"); a.wait_for_timeout(300); a.screenshot(path=S+"15-konto.png")
     # Vorschläge

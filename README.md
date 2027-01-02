@@ -15,7 +15,7 @@ Casserole ist eine Web-App. Auf dem Handy im Browser öffnen und «Zum Home-Bild
 
 ### Wer sieht was
 
-Ein Rezept gehört genau einer Person. Andere sehen es über ein gemeinsames Kochbuch, eine geteilte Sammlung, eine Einzelfreigabe oder den gemeinsamen Wochenplan. Es gibt keine Kopien, alle arbeiten am selben Eintrag. Beim Teilen wählt man «Darf bearbeiten» oder «Nur ansehen», später auch pro Person. Über den Wochenplan sieht man Rezepte nur. Löschen darf nur, wem es gehört. Durchgesetzt wird das in der Datenbank (Row Level Security), nicht in der Oberfläche.
+Ein Rezept gehört genau einer Person. Andere sehen es über ein gemeinsames Kochbuch, eine geteilte Sammlung, eine Einzelfreigabe oder den gemeinsamen Wochenplan. Es gibt keine Kopien, alle arbeiten am selben Eintrag. Beim Teilen wählt man «Darf bearbeiten» oder «Nur ansehen», später auch pro Person. Über den Wochenplan sieht man Rezepte nur. Löschen darf nur, wem es gehört. «Alle teilen» nimmt auf Wunsch den Wochenplan mit der Einkaufsliste mit. Der Link enthält dann zwei Einladungen (`src/lib/invite.ts`). Durchgesetzt wird das in der Datenbank (Row Level Security), nicht in der Oberfläche.
 
 Vor jeder Änderung hebt die Datenbank die bisherige Fassung auf, höchstens 20 pro Rezept und ohne Bild. Unter «Frühere Fassungen» lässt sie sich zurückholen.
 

@@ -4,14 +4,15 @@ import { useLocalRecipes } from "../components/TakeOver.tsx";
 import { ErrorNote, useAction } from "../components/ui.tsx";
 import { PotRow } from "../components/Pot.tsx";
 import { startGuest } from "../lib/guest.ts";
-import { inviteInHash, rememberedInvite } from "../lib/invite.ts";
+import { inviteInHash, rememberedInvite, splitTokens } from "../lib/invite.ts";
 import { setStaysSignedIn, staysSignedIn } from "../lib/stay.ts";
 import { appUrl, supabase } from "../lib/supabase.ts";
 
 type Mode = "in" | "up" | "reset";
 
 export function Auth() {
-  const [token] = useState(rememberedInvite);
+  const [invite] = useState(rememberedInvite);
+  const token = invite && splitTokens(invite)[0];
   const invited = token !== null;
   const [local] = useLocalRecipes();
   /** Neue Konten gehen nur mit Einladung. null: noch nicht geprüft oder keine Verbindung */
